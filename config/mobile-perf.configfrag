@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Generic mobile responsiveness / memory options, independent of the SoC
+# series. Derived from the release-grade advan-x1-p1.configfrag in the older
+# X1 port; every option is mainline-generic, so this fragment survives kernel
+# version bumps.
+#
+# Keep this fragment separate from mt6789-advan-x1.configfrag: the board
+# fragment tracks the patch series, this one tracks the distro policy.
+
+# --- scheduler / cgroup v2 / UI responsiveness -------------------------
+CONFIG_UCLAMP_TASK=y
+CONFIG_UCLAMP_TASK_GROUP=y
+CONFIG_CFS_BANDWIDTH=y
+CONFIG_PSI=y
+CONFIG_BLK_DEV_THROTTLING=y
+CONFIG_CHECKPOINT_RESTORE=y
+
+# --- memory management --------------------------------------------------
+CONFIG_LRU_GEN=y
+CONFIG_LRU_GEN_ENABLED=y
+CONFIG_ZSWAP=y
+CONFIG_SWAP=y
+CONFIG_ZSMALLOC=y
+CONFIG_ZRAM=m
+CONFIG_ZRAM_BACKEND_LZ4=y
+CONFIG_ZRAM_BACKEND_ZSTD=y
+CONFIG_ZRAM_DEF_COMP_LZ4=y
+CONFIG_ZRAM_MULTI_COMP=y
+CONFIG_ZRAM_WRITEBACK=y
+CONFIG_USERFAULTFD=y
+
+# --- networking for mobile data / hotspot -------------------------------
+CONFIG_TCP_CONG_ADVANCED=y
+CONFIG_TCP_CONG_BBR=y
+CONFIG_NET_SCH_FQ_CODEL=y
+CONFIG_NET_SCH_CAKE=y
+CONFIG_NF_TABLES=m
+CONFIG_NF_TABLES_IPV4=y
+CONFIG_NF_TABLES_IPV6=y
+CONFIG_NF_NAT=m
+CONFIG_NFT_NAT=m
+CONFIG_NFT_MASQ=m
+CONFIG_NETFILTER_XT_NAT=m
+CONFIG_NETFILTER_XT_TARGET_MASQUERADE=m
+CONFIG_NETFILTER_XTABLES_LEGACY=y
+
+# --- desktop / user convenience ----------------------------------------
+CONFIG_PROC_KCORE=y
+CONFIG_BINFMT_MISC=m
+CONFIG_ISO9660_FS=m
+CONFIG_UDF_FS=m
+CONFIG_NTFS3_FS=m
+CONFIG_DM_CRYPT=m

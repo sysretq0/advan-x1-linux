@@ -1,0 +1,75 @@
+From 1ef1382283e3d0f46aeee2624bef711c9e8471a1 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 19:38:20 +0700
+Subject: [PATCH 09/18] dt-bindings: soc: mediatek: pwrap: add MT6789
+ compatible
+
+Document the MT6789 PMIC wrapper. It uses the four-clock layout of the
+board device tree: the SPI and wrap clocks plus the ULPOSC and ULPOSC
+oscillator inputs.
+
+The ULPOSC clock names are live on the stock kernel (clk_summary shows
+pwrap_ulposc_ck enabled from osc_d10), so the binding describes them
+alongside the existing sys/tmr names.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../bindings/soc/mediatek/mediatek,pwrap.yaml | 22 +++++++++++++++----
+ 1 file changed, 18 insertions(+), 4 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
+index 79b755858..983f94f4e 100644
+--- a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
++++ b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
+@@ -33,6 +33,7 @@ properties:
+               - mediatek,mt2701-pwrap
+               - mediatek,mt6765-pwrap
+               - mediatek,mt6779-pwrap
++              - mediatek,mt6789-pwrap
+               - mediatek,mt6795-pwrap
+               - mediatek,mt6797-pwrap
+               - mediatek,mt6873-pwrap
+@@ -76,16 +77,16 @@ properties:
+     items:
+       - description: SPI bus clock
+       - description: Main module clock
+-      - description: System module clock
+-      - description: Timer module clock
++      - description: System, timer or ULPOSC clock
++      - description: Timer or ULPOSC oscillator clock
+ 
+   clock-names:
+     minItems: 2
+     items:
+       - const: spi
+       - const: wrap
+-      - const: sys
+-      - const: tmr
++      - enum: [sys, tmr, ulposc]
++      - enum: [tmr, ulposc_osc]
+ 
+   resets:
+     minItems: 1
+@@ -120,6 +121,19 @@ dependentRequired:
+   resets: [reset-names]
+ 
+ allOf:
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: mediatek,mt6789-pwrap
++    then:
++      properties:
++        clocks:
++          minItems: 4
++
++        clock-names:
++          minItems: 4
++
+   - if:
+       properties:
+         compatible:
+-- 
+2.55.0
+

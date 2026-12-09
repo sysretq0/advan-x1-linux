@@ -1,0 +1,297 @@
+From d1359f0689626884ade1b64684e4eee89b1884f2 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 22:04:38 +0700
+Subject: [PATCH 16/18] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
+
+Add the base MT6789 SoC description and the Advan X1 board that uses
+it.
+
+The SoC tree describes the eight CPUs (six Cortex-A55 and two
+Cortex-A76 clusters), PSCI, the 13 MHz ARM timer, the GICv3, the
+topckgen/apmixedsys/infracfg_ao clock controllers, the pin controller
+with its 188 GPIOs and 160 EINT lines, and the UART0 console. The board
+adds the 8 GiB of DRAM at 0x40000000 and selects UART0 as the console.
+
+The CPU topology, timer frequency, interrupt numbers and register
+bases are the values verified against the running device. The PMIC,
+UFS, MMC, I2C and thermal nodes are added by later patches together
+with their drivers.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/Makefile         |   1 +
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     |  21 ++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 221 ++++++++++++++++++
+ 3 files changed, 243 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+ create mode 100644 arch/arm64/boot/dts/mediatek/mt6789.dtsi
+
+diff --git a/arch/arm64/boot/dts/mediatek/Makefile b/arch/arm64/boot/dts/mediatek/Makefile
+index a86fb313b..cadf3878c 100644
+--- a/arch/arm64/boot/dts/mediatek/Makefile
++++ b/arch/arm64/boot/dts/mediatek/Makefile
+@@ -2,6 +2,7 @@
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt2712-evb.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6755-evb.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6779-evb.dtb
++dtb-$(CONFIG_ARCH_MEDIATEK) += mt6789-advan-x1.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6795-evb.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6795-sony-xperia-m5.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-evb.dtb
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+new file mode 100644
+index 000000000..a3aea8a39
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -0,0 +1,21 @@
++// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++/*
++ * Copyright (c) 2026 Diky Vinus
++ */
++
++/dts-v1/;
++#include "mt6789.dtsi"
++
++/ {
++	model = "Advan X1";
++	compatible = "advan,x1", "mediatek,mt6789";
++
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0 0x40000000 2 0>;
++	};
++
++	chosen {
++		stdout-path = "serial0";
++	};
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+new file mode 100644
+index 000000000..743c754a0
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -0,0 +1,221 @@
++// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++/*
++ * Copyright (c) 2026 Diky Vinus
++ */
++
++#include <dt-bindings/clock/mt6789-clk.h>
++#include <dt-bindings/interrupt-controller/arm-gic.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++
++/ {
++	compatible = "mediatek,mt6789";
++	interrupt-parent = <&gic>;
++	#address-cells = <2>;
++	#size-cells = <2>;
++
++	aliases {
++		serial0 = &uart0;
++	};
++
++	cpus {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		cpu0: cpu@0 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a55";
++			reg = <0x000>;
++			enable-method = "psci";
++			capacity-dmips-mhz = <383>;
++		};
++
++		cpu1: cpu@100 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a55";
++			reg = <0x100>;
++			enable-method = "psci";
++			capacity-dmips-mhz = <383>;
++		};
++
++		cpu2: cpu@200 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a55";
++			reg = <0x200>;
++			enable-method = "psci";
++			capacity-dmips-mhz = <383>;
++		};
++
++		cpu3: cpu@300 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a55";
++			reg = <0x300>;
++			enable-method = "psci";
++			capacity-dmips-mhz = <383>;
++		};
++
++		cpu4: cpu@400 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a55";
++			reg = <0x400>;
++			enable-method = "psci";
++			capacity-dmips-mhz = <383>;
++		};
++
++		cpu5: cpu@500 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a55";
++			reg = <0x500>;
++			enable-method = "psci";
++			capacity-dmips-mhz = <383>;
++		};
++
++		cpu6: cpu@600 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a76";
++			reg = <0x600>;
++			enable-method = "psci";
++			capacity-dmips-mhz = <1024>;
++		};
++
++		cpu7: cpu@700 {
++			device_type = "cpu";
++			compatible = "arm,cortex-a76";
++			reg = <0x700>;
++			enable-method = "psci";
++			capacity-dmips-mhz = <1024>;
++		};
++
++		cpu-map {
++			cluster0 {
++				core0 {
++					cpu = <&cpu0>;
++				};
++				core1 {
++					cpu = <&cpu1>;
++				};
++				core2 {
++					cpu = <&cpu2>;
++				};
++				core3 {
++					cpu = <&cpu3>;
++				};
++				core4 {
++					cpu = <&cpu4>;
++				};
++				core5 {
++					cpu = <&cpu5>;
++				};
++			};
++
++			cluster1 {
++				core0 {
++					cpu = <&cpu6>;
++				};
++				core1 {
++					cpu = <&cpu7>;
++				};
++			};
++		};
++	};
++
++	clk26m: oscillator-26m {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <26000000>;
++		clock-output-names = "clk26m";
++	};
++
++	clk32k: oscillator-32k {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <32000>;
++		clock-output-names = "clk32k";
++	};
++
++	ulposc: oscillator-ulp {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <260000000>;
++		clock-output-names = "ulposc";
++	};
++
++	psci {
++		compatible = "arm,psci-1.0";
++		method = "smc";
++	};
++
++	timer: timer {
++		compatible = "arm,armv8-timer";
++		interrupt-parent = <&gic>;
++		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_HIGH 0>,
++			     <GIC_PPI 14 IRQ_TYPE_LEVEL_HIGH 0>,
++			     <GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH 0>,
++			     <GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH 0>;
++		clock-frequency = <13000000>;
++	};
++
++	soc {
++		compatible = "simple-bus";
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		gic: interrupt-controller@c000000 {
++			compatible = "arm,gic-v3";
++			#interrupt-cells = <4>;
++			#redistributor-regions = <1>;
++			interrupt-parent = <&gic>;
++			interrupt-controller;
++			reg = <0 0xc000000 0 0x40000>,
++			      <0 0xc040000 0 0x200000>;
++			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH 0>;
++		};
++
++		topckgen: syscon@10000000 {
++			compatible = "mediatek,mt6789-topckgen", "syscon";
++			reg = <0 0x10000000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		infracfg_ao: syscon@10001000 {
++			compatible = "mediatek,mt6789-infracfg_ao", "syscon";
++			reg = <0 0x10001000 0 0x1000>;
++			#clock-cells = <1>;
++			#reset-cells = <1>;
++		};
++
++		apmixedsys: syscon@1000c000 {
++			compatible = "mediatek,mt6789-apmixedsys", "syscon";
++			reg = <0 0x1000c000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
++		pio: pinctrl@10005000 {
++			compatible = "mediatek,mt6789-pinctrl";
++			reg = <0 0x10005000 0 0x1000>,
++			      <0 0x11c30000 0 0x1000>,
++			      <0 0x11d10000 0 0x1000>,
++			      <0 0x11d40000 0 0x1000>,
++			      <0 0x11e20000 0 0x1000>,
++			      <0 0x11e60000 0 0x1000>,
++			      <0 0x11ea0000 0 0x1000>,
++			      <0 0x1000b000 0 0x1000>;
++			reg-names = "gpio", "iocfg_rb", "iocfg_bm", "iocfg_br",
++				    "iocfg_lm", "iocfg_bl", "iocfg_rt", "eint";
++			interrupts = <GIC_SPI 244 IRQ_TYPE_LEVEL_HIGH 0>;
++			gpio-controller;
++			#gpio-cells = <2>;
++			gpio-ranges = <&pio 0 0 188>;
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++
++		uart0: serial@11002000 {
++			compatible = "mediatek,mt6577-uart";
++			reg = <0 0x11002000 0 0x1000>;
++			interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&clk26m>, <&infracfg_ao CLK_IFRAO_UART0>;
++			clock-names = "baud", "bus";
++		};
++	};
++};
+-- 
+2.55.0
+

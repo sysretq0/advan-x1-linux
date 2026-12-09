@@ -1,0 +1,72 @@
+From 43fc8771b28c1c5d6adea6270184f123c4f6caf0 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 20:07:10 +0700
+Subject: [PATCH 12/18] dt-bindings: power: mediatek: add MT6789 power domain
+ IDs
+
+Document the MT6789 power controller compatible and add the power domain
+IDs of the SoC.
+
+The IDs follow the power domain indices used by the vendor device tree,
+and the domain names and hierarchy are those of the running vendor
+kernel's genpd summary.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../power/mediatek,power-controller.yaml      |  2 ++
+ .../dt-bindings/power/mediatek,mt6789-power.h | 23 +++++++++++++++++++
+ 2 files changed, 25 insertions(+)
+ create mode 100644 include/dt-bindings/power/mediatek,mt6789-power.h
+
+diff --git a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
+index d03e4a925..1a518702a 100644
+--- a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
++++ b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
+@@ -24,6 +24,7 @@ properties:
+   compatible:
+     enum:
+       - mediatek,mt6735-power-controller
++      - mediatek,mt6789-power-controller
+       - mediatek,mt6795-power-controller
+       - mediatek,mt6858-power-controller
+       - mediatek,mt6893-power-controller
+@@ -104,6 +105,7 @@ $defs:
+         description: |
+           Power domain index. Valid values are defined in:
+               "include/dt-bindings/power/mt6795-power.h" - for MT8167 type power domain.
++              "include/dt-bindings/power/mediatek,mt6789-power.h" - for MT6789 type power domain.
+               "include/dt-bindings/power/mediatek,mt6858-power.h" - for MT6858 type power domain.
+               "include/dt-bindings/power/mediatek,mt6893-power.h" - for MT6893 type power domain.
+               "include/dt-bindings/power/mt8167-power.h" - for MT8167 type power domain.
+diff --git a/include/dt-bindings/power/mediatek,mt6789-power.h b/include/dt-bindings/power/mediatek,mt6789-power.h
+new file mode 100644
+index 000000000..369080576
+--- /dev/null
++++ b/include/dt-bindings/power/mediatek,mt6789-power.h
+@@ -0,0 +1,23 @@
++/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
++
++#ifndef _DT_BINDINGS_POWER_MEDIATEK_MT6789_POWER_H
++#define _DT_BINDINGS_POWER_MEDIATEK_MT6789_POWER_H
++
++#define MT6789_POWER_DOMAIN_MD				0
++#define MT6789_POWER_DOMAIN_CONN			1
++#define MT6789_POWER_DOMAIN_MFG0			2
++#define MT6789_POWER_DOMAIN_MFG1			3
++#define MT6789_POWER_DOMAIN_MFG2			4
++#define MT6789_POWER_DOMAIN_MFG3			5
++#define MT6789_POWER_DOMAIN_ISP				6
++#define MT6789_POWER_DOMAIN_IPE				7
++#define MT6789_POWER_DOMAIN_VDEC			8
++#define MT6789_POWER_DOMAIN_VENC			9
++#define MT6789_POWER_DOMAIN_DISP			10
++#define MT6789_POWER_DOMAIN_AUDIO			11
++#define MT6789_POWER_DOMAIN_CAM				12
++#define MT6789_POWER_DOMAIN_CAM_RAWA			13
++#define MT6789_POWER_DOMAIN_CAM_RAWB			14
++#define MT6789_POWER_DOMAIN_NR				15
++
++#endif /* _DT_BINDINGS_POWER_MEDIATEK_MT6789_POWER_H */
+-- 
+2.55.0
+
