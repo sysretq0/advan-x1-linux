@@ -1,0 +1,38 @@
+From eab3e4dba153c1f48f237bda8b860f412c684871 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:25 +0700
+Subject: [PATCH 25/48] drm/mediatek: add MT6789 support to ovl
+
+Add the MT6789 overlay data: the MT8173 address layout at 0xf40,
+10-bit GMC coefficients, four layers and the SMI ID enable. These
+values were read back from the running display controller.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index efa19d02c..5d5f7f011 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -751,6 +751,19 @@ static const struct mtk_disp_ovl_data mt8195_ovl_driver_data = {
+ 	.supports_clrfmt_ext = true,
+ };
+ 
++static const struct mtk_disp_ovl_data mt6789_ovl_driver_data = {
++	.addr = DISP_REG_OVL_ADDR_MT8173,
++	.gmc_bits = 10,
++	.layer_nr = 4,
++	.fmt_rgb565_is_0 = true,
++	.smi_id_en = true,
++	.blend_modes = BIT(DRM_MODE_BLEND_PREMULTI) |
++		       BIT(DRM_MODE_BLEND_COVERAGE) |
++		       BIT(DRM_MODE_BLEND_PIXEL_NONE),
++	.formats = mt8173_formats,
++	.num_formats = ARRAY_SIZE(mt8173_formats),
++};
++
+ static const struct of_device_id mtk_disp_ovl_driver_dt_match[] = {
+ 	{ .compatible = "mediatek,mt2701-disp-ovl",
+ 	  .data = &mt2701_ovl_driver_data},

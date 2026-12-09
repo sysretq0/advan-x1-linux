@@ -32,7 +32,7 @@ env:
 jobs:
   patches:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -69,7 +69,10 @@ jobs:
           cd "$KSRC"
           fail=0
           for p in "$GITHUB_WORKSPACE"/patches/mt6789-soc/*.patch; do
-            out=$(./scripts/checkpatch.pl --strict --no-tree "$p" 2>&1) || true
+            # FILE_PATH_CHANGES only asks whether MAINTAINERS needs an
+            # entry; these new files sit under existing maintainers.
+            out=$(./scripts/checkpatch.pl --strict --no-tree \
+              --ignore FILE_PATH_CHANGES "$p" 2>&1) || true
             printf '%s\n' "$out"
             if grep -qE '^(ERROR|WARNING):' <<<"$out"; then
               echo "::error file=$(basename "$p")::checkpatch reported problems"
@@ -78,22 +81,15 @@ jobs:
           done
           exit $fail
 
-      - name: Build board DTB
-        timeout-minutes: 20
+      - name: dtbs_check whole tree
+        timeout-minutes: 60
         run: |
           cd "$KSRC"
           make ARCH=arm64 defconfig
-          make -j"$(nproc)" ARCH=arm64 mediatek/mt6789-advan-x1.dtb
+          make -j"$(nproc)" ARCH=arm64 CHECK_DTBS=1 dtbs
 
-      - name: dtbs_check board DTB
-        timeout-minutes: 15
+      - name: dt_binding_check whole tree
+        timeout-minutes: 60
         run: |
           cd "$KSRC"
-          make -j"$(nproc)" ARCH=arm64 CHECK_DTBS=y mediatek/mt6789-advan-x1.dtb
-
-      - name: dt_binding_check touched bindings
-        timeout-minutes: 30
-        run: |
-          cd "$KSRC"
-          make -j"$(nproc)" ARCH=arm64 dt_binding_check \
-            DT_SCHEMA_FILES="Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml Documentation/devicetree/bindings/power/mediatek,power-controller.yaml Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml Documentation/devicetree/bindings/arm/mediatek.yaml"
+          make -j"$(nproc)" ARCH=arm64 dt_binding_check

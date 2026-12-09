@@ -1,0 +1,36 @@
+From 2ebdfa0bdb02d44c90d474f9b8936b22a9203e3f Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:28 +0700
+Subject: [PATCH 29/48] drm/mediatek: add MT6789 support to gamma
+
+Add the MT6789 GAMMA data: 12-bit LUT values in two 256-entry
+banks, read back from the BANK register while the display was
+scanning out.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_gamma.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_gamma.c b/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
+index 787f68e7d..5ac5465fb 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
+@@ -314,7 +314,17 @@ static const struct mtk_disp_gamma_data mt8195_gamma_driver_data = {
+ 	.lut_size = 1024,
+ };
+ 
++static const struct mtk_disp_gamma_data mt6789_gamma_driver_data = {
++	/* live BANK register: 12-bit data mode, two 256-entry banks */
++	.lut_bank_size = 256,
++	.lut_bits = 12,
++	.lut_diff = true,
++	.lut_size = 512,
++};
++
+ static const struct of_device_id mtk_disp_gamma_driver_dt_match[] = {
++	{ .compatible = "mediatek,mt6789-disp-gamma",
++	  .data = &mt6789_gamma_driver_data},
+ 	{ .compatible = "mediatek,mt8173-disp-gamma",
+ 	  .data = &mt8173_gamma_driver_data},
+ 	{ .compatible = "mediatek,mt8183-disp-gamma",

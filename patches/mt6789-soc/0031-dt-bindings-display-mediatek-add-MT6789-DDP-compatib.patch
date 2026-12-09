@@ -1,0 +1,143 @@
+From a8be8baa0c1eb33aeb805c0b7245b25d40dc052d Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:30 +0700
+Subject: [PATCH 31/48] dt-bindings: display: mediatek: add MT6789 DDP
+ compatibles
+
+Add the MT6789 compatibles for the DDP blocks of the main path:
+AAL, CCORR, COLOR, DITHER, DSC, GAMMA, OVL, POSTMASK and RDMA.
+
+POSTMASK also gains its iommus property, because it reads the mask
+buffer through the display IOMMU.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../devicetree/bindings/display/mediatek/mediatek,aal.yaml    | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,ccorr.yaml  | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,color.yaml  | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,dither.yaml | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,dsc.yaml    | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,gamma.yaml  | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,ovl.yaml    | 1 +
+ .../bindings/display/mediatek/mediatek,postmask.yaml          | 4 ++++
+ .../devicetree/bindings/display/mediatek/mediatek,rdma.yaml   | 1 +
+ 9 files changed, 12 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml
+index 4bbea72b2..0d2201cba 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml
+@@ -22,6 +22,7 @@ properties:
+   compatible:
+     oneOf:
+       - enum:
++          - mediatek,mt6789-disp-aal
+           - mediatek,mt8173-disp-aal
+           - mediatek,mt8183-disp-aal
+           - mediatek,mt8195-mdp3-aal
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,ccorr.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,ccorr.yaml
+index 5c5068128..546b852da 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,ccorr.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,ccorr.yaml
+@@ -22,6 +22,7 @@ properties:
+   compatible:
+     oneOf:
+       - enum:
++          - mediatek,mt6789-disp-ccorr
+           - mediatek,mt8183-disp-ccorr
+           - mediatek,mt8192-disp-ccorr
+       - items:
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,color.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,color.yaml
+index 5564f4063..6df7fe809 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,color.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,color.yaml
+@@ -24,6 +24,7 @@ properties:
+     oneOf:
+       - enum:
+           - mediatek,mt2701-disp-color
++          - mediatek,mt6789-disp-color
+           - mediatek,mt8167-disp-color
+           - mediatek,mt8173-disp-color
+           - mediatek,mt8195-mdp3-color
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,dither.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,dither.yaml
+index 891c95be1..10bf4a558 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,dither.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,dither.yaml
+@@ -23,6 +23,7 @@ properties:
+   compatible:
+     oneOf:
+       - enum:
++          - mediatek,mt6789-disp-dither
+           - mediatek,mt8183-disp-dither
+       - items:
+           - enum:
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml
+index a5b88eb97..941284104 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml
+@@ -21,6 +21,7 @@ properties:
+   compatible:
+     oneOf:
+       - enum:
++          - mediatek,mt6789-disp-dsc
+           - mediatek,mt8195-disp-dsc
+       - items:
+           - const: mediatek,mt8188-disp-dsc
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,gamma.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,gamma.yaml
+index ec1054bb0..f0fc3c64b 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,gamma.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,gamma.yaml
+@@ -22,6 +22,7 @@ properties:
+   compatible:
+     oneOf:
+       - enum:
++          - mediatek,mt6789-disp-gamma
+           - mediatek,mt8173-disp-gamma
+           - mediatek,mt8183-disp-gamma
+           - mediatek,mt8195-disp-gamma
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml
+index 4df5c7b41..c9dae4fd5 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml
+@@ -23,6 +23,7 @@ properties:
+     oneOf:
+       - enum:
+           - mediatek,mt2701-disp-ovl
++          - mediatek,mt6789-disp-ovl
+           - mediatek,mt8167-disp-ovl
+           - mediatek,mt8173-disp-ovl
+           - mediatek,mt8183-disp-ovl
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,postmask.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,postmask.yaml
+index fb6fe4742..5fa600618 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,postmask.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,postmask.yaml
+@@ -22,6 +22,7 @@ properties:
+   compatible:
+     oneOf:
+       - enum:
++          - mediatek,mt6789-disp-postmask
+           - mediatek,mt8192-disp-postmask
+       - items:
+           - enum:
+@@ -32,6 +33,9 @@ properties:
+   reg:
+     maxItems: 1
+ 
++  iommus:
++    maxItems: 1
++
+   interrupts:
+     maxItems: 1
+ 
+diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,rdma.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,rdma.yaml
+index d914c0664..ca7a66693 100644
+--- a/Documentation/devicetree/bindings/display/mediatek/mediatek,rdma.yaml
++++ b/Documentation/devicetree/bindings/display/mediatek/mediatek,rdma.yaml
+@@ -25,6 +25,7 @@ properties:
+     oneOf:
+       - enum:
+           - mediatek,mt2701-disp-rdma
++          - mediatek,mt6789-disp-rdma
+           - mediatek,mt8173-disp-rdma
+           - mediatek,mt8183-disp-rdma
+           - mediatek,mt8195-disp-rdma

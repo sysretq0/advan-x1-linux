@@ -1,0 +1,82 @@
+From 55c0ece62a11cf0c997c10c1814bf8e81156c768 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:42 +0700
+Subject: [PATCH 45/48] dt-bindings: iommu: mediatek: add MT6789 display IOMMU
+
+Add the MT6789 display IOMMU compatible and its M4U port numbers.
+The display power domain owns two larbs: larb0 carries the postmask,
+overlay and RDMA header ports, and larb1 the 2L overlay, RDMA and
+WDMA ports.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../bindings/iommu/mediatek,iommu.yaml        |  1 +
+ MAINTAINERS                                   |  1 +
+ include/dt-bindings/memory/mt6789-larb-port.h | 34 +++++++++++++++++++
+ 3 files changed, 36 insertions(+)
+ create mode 100644 include/dt-bindings/memory/mt6789-larb-port.h
+
+diff --git a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
+index cbda221a4..642a28e52 100644
+--- a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
++++ b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
+@@ -78,6 +78,7 @@ properties:
+           - mediatek,mt8167-m4u  # generation two
+           - mediatek,mt8173-m4u  # generation two
+           - mediatek,mt8183-m4u  # generation two
++          - mediatek,mt6789-disp-iommu        # generation two
+           - mediatek,mt8186-iommu-mm         # generation two
+           - mediatek,mt8188-iommu-vdo        # generation two
+           - mediatek,mt8188-iommu-vpp        # generation two
+diff --git a/MAINTAINERS b/MAINTAINERS
+index ea644a3a5..7f90652cd 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3259,6 +3259,7 @@ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ F:	drivers/soc/mediatek/mt6789-mmsys.h
++F:	include/dt-bindings/memory/mt6789-larb-port.h
+ 
+ ARM/Mediatek USB3 PHY DRIVER
+ M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
+diff --git a/include/dt-bindings/memory/mt6789-larb-port.h b/include/dt-bindings/memory/mt6789-larb-port.h
+new file mode 100644
+index 000000000..c387d81ff
+--- /dev/null
++++ b/include/dt-bindings/memory/mt6789-larb-port.h
+@@ -0,0 +1,34 @@
++/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
++/*
++ * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
++ *
++ * MT6789 M4U port numbers. The encoding is the generic
++ * <dt-bindings/memory/mtk-memory-port.h> MTK_M4U_ID(larb, port) one.
++ *
++ * MM IOMMU supports 16GB dma address:
++ *
++ * modules    dma-address-region	larbs-ports
++ * disp         0 ~ 4G			larb0/1
++ * vcodec      4G ~ 8G			larb4/7
++ * cam/mdp     8G ~ 12G			larb2/9/13/14/16/17/20
++ */
++
++#ifndef _DT_BINDINGS_MEMORY_MT6789_LARB_PORT_H_
++#define _DT_BINDINGS_MEMORY_MT6789_LARB_PORT_H_
++
++#include <dt-bindings/memory/mtk-memory-port.h>
++
++/* larb0 */
++#define M4U_PORT_L0_DISP_POSTMASK0		MTK_M4U_ID(0, 0)
++#define M4U_PORT_L0_OVL_RDMA0_HDR		MTK_M4U_ID(0, 1)
++#define M4U_PORT_L0_OVL_RDMA0			MTK_M4U_ID(0, 2)
++#define M4U_PORT_L0_DISP_FAKE0			MTK_M4U_ID(0, 3)
++
++/* larb1 */
++#define M4U_PORT_L1_OVL_2L_RDMA0_HDR		MTK_M4U_ID(1, 0)
++#define M4U_PORT_L1_OVL_2L_RDMA0		MTK_M4U_ID(1, 1)
++#define M4U_PORT_L1_DISP_RDMA0			MTK_M4U_ID(1, 2)
++#define M4U_PORT_L1_DISP_WDMA0			MTK_M4U_ID(1, 3)
++#define M4U_PORT_L1_DISP_FAKE1			MTK_M4U_ID(1, 4)
++
++#endif /* _DT_BINDINGS_MEMORY_MT6789_LARB_PORT_H_ */
