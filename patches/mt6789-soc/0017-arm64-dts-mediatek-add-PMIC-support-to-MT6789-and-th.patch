@@ -1,0 +1,266 @@
+From 4d2b5b82b34659773be74f749340ac3d4ee526a0 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 22:17:19 +0700
+Subject: [PATCH 17/18] arm64: dts: mediatek: add PMIC support to MT6789 and
+ the Advan X1
+
+Add the PMIC wrapper to the MT6789 SoC and the MT6366 PMIC to the Advan
+X1 board.
+
+The wrapper uses the AP and timer PMIC clocks from infracfg_ao and the
+ULPOSC mux and oscillator from topckgen, with GIC SPI 252 as its
+interrupt. The PMIC interrupt is EINT137, which is the EINT-only pin 199
+of the SoC pin controller.
+
+Only the 21 regulators that the stock firmware keeps always on are
+described, so the regulator core cannot disable a rail that powers SoC
+infrastructure. The set is the BSP default always-on set plus vdram1,
+vdram2, vaux18, vbif28 and vio28, which this board also keeps on.
+
+Keep the RTC node as well, as the MT6366 RTC is register-compatible with
+the MT6358 one that the upstream driver supports.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 197 ++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      |  12 ++
+ 2 files changed, 209 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index a3aea8a39..8cfd41006 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -4,6 +4,8 @@
+  */
+ 
+ /dts-v1/;
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
+ #include "mt6789.dtsi"
+ 
+ / {
+@@ -19,3 +21,198 @@ chosen {
+ 		stdout-path = "serial0";
+ 	};
+ };
++
++&pwrap {
++	pmic: pmic {
++		compatible = "mediatek,mt6366", "mediatek,mt6358";
++		interrupt-controller;
++		#interrupt-cells = <2>;
++		interrupts-extended = <&pio 137 IRQ_TYPE_LEVEL_HIGH>;
++
++		regulators {
++			compatible = "mediatek,mt6366-regulator", "mediatek,mt6358-regulator";
++
++			vdram1 {
++				regulator-name = "vdram1";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <2087500>;
++				regulator-enable-ramp-delay = <0>;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++				regulator-always-on;
++			};
++
++			vcore {
++				regulator-name = "vcore";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <200>;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++				regulator-always-on;
++			};
++
++			vproc11 {
++				regulator-name = "vproc11";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <200>;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++				regulator-always-on;
++			};
++
++			vproc12 {
++				regulator-name = "vproc12";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <200>;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++				regulator-always-on;
++			};
++
++			vs2 {
++				regulator-name = "vs2";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <2087500>;
++				regulator-enable-ramp-delay = <0>;
++				regulator-always-on;
++			};
++
++			vmodem {
++				regulator-name = "vmodem";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <900>;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++				regulator-always-on;
++			};
++
++			vs1 {
++				regulator-name = "vs1";
++				regulator-min-microvolt = <1000000>;
++				regulator-max-microvolt = <2587500>;
++				regulator-enable-ramp-delay = <0>;
++				regulator-always-on;
++			};
++
++			vdram2 {
++				regulator-name = "vdram2";
++				regulator-min-microvolt = <600000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <3300>;
++				regulator-always-on;
++			};
++
++			vio18 {
++				regulator-name = "vio18";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <2700>;
++				regulator-always-on;
++			};
++
++			vusb {
++				regulator-name = "vusb";
++				regulator-min-microvolt = <3000000>;
++				regulator-max-microvolt = <3100000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			vsram-proc11 {
++				regulator-name = "vsram_proc11";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++			};
++
++			vcn28 {
++				regulator-name = "vcn28";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			vsram-others {
++				regulator-name = "vsram_others";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++			};
++
++			vsram-core {
++				regulator-name = "vsram_core";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++			};
++
++			vxo22 {
++				regulator-name = "vxo22";
++				regulator-min-microvolt = <2200000>;
++				regulator-max-microvolt = <2200000>;
++				regulator-enable-ramp-delay = <120>;
++				regulator-always-on;
++			};
++
++			vaux18 {
++				regulator-name = "vaux18";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			vbif28 {
++				regulator-name = "vbif28";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			vsram-proc12 {
++				regulator-name = "vsram_proc12";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <1293750>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++			};
++
++			vio28 {
++				regulator-name = "vio28";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			va12 {
++				regulator-name = "va12";
++				regulator-min-microvolt = <1200000>;
++				regulator-max-microvolt = <1200000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++
++			vaud28 {
++				regulator-name = "vaud28";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-enable-ramp-delay = <270>;
++				regulator-always-on;
++			};
++		};
++
++		rtc {
++			compatible = "mediatek,mt6366-rtc", "mediatek,mt6358-rtc";
++		};
++	};
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 743c754a0..d28abd743 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -190,6 +190,18 @@ apmixedsys: syscon@1000c000 {
+ 			#clock-cells = <1>;
+ 		};
+ 
++		pwrap: pwrap@10026000 {
++			compatible = "mediatek,mt6789-pwrap";
++			reg = <0 0x10026000 0 0x1000>;
++			reg-names = "pwrap";
++			interrupts = <GIC_SPI 252 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&infracfg_ao CLK_IFRAO_PMIC_AP>,
++				 <&infracfg_ao CLK_IFRAO_PMIC_TMR>,
++				 <&topckgen CLK_TOP_PWRAP_ULPOSC_SEL>,
++				 <&topckgen CLK_TOP_OSC_D10>;
++			clock-names = "spi", "wrap", "ulposc", "ulposc_osc";
++		};
++
+ 		pio: pinctrl@10005000 {
+ 			compatible = "mediatek,mt6789-pinctrl";
+ 			reg = <0 0x10005000 0 0x1000>,
+-- 
+2.55.0
+

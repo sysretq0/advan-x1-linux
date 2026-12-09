@@ -1,0 +1,328 @@
+From 28bf4e5688961af01cbcd41b5cdc1ff587e5d068 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 15:23:15 +0700
+Subject: [PATCH 05/18] clk: mediatek: add MT6789 infracfg_ao clock driver
+
+Add the clock driver for the MT6789 infracfg_ao controller, which
+provides the peripheral infrastructure gates and the software reset
+lines for the thermal controller and the UFS host.
+
+All 62 gates match the live clock framework state, including the six
+that the bootloader leaves enabled outside the framework. The 66M AP
+peripheral bus gate is marked critical because the vendor bring-up list
+enables it and the stock kernel keeps it enabled, so the unused clock
+cleanup must not gate it. The four reset set/clear pairs were
+cross-checked against the bootloader and stock device trees. The three
+UFS lines are also exercised by the vendor UFS driver on every host
+enable, so their function is confirmed by the working link; the thermal
+line is described by the device trees only.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/clk/mediatek/Makefile                 |   3 +-
+ drivers/clk/mediatek/clk-mt6789-infracfg_ao.c | 279 ++++++++++++++++++
+ 2 files changed, 281 insertions(+), 1 deletion(-)
+ create mode 100644 drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
+
+diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
+index d68364378..b2318b962 100644
+--- a/drivers/clk/mediatek/Makefile
++++ b/drivers/clk/mediatek/Makefile
+@@ -24,7 +24,8 @@ obj-$(CONFIG_COMMON_CLK_MT6779_VENCSYS) += clk-mt6779-venc.o
+ obj-$(CONFIG_COMMON_CLK_MT6779_MFGCFG) += clk-mt6779-mfg.o
+ obj-$(CONFIG_COMMON_CLK_MT6779_AUDSYS) += clk-mt6779-aud.o
+ obj-$(CONFIG_COMMON_CLK_MT6789) += clk-mt6789-apmixedsys.o \
+-				   clk-mt6789-topckgen.o
++				   clk-mt6789-topckgen.o \
++				   clk-mt6789-infracfg_ao.o
+ obj-$(CONFIG_COMMON_CLK_MT6795) += clk-mt6795-apmixedsys.o clk-mt6795-infracfg.o \
+ 				   clk-mt6795-pericfg.o clk-mt6795-topckgen.o
+ obj-$(CONFIG_COMMON_CLK_MT6795_MFGCFG) += clk-mt6795-mfg.o
+diff --git a/drivers/clk/mediatek/clk-mt6789-infracfg_ao.c b/drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
+new file mode 100644
+index 000000000..f7ede208e
+--- /dev/null
++++ b/drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
+@@ -0,0 +1,279 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Copyright (c) 2022 MediaTek Inc.
++ */
++
++#include <dt-bindings/clock/mt6789-clk.h>
++#include <dt-bindings/reset/mt6789-resets.h>
++#include <linux/clk-provider.h>
++#include <linux/platform_device.h>
++
++#include "clk-gate.h"
++#include "clk-mtk.h"
++
++static const struct mtk_gate_regs ifrao0_cg_regs = {
++	.set_ofs = 0x80,
++	.clr_ofs = 0x84,
++	.sta_ofs = 0x90,
++};
++
++static const struct mtk_gate_regs ifrao1_cg_regs = {
++	.set_ofs = 0x88,
++	.clr_ofs = 0x8C,
++	.sta_ofs = 0x94,
++};
++
++static const struct mtk_gate_regs ifrao2_cg_regs = {
++	.set_ofs = 0xA4,
++	.clr_ofs = 0xA8,
++	.sta_ofs = 0xAC,
++};
++
++static const struct mtk_gate_regs ifrao3_cg_regs = {
++	.set_ofs = 0xC0,
++	.clr_ofs = 0xC4,
++	.sta_ofs = 0xC8,
++};
++
++static const struct mtk_gate_regs ifrao4_cg_regs = {
++	.set_ofs = 0xE0,
++	.clr_ofs = 0xE4,
++	.sta_ofs = 0xE8,
++};
++
++static const struct mtk_gate_regs ifrao5_cg_regs = {
++	.set_ofs = 0xd0,
++	.clr_ofs = 0xd4,
++	.sta_ofs = 0xd8,
++};
++
++#define GATE_IFRAO0(_id, _name, _parent, _shift) {	\
++		.id = _id,				\
++		.name = _name,				\
++		.parent_name = _parent,			\
++		.regs = &ifrao0_cg_regs,			\
++		.shift = _shift,			\
++		.ops = &mtk_clk_gate_ops_setclr,	\
++	}
++#define GATE_IFRAO1(_id, _name, _parent, _shift) {	\
++		.id = _id,				\
++		.name = _name,				\
++		.parent_name = _parent,			\
++		.regs = &ifrao1_cg_regs,			\
++		.shift = _shift,			\
++		.ops = &mtk_clk_gate_ops_setclr,	\
++	}
++#define GATE_IFRAO2(_id, _name, _parent, _shift) {	\
++		.id = _id,				\
++		.name = _name,				\
++		.parent_name = _parent,			\
++		.regs = &ifrao2_cg_regs,			\
++		.shift = _shift,			\
++		.ops = &mtk_clk_gate_ops_setclr,	\
++	}
++#define GATE_IFRAO3(_id, _name, _parent, _shift) {	\
++		.id = _id,				\
++		.name = _name,				\
++		.parent_name = _parent,			\
++		.regs = &ifrao3_cg_regs,			\
++		.shift = _shift,			\
++		.ops = &mtk_clk_gate_ops_setclr,	\
++	}
++#define GATE_IFRAO4_FLAGS(_id, _name, _parent, _shift, _flags)	\
++	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao4_cg_regs, _shift,	\
++		       &mtk_clk_gate_ops_setclr, _flags)
++
++#define GATE_IFRAO4(_id, _name, _parent, _shift)	\
++	GATE_IFRAO4_FLAGS(_id, _name, _parent, _shift, 0)
++#define GATE_IFRAO5(_id, _name, _parent, _shift) {	\
++		.id = _id,				\
++		.name = _name,				\
++		.parent_name = _parent,			\
++		.regs = &ifrao5_cg_regs,			\
++		.shift = _shift,			\
++		.ops = &mtk_clk_gate_ops_setclr,	\
++	}
++
++static const struct mtk_gate ifrao_clks[] = {
++	/* IFRAO0 */
++	GATE_IFRAO0(CLK_IFRAO_PMIC_TMR, "ifrao_pmic_tmr",
++			"pwrap_ulposc_ck"/* parent */, 0),
++	GATE_IFRAO0(CLK_IFRAO_PMIC_AP, "ifrao_pmic_ap",
++			"pwrap_ulposc_ck"/* parent */, 1),
++	GATE_IFRAO0(CLK_IFRAO_GCE, "ifrao_gce",
++			"axi_ck"/* parent */, 8),
++	GATE_IFRAO0(CLK_IFRAO_GCE2, "ifrao_gce2",
++			"axi_ck"/* parent */, 9),
++	GATE_IFRAO0(CLK_IFRAO_THERM, "ifrao_therm",
++			"axi_ck"/* parent */, 10),
++	GATE_IFRAO0(CLK_IFRAO_I2C_PSEUDO, "ifrao_i2c_pseudo",
++			"i2c_ck"/* parent */, 11),
++	GATE_IFRAO0(CLK_IFRAO_APDMA_PSEUDO, "ifrao_apdma_pseudo",
++			"axi_ck"/* parent */, 12),
++	GATE_IFRAO0(CLK_IFRAO_PWM_HCLK, "ifrao_pwm_hclk",
++			"axi_ck"/* parent */, 15),
++	GATE_IFRAO0(CLK_IFRAO_PWM1, "ifrao_pwm1",
++			"pwm_ck"/* parent */, 16),
++	GATE_IFRAO0(CLK_IFRAO_PWM2, "ifrao_pwm2",
++			"pwm_ck"/* parent */, 17),
++	GATE_IFRAO0(CLK_IFRAO_PWM3, "ifrao_pwm3",
++			"pwm_ck"/* parent */, 18),
++	GATE_IFRAO0(CLK_IFRAO_PWM4, "ifrao_pwm4",
++			"pwm_ck"/* parent */, 19),
++	GATE_IFRAO0(CLK_IFRAO_PWM, "ifrao_pwm",
++			"pwm_ck"/* parent */, 21),
++	GATE_IFRAO0(CLK_IFRAO_UART0, "ifrao_uart0",
++			"uart_ck"/* parent */, 22),
++	GATE_IFRAO0(CLK_IFRAO_UART1, "ifrao_uart1",
++			"uart_ck"/* parent */, 23),
++	GATE_IFRAO0(CLK_IFRAO_UART2, "ifrao_uart2",
++			"uart_ck"/* parent */, 24),
++	GATE_IFRAO0(CLK_IFRAO_UART3, "ifrao_uart3",
++			"uart_ck"/* parent */, 25),
++	GATE_IFRAO0(CLK_IFRAO_GCE_26M, "ifrao_gce_26m",
++			"axi_ck"/* parent */, 27),
++	GATE_IFRAO0(CLK_IFRAO_BTIF, "ifrao_btif",
++			"axi_ck"/* parent */, 31),
++	/* IFRAO1 */
++	GATE_IFRAO1(CLK_IFRAO_SPI0, "ifrao_spi0",
++			"spi_ck"/* parent */, 1),
++	GATE_IFRAO1(CLK_IFRAO_MSDC0, "ifrao_msdc0",
++			"axi_ck"/* parent */, 2),
++	GATE_IFRAO1(CLK_IFRAO_MSDC1, "ifrao_msdc1",
++			"axi_ck"/* parent */, 4),
++	GATE_IFRAO1(CLK_IFRAO_MSDC0_SRC, "ifrao_msdc0_clk",
++			"msdc50_0_ck"/* parent */, 6),
++	GATE_IFRAO1(CLK_IFRAO_AUXADC, "ifrao_auxadc",
++			"f26m_ck"/* parent */, 10),
++	GATE_IFRAO1(CLK_IFRAO_CPUM, "ifrao_cpum",
++			"axi_ck"/* parent */, 11),
++	GATE_IFRAO1(CLK_IFRAO_CCIF1_AP, "ifrao_ccif1_ap",
++			"axi_ck"/* parent */, 12),
++	GATE_IFRAO1(CLK_IFRAO_CCIF1_MD, "ifrao_ccif1_md",
++			"axi_ck"/* parent */, 13),
++	GATE_IFRAO1(CLK_IFRAO_AUXADC_MD, "ifrao_auxadc_md",
++			"f26m_ck"/* parent */, 14),
++	GATE_IFRAO1(CLK_IFRAO_MSDC1_SRC, "ifrao_msdc1_clk",
++			"msdc30_1_ck"/* parent */, 16),
++	GATE_IFRAO1(CLK_IFRAO_MSDC0_AES, "ifrao_msdc0_aes_clk",
++			"msdc50_0_ck"/* parent */, 17),
++	GATE_IFRAO1(CLK_IFRAO_CCIF_AP, "ifrao_ccif_ap",
++			"axi_ck"/* parent */, 23),
++	GATE_IFRAO1(CLK_IFRAO_DEBUGSYS, "ifrao_debugsys",
++			"axi_ck"/* parent */, 24),
++	GATE_IFRAO1(CLK_IFRAO_AUDIO, "ifrao_audio",
++			"axi_ck"/* parent */, 25),
++	GATE_IFRAO1(CLK_IFRAO_CCIF_MD, "ifrao_ccif_md",
++			"axi_ck"/* parent */, 26),
++	/* IFRAO2 */
++	GATE_IFRAO2(CLK_IFRAO_SSUSB, "ifrao_ssusb",
++			"usb_ck"/* parent */, 1),
++	GATE_IFRAO2(CLK_IFRAO_DISP_PWM, "ifrao_disp_pwm",
++			"disp_pwm_ck"/* parent */, 2),
++	GATE_IFRAO2(CLK_IFRAO_CLDMA_BCLK, "ifrao_cldmabclk",
++			"axi_ck"/* parent */, 3),
++	GATE_IFRAO2(CLK_IFRAO_AUDIO_26M_BCLK, "ifrao_audio26m",
++			"f26m_ck"/* parent */, 4),
++	GATE_IFRAO2(CLK_IFRAO_SPI1, "ifrao_spi1",
++			"spi_ck"/* parent */, 6),
++	GATE_IFRAO2(CLK_IFRAO_SPI2, "ifrao_spi2",
++			"spi_ck"/* parent */, 9),
++	GATE_IFRAO2(CLK_IFRAO_SPI3, "ifrao_spi3",
++			"spi_ck"/* parent */, 10),
++	GATE_IFRAO2(CLK_IFRAO_UNIPRO_SYSCLK, "ifrao_unipro_sysclk",
++			"ufs_ck"/* parent */, 11),
++	GATE_IFRAO2(CLK_IFRAO_UNIPRO_TICK, "ifrao_unipro_tick",
++			"f26m_ck"/* parent */, 12),
++	GATE_IFRAO2(CLK_IFRAO_UFS_SAP_BCLK, "ifrao_u_bclk",
++			"f26m_ck"/* parent */, 13),
++	GATE_IFRAO2(CLK_IFRAO_SPI4, "ifrao_spi4",
++			"spi_ck"/* parent */, 25),
++	GATE_IFRAO2(CLK_IFRAO_SPI5, "ifrao_spi5",
++			"spi_ck"/* parent */, 26),
++	GATE_IFRAO2(CLK_IFRAO_CQ_DMA, "ifrao_cq_dma",
++			"axi_ck"/* parent */, 27),
++	GATE_IFRAO2(CLK_IFRAO_UFS, "ifrao_ufs",
++			"ufs_ck"/* parent */, 28),
++	GATE_IFRAO2(CLK_IFRAO_UFS_AES, "ifrao_u_aes",
++			"aes_ufsfde_ck"/* parent */, 29),
++	/* IFRAO3 */
++	GATE_IFRAO3(CLK_IFRAO_AP_MSDC0, "ifrao_ap_msdc0",
++			"msdc50_0_ck"/* parent */, 7),
++	GATE_IFRAO3(CLK_IFRAO_MD_MSDC0, "ifrao_md_msdc0",
++			"msdc50_0_ck"/* parent */, 8),
++	GATE_IFRAO3(CLK_IFRAO_CCIF5_MD, "ifrao_ccif5_md",
++			"axi_ck"/* parent */, 10),
++	GATE_IFRAO3(CLK_IFRAO_CCIF2_AP, "ifrao_ccif2_ap",
++			"axi_ck"/* parent */, 16),
++	GATE_IFRAO3(CLK_IFRAO_CCIF2_MD, "ifrao_ccif2_md",
++			"axi_ck"/* parent */, 17),
++	GATE_IFRAO3(CLK_IFRAO_FBIST2FPC, "ifrao_fbist2fpc",
++			"msdc50_0_ck"/* parent */, 24),
++	GATE_IFRAO3(CLK_IFRAO_DPMAIF_MAIN, "ifrao_dpmaif_main",
++			"dpmaif_main_ck"/* parent */, 26),
++	GATE_IFRAO3(CLK_IFRAO_CCIF4_AP, "ifrao_ccif4_ap",
++			"axi_ck"/* parent */, 28),
++	GATE_IFRAO3(CLK_IFRAO_CCIF4_MD, "ifrao_ccif4_md",
++			"axi_ck"/* parent */, 29),
++	GATE_IFRAO3(CLK_IFRAO_SPI6_CK, "ifrao_spi6_ck",
++			"spi_ck"/* parent */, 30),
++	GATE_IFRAO3(CLK_IFRAO_SPI7_CK, "ifrao_spi7_ck",
++			"spi_ck"/* parent */, 31),
++	/*
++	 * The 66M AP peripheral bus clock is kept enabled by the vendor
++	 * bring-up list and the stock kernel; do not let the unused clock
++	 * cleanup gate it.
++	 */
++	GATE_IFRAO4_FLAGS(CLK_IFRAO_66MP_BUS_MCLK_CKP, "ifrao_66mp_mclkp",
++			  "axi_ck"/* parent */, 2, CLK_IS_CRITICAL),
++	/* IFRAO5 */
++	GATE_IFRAO5(CLK_IFRAO_AP_DMA, "ifrao_ap_dma",
++			"apdma_ck"/* parent */, 31),
++};
++
++static u16 mt6789_infra_rst_ofs[] = {
++	0x120,	/* LVTS_AP */
++	0x130,	/* UFS HCI */
++	0x140,	/* UFS UNIPRO */
++	0x150,	/* UFS AES */
++};
++
++static u16 mt6789_infra_rst_idx_map[] = {
++	[MT6789_INFRA_LVTS_AP_SWRST] = 0 * RST_NR_PER_BANK + 0,
++	[MT6789_INFRA_UFS_HCI_SWRST] = 1 * RST_NR_PER_BANK + 15,
++	[MT6789_INFRA_UFS_UNIPRO_SWRST] = 2 * RST_NR_PER_BANK + 7,
++	[MT6789_INFRA_UFS_AES_SWRST] = 3 * RST_NR_PER_BANK + 21,
++};
++
++static const struct mtk_clk_rst_desc mt6789_infra_rst_desc = {
++	.version = MTK_RST_SET_CLR,
++	.rst_bank_ofs = mt6789_infra_rst_ofs,
++	.rst_bank_nr = ARRAY_SIZE(mt6789_infra_rst_ofs),
++	.rst_idx_map = mt6789_infra_rst_idx_map,
++	.rst_idx_map_nr = ARRAY_SIZE(mt6789_infra_rst_idx_map),
++};
++
++static const struct mtk_clk_desc infra_ao_desc = {
++	.clks = ifrao_clks,
++	.num_clks = ARRAY_SIZE(ifrao_clks),
++	.rst_desc = &mt6789_infra_rst_desc,
++};
++
++static const struct of_device_id of_match_clk_mt6789_infra_ao[] = {
++	{ .compatible = "mediatek,mt6789-infracfg_ao", .data = &infra_ao_desc },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, of_match_clk_mt6789_infra_ao);
++
++static struct platform_driver clk_mt6789_infra_ao_drv = {
++	.probe = mtk_clk_simple_probe,
++	.remove = mtk_clk_simple_remove,
++	.driver = {
++		.name = "clk-mt6789-infracfg-ao",
++		.of_match_table = of_match_clk_mt6789_infra_ao,
++	},
++};
++module_platform_driver(clk_mt6789_infra_ao_drv);
++
++MODULE_DESCRIPTION("MediaTek MT6789 infracfg_ao clocks driver");
++MODULE_LICENSE("GPL");
+-- 
+2.55.0
+

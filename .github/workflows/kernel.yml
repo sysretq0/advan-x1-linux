@@ -1,0 +1,246 @@
+name: kernel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patches/**'
+      - 'config/**'
+      - 'build/**'
+      - 'boot/**'
+      - 'initramfs/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - '.github/workflows/kernel.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'patches/**'
+      - 'config/**'
+      - 'build/**'
+      - 'boot/**'
+      - 'initramfs/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - '.github/workflows/kernel.yml'
+  workflow_dispatch:
+    inputs:
+      linux_ref:
+        description: 'Upstream Linux ref (tag, branch, commit)'
+        required: true
+        default: 'v7.4-rc6'
+      compression:
+        description: 'FIT kernel compression'
+        type: choice
+        options: [gzip, lzma, lz4, none]
+        default: gzip
+      use_ccache:
+        description: 'Enable ccache (uncheck for a clean build)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  CLANG_VERSION: r639965
+  TOOLCHAIN_ROOT: ${{ github.workspace }}/toolchain
+  KSRC: ${{ github.workspace }}/linux
+  OUT: ${{ github.workspace }}/out
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Compiler cache mode
+        run: |
+          if [ "${{ github.event_name != 'workflow_dispatch' || inputs.use_ccache == true }}" = "true" ]; then
+            echo "USE_CCACHE=true" >> "$GITHUB_ENV"
+          else
+            echo "USE_CCACHE=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Configure swap
+        run: |
+          sudo fallocate -l 4G /swapfile 2>/dev/null || true
+          sudo chmod 600 /swapfile 2>/dev/null || true
+          sudo mkswap /swapfile 2>/dev/null || true
+          sudo swapon /swapfile 2>/dev/null || true
+          free -h
+
+      - name: Speed up APT and install build dependencies
+        timeout-minutes: 5
+        run: |
+          echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
+          echo 'Acquire::http::Pipeline-Depth "0";' | sudo tee -a /etc/apt/apt.conf.d/99force-ipv4
+
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            printf 'http://azure.archive.ubuntu.com/ubuntu\tpriority:1\nhttps://archive.ubuntu.com/ubuntu\tpriority:2\n' | sudo tee /etc/apt/apt-mirrors.txt
+          fi
+          sudo sed -i 's|mirror+file:/etc/apt/apt-mirrors.txt|http://azure.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true
+          sudo sed -i 's|http://.*ec2.archive.ubuntu.com/ubuntu|http://azure.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/* /etc/apt/sources.list /etc/apt/apt-mirrors.txt 2>/dev/null || true
+          sudo find /etc/apt/sources.list.d/ -type f ! -name '*ubuntu*' -delete 2>/dev/null || true
+
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev device-tree-compiler cpio \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
+            u-boot-tools dosfstools mtools lz4 kmod ccache \
+            python3 python3-venv xz-utils zstd git curl
+
+      # ---- fail-fast initramfs dependency ---------------------------------
+      - name: Restore static BusyBox cache
+        id: busybox-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: out/busybox-install
+          key: busybox-1.38.0-arm64-static-${{ runner.os }}
+
+      - name: Build static BusyBox (cache miss only)
+        if: ${{ steps.busybox-cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 10
+        run: BUSYBOX_ONLY=1 JOBS="$(nproc)" ./build/build-initramfs.sh
+
+      - name: Save static BusyBox cache
+        if: ${{ steps.busybox-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: out/busybox-install
+          key: busybox-1.38.0-arm64-static-${{ runner.os }}
+
+      # ---- slim AOSP Clang (Clang 24.0.1, r639965) ------------------------
+      - name: Restore slim AOSP Clang cache
+        id: clang-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
+      - name: Setup AOSP Clang (kernel-slim)
+        timeout-minutes: 10
+        run: |
+          CLANG_DIR="$(PRUNE_FOR_KERNEL=1 ./scripts/setup-google-clang.sh)"
+          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
+          echo "CLANG_DIR=$CLANG_DIR" >> "$GITHUB_ENV"
+          "$CLANG_DIR/bin/clang" --version | head -n 2
+
+      - name: Save slim AOSP Clang cache
+        if: ${{ steps.clang-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
+      # ---- ccache ---------------------------------------------------------
+      - name: Restore ccache
+        id: ccache-restore
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.use_ccache == true }}
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-kernel-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ccache-kernel-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-kernel-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-
+
+      - name: Configure ccache
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.use_ccache == true }}
+        run: |
+          mkdir -p ~/.cache/ccache
+          ccache --set-config=max_size=1.0G
+          ccache --set-config=compression=true
+          ccache --set-config=compression_level=6
+          ccache --set-config=base_dir="$GITHUB_WORKSPACE"
+          ccache --set-config=compiler_check="%compiler% --version"
+          ccache --set-config=sloppiness=time_macros,include_file_mtime,file_macro
+          ccache -z
+          ccache -s
+
+      # ---- kernel ---------------------------------------------------------
+      - name: Prepare kernel tree
+        timeout-minutes: 10
+        env:
+          LINUX_REF: ${{ inputs.linux_ref || 'v7.4-rc6' }}
+        run: ./build/prepare-kernel.sh
+
+      - name: Build kernel and board DTB
+        id: compile-kernel
+        timeout-minutes: 75
+        env:
+          KBUILD_BUILD_TIMESTAMP: ""
+          KBUILD_BUILD_USER: builder
+          KBUILD_BUILD_HOST: github-actions
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
+        run: |
+          if [ "$USE_CCACHE" = true ]; then export CCACHE=1; else export CCACHE=0; fi
+          JOBS="$(nproc)" ./build/build-kernel.sh
+
+      - name: Build initramfs
+        timeout-minutes: 15
+        env:
+          KBUILD_BUILD_TIMESTAMP: ""
+          KBUILD_BUILD_USER: builder
+          KBUILD_BUILD_HOST: github-actions
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
+        run: |
+          K="$KSRC" WORK="$KSRC" NO_O=1 JOBS="$(nproc)" ./build/build-initramfs.sh
+
+      - name: Pack FIT bundle
+        timeout-minutes: 5
+        env:
+          COMPRESSION: ${{ inputs.compression || 'gzip' }}
+        run: ./build/build-boot.sh
+
+      # ---- cache maintenance ---------------------------------------------
+      - name: Save ccache
+        if: ${{ (success() || failure()) && (github.event_name != 'workflow_dispatch' || inputs.use_ccache == true) && steps.compile-kernel.outcome == 'success' && steps.ccache-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-kernel-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}
+
+      - name: Prune stale ccache entries (keep 2 newest per branch)
+        if: ${{ (success() || failure()) && (github.event_name != 'workflow_dispatch' || inputs.use_ccache == true) && steps.compile-kernel.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREFIX="ccache-kernel-${{ runner.os }}-${{ github.ref_name }}-"
+          IDS=$(gh api "repos/${{ github.repository }}/actions/caches?per_page=100&key=${PREFIX}&sort=last_accessed_at&direction=desc" \
+            --jq '.actions_caches[2:][].id' 2>/dev/null || true)
+          for id in $IDS; do
+            echo "Pruning cache id=$id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" 2>/dev/null || true
+          done
+
+      - name: ccache statistics
+        if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.use_ccache == true) }}
+        run: |
+          echo "### ccache" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ccache -s >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload boot artifact
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v6
+        with:
+          name: advan-x1-boot
+          path: |
+            out/Image
+            out/mt6789-advan-x1.dtb
+            out/initramfs.cpio.gz
+            out/uboot/
+          if-no-files-found: error
+          retention-days: 5

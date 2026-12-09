@@ -1,0 +1,51 @@
+# Kernel
+
+Base: upstream Linux **7.4-rc6** (`LINUX_REF=v7.4-rc6`), the tree the series was
+developed and apply-tested on. Bumping the base means re-running
+`build/build-kernel.sh` so the fragment check catches stale symbols.
+
+## Patch series
+
+`patches/mt6789-soc/`, applied in numeric order by `build/prepare-kernel.sh`:
+
+| Patch | Subject |
+| :--- | :--- |
+| 0001-0002 | dt-bindings: clock: MT6789 clock and reset IDs, controllers |
+| 0003 | clk: mediatek: MT6789 apmixedsys |
+| 0004 | clk: mediatek: MT6789 topckgen |
+| 0005 | clk: mediatek: MT6789 infracfg_ao |
+| 0006 | clk: mediatek: MT6789 imp_iic_wrap |
+| 0007-0008 | pinctrl: MT6789 binding and driver (222 pins, 160 EINT) |
+| 0009-0011 | pwrap: MT6789 wrapper + MT6366 PMIC |
+| 0012-0013 | power domains: MT6789 binding and driver (15 domains) |
+| 0014 | dt-bindings: UFS host for MT6789 |
+| 0015 | dt-bindings: Advan X1 board compatible |
+| 0016 | arm64: dts: MT6789 SoC + Advan X1 board (stage 1) |
+| 0017 | arm64: dts: PMIC, regulators and RTC (stage 2) |
+| 0018 | arm64: dts: UFS and VEMC regulator (stage 3) |
+
+Notes:
+
+- The DTS is built up in stages; each stage was compiled and `dtbs_check`ed
+  before the next was added.
+- UFS keeps the `mediatek,mt8183-ufshci` fallback; the binding was extended
+  (variable clock list, optional `phys`/`resets`) rather than inventing a
+  `mt6789-ufshci` compatible.
+- MMC is deliberately absent: no SD card is available for raw verification, so
+  the MSDC block cannot be confirmed and is not added.
+- The LVTS series is not included yet: MT6789 needs a runtime RCK calibration
+  op in the shared driver before sensor data can be upstreamed.
+
+## Config fragments
+
+`config/*.configfrag` are merged over `arm64 defconfig` with
+`scripts/kconfig/merge_config.sh`:
+
+- `mt6789-advan-x1.configfrag` - board/SoC: clk, pinctrl, 8250 console,
+  watchdog, pstore, pwrap/MT6366, SCPSYS, UFS, rootfs basics, USB gadget,
+  plus build-speed settings (no debug info, no lockdep).
+- `mobile-perf.configfrag` - distro policy: uclamp, PSI, MGLRU, zswap/zram,
+  BBR, nftables NAT, desktop filesystems.
+
+`build-kernel.sh` refuses to continue if a requested `=y`/`=m` symbol did not
+survive `olddefconfig`.

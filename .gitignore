@@ -1,0 +1,6 @@
+out/
+toolchain/
+__pycache__/
+*.pyc
+initramfs/src/init
+initramfs/src/test_init

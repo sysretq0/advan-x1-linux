@@ -1,0 +1,99 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patches/**'
+      - '.github/workflows/checks.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'patches/**'
+      - '.github/workflows/checks.yml'
+  workflow_dispatch:
+    inputs:
+      linux_ref:
+        description: 'Upstream Linux ref (tag, branch, commit)'
+        required: true
+        default: 'v7.4-rc6'
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  LINUX_REF: ${{ inputs.linux_ref || 'v7.4-rc6' }}
+  KSRC: ${{ github.workspace }}/linux
+
+jobs:
+  patches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install dependencies
+        timeout-minutes: 5
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev device-tree-compiler \
+            python3 python3-venv python3-dev libyaml-dev git
+          python3 -m venv "$RUNNER_TEMP/schema-venv"
+          "$RUNNER_TEMP/schema-venv/bin/pip" install --quiet dtschema yamllint
+          echo "$RUNNER_TEMP/schema-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Shallow clone kernel
+        timeout-minutes: 10
+        run: |
+          git clone --depth 1 --single-branch --branch "$LINUX_REF" \
+            https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git "$KSRC"
+
+      - name: Apply series
+        timeout-minutes: 5
+        run: |
+          cd "$KSRC"
+          for p in "$GITHUB_WORKSPACE"/patches/mt6789-soc/*.patch; do
+            echo "-> $(basename "$p")"
+            git apply --whitespace=nowarn "$p"
+          done
+
+      - name: checkpatch --strict
+        timeout-minutes: 10
+        run: |
+          cd "$KSRC"
+          fail=0
+          for p in "$GITHUB_WORKSPACE"/patches/mt6789-soc/*.patch; do
+            out=$(./scripts/checkpatch.pl --strict --no-tree "$p" 2>&1) || true
+            printf '%s\n' "$out"
+            if grep -qE '^(ERROR|WARNING):' <<<"$out"; then
+              echo "::error file=$(basename "$p")::checkpatch reported problems"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Build board DTB
+        timeout-minutes: 20
+        run: |
+          cd "$KSRC"
+          make ARCH=arm64 defconfig
+          make -j"$(nproc)" ARCH=arm64 mediatek/mt6789-advan-x1.dtb
+
+      - name: dtbs_check board DTB
+        timeout-minutes: 15
+        run: |
+          cd "$KSRC"
+          make -j"$(nproc)" ARCH=arm64 CHECK_DTBS=y mediatek/mt6789-advan-x1.dtb
+
+      - name: dt_binding_check touched bindings
+        timeout-minutes: 30
+        run: |
+          cd "$KSRC"
+          make -j"$(nproc)" ARCH=arm64 dt_binding_check \
+            DT_SCHEMA_FILES="Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml Documentation/devicetree/bindings/power/mediatek,power-controller.yaml Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml Documentation/devicetree/bindings/arm/mediatek.yaml"

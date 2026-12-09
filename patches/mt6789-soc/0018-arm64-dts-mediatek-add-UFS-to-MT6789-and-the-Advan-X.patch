@@ -1,0 +1,96 @@
+From cfbfbb7a554ca55c91f200800752cc694dcdc529 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 22:33:00 +0700
+Subject: [PATCH 18/18] arm64: dts: mediatek: add UFS to MT6789 and the Advan
+ X1
+
+Describe the UFS host of the MT6789 SoC and enable it on the Advan X1.
+
+The host is MT8183-compatible and its M-PHY is part of the host register
+block, so no separate PHY node is needed. It uses the five infracfg_ao
+UFS/UNIPRO gates, the two topckgen UFS muxes and the HCI, UNIPRO and
+crypto resets, and it is powered from the MT6366 VEMC rail.
+
+Read from the device: the block answers at 0x11270000 with capabilities
+0x3587071f, UFSHCI 2.0 and the MediaTek IP version register at offset
+0x2240 reading 0x20160706; GIC SPI 137 is live as ufshcd; the seven
+clock gates exist with the 192 MHz and 26 MHz rates the tree expects;
+and VEMC is enabled at 3.0 V within its 2.9-3.3 V range. The three
+reset lines cannot be seen in their idle state, so their wiring comes
+from the three agreeing vendor device trees and from the vendor driver
+asserting them around the host reset.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 12 +++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 21 +++++++++++++++++++
+ 2 files changed, 33 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 8cfd41006..4a15d0acf 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -122,6 +122,13 @@ vusb {
+ 				regulator-always-on;
+ 			};
+ 
++			mt6366_vemc_reg: vemc {
++				regulator-name = "vemc";
++				regulator-min-microvolt = <2900000>;
++				regulator-max-microvolt = <3300000>;
++				regulator-enable-ramp-delay = <60>;
++			};
++
+ 			vsram-proc11 {
+ 				regulator-name = "vsram_proc11";
+ 				regulator-min-microvolt = <500000>;
+@@ -216,3 +223,8 @@ rtc {
+ 		};
+ 	};
+ };
++
++&ufs {
++	vcc-supply = <&mt6366_vemc_reg>;
++	status = "okay";
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index d28abd743..87e01f431 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -6,6 +6,7 @@
+ #include <dt-bindings/clock/mt6789-clk.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/reset/mt6789-resets.h>
+ 
+ / {
+ 	compatible = "mediatek,mt6789";
+@@ -229,5 +230,25 @@ uart0: serial@11002000 {
+ 			clocks = <&clk26m>, <&infracfg_ao CLK_IFRAO_UART0>;
+ 			clock-names = "baud", "bus";
+ 		};
++
++		ufs: ufs@11270000 {
++			compatible = "mediatek,mt8183-ufshci";
++			reg = <0 0x11270000 0 0x2300>;
++			interrupts = <GIC_SPI 137 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&infracfg_ao CLK_IFRAO_UFS>,
++				 <&infracfg_ao CLK_IFRAO_UFS_SAP_BCLK>,
++				 <&infracfg_ao CLK_IFRAO_UNIPRO_TICK>,
++				 <&infracfg_ao CLK_IFRAO_UNIPRO_SYSCLK>,
++				 <&infracfg_ao CLK_IFRAO_UFS_AES>,
++				 <&topckgen CLK_TOP_AES_UFSFDE_SEL>,
++				 <&topckgen CLK_TOP_UFS_SEL>;
++			clock-names = "ufs", "ufs_mp", "unipro_tick", "unipro_sys",
++				      "ufs_aes", "ufsfde_ck", "ufs_ck";
++			resets = <&infracfg_ao MT6789_INFRA_UFS_HCI_SWRST>,
++				 <&infracfg_ao MT6789_INFRA_UFS_UNIPRO_SWRST>,
++				 <&infracfg_ao MT6789_INFRA_UFS_AES_SWRST>;
++			reset-names = "hci_rst", "unipro_rst", "crypto_rst";
++			status = "disabled";
++		};
+ 	};
+ };
+-- 
+2.55.0
+

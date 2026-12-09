@@ -1,0 +1,164 @@
+From 4390c01ed1abb3d9b884b101b5ecbee67731a5b6 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 15:35:46 +0700
+Subject: [PATCH 06/18] clk: mediatek: add MT6789 imp_iic_wrap clock driver
+
+Add the clock driver for the MT6789 implementation wrap blocks, which
+gate the I2C pseudo clock of the I2C controllers instantiated in each
+wrap.
+
+The four wrap instances and their gate registers are described by the
+device tree. The gate assignments are confirmed by the running vendor
+kernel: nine of the ten I2C buses have populated devices that enumerate
+and transfer with the wrap gate as their main clock. The remaining gate
+belongs to a bus that has no devices on this board.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/clk/mediatek/Kconfig                  | 10 ++
+ drivers/clk/mediatek/Makefile                 |  1 +
+ .../clk/mediatek/clk-mt6789-imp_iic_wrap.c    | 99 +++++++++++++++++++
+ 3 files changed, 110 insertions(+)
+ create mode 100644 drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
+
+diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
+index a2b98c01a..b419200d3 100644
+--- a/drivers/clk/mediatek/Kconfig
++++ b/drivers/clk/mediatek/Kconfig
+@@ -314,6 +314,16 @@ config COMMON_CLK_MT6789
+ 	  the PLLs, muxes, dividers and gates that feed the SoC
+ 	  peripherals.
+ 
++config COMMON_CLK_MT6789_IMP_IIC_WRAP
++	tristate "Clock driver for MediaTek MT6789 imp_iic_wrap"
++	depends on COMMON_CLK_MT6789
++	default COMMON_CLK_MT6789
++	help
++	  This driver supports the MediaTek MT6789 imp_iic_wrap
++	  clock gates, which distribute the I2C pseudo clock to the
++	  I2C controllers instantiated in the implementation wrap
++	  blocks.
++
+ config COMMON_CLK_MT6795
+ 	tristate "Clock driver for MediaTek MT6795"
+ 	depends on ARCH_MEDIATEK || COMPILE_TEST
+diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
+index b2318b962..d432dcadf 100644
+--- a/drivers/clk/mediatek/Makefile
++++ b/drivers/clk/mediatek/Makefile
+@@ -26,6 +26,7 @@ obj-$(CONFIG_COMMON_CLK_MT6779_AUDSYS) += clk-mt6779-aud.o
+ obj-$(CONFIG_COMMON_CLK_MT6789) += clk-mt6789-apmixedsys.o \
+ 				   clk-mt6789-topckgen.o \
+ 				   clk-mt6789-infracfg_ao.o
++obj-$(CONFIG_COMMON_CLK_MT6789_IMP_IIC_WRAP) += clk-mt6789-imp_iic_wrap.o
+ obj-$(CONFIG_COMMON_CLK_MT6795) += clk-mt6795-apmixedsys.o clk-mt6795-infracfg.o \
+ 				   clk-mt6795-pericfg.o clk-mt6795-topckgen.o
+ obj-$(CONFIG_COMMON_CLK_MT6795_MFGCFG) += clk-mt6795-mfg.o
+diff --git a/drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c b/drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
+new file mode 100644
+index 000000000..b0bdee7ae
+--- /dev/null
++++ b/drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
+@@ -0,0 +1,99 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Copyright (c) 2022 MediaTek Inc.
++ */
++
++#include <dt-bindings/clock/mt6789-clk.h>
++#include <linux/clk-provider.h>
++#include <linux/platform_device.h>
++
++#include "clk-gate.h"
++#include "clk-mtk.h"
++
++static const struct mtk_gate_regs imp_iic_wrap_cg_regs = {
++	.set_ofs = 0xe08,
++	.clr_ofs = 0xe04,
++	.sta_ofs = 0xe00,
++};
++
++#define GATE_IMP_IIC_WRAP(_id, _name, _parent, _shift)			\
++	GATE_MTK(_id, _name, _parent, &imp_iic_wrap_cg_regs, _shift,	\
++		 &mtk_clk_gate_ops_setclr)
++
++static const struct mtk_gate imp_iic_wrap_c_clks[] = {
++	GATE_IMP_IIC_WRAP(CLK_IMPC_AP_CLOCK_I2C3, "impc_ap_clock_i2c3",
++			  "i2c_pseudo_ck", 0),
++	GATE_IMP_IIC_WRAP(CLK_IMPC_AP_CLOCK_I2C5, "impc_ap_clock_i2c5",
++			  "i2c_pseudo_ck", 1),
++	GATE_IMP_IIC_WRAP(CLK_IMPC_AP_CLOCK_I2C6, "impc_ap_clock_i2c6",
++			  "i2c_pseudo_ck", 2),
++};
++
++static const struct mtk_gate imp_iic_wrap_n_clks[] = {
++	GATE_IMP_IIC_WRAP(CLK_IMPN_AP_CLOCK_I2C7, "impn_ap_clock_i2c7",
++			  "i2c_pseudo_ck", 0),
++};
++
++static const struct mtk_gate imp_iic_wrap_w_clks[] = {
++	GATE_IMP_IIC_WRAP(CLK_IMPW_AP_CLOCK_I2C0, "impw_ap_clock_i2c0",
++			  "i2c_pseudo_ck", 0),
++	GATE_IMP_IIC_WRAP(CLK_IMPW_AP_CLOCK_I2C1, "impw_ap_clock_i2c1",
++			  "i2c_pseudo_ck", 1),
++};
++
++static const struct mtk_gate imp_iic_wrap_en_clks[] = {
++	GATE_IMP_IIC_WRAP(CLK_IMPEN_AP_CLOCK_I2C2, "impen_ap_clock_i2c2",
++			  "i2c_pseudo_ck", 0),
++	GATE_IMP_IIC_WRAP(CLK_IMPEN_AP_CLOCK_I2C4, "impen_ap_clock_i2c4",
++			  "i2c_pseudo_ck", 1),
++	GATE_IMP_IIC_WRAP(CLK_IMPEN_AP_CLOCK_I2C8, "impen_ap_clock_i2c8",
++			  "i2c_pseudo_ck", 2),
++	GATE_IMP_IIC_WRAP(CLK_IMPEN_AP_CLOCK_I2C9, "impen_ap_clock_i2c9",
++			  "i2c_pseudo_ck", 3),
++};
++
++static const struct mtk_clk_desc imp_iic_wrap_c_desc = {
++	.clks = imp_iic_wrap_c_clks,
++	.num_clks = ARRAY_SIZE(imp_iic_wrap_c_clks),
++};
++
++static const struct mtk_clk_desc imp_iic_wrap_n_desc = {
++	.clks = imp_iic_wrap_n_clks,
++	.num_clks = ARRAY_SIZE(imp_iic_wrap_n_clks),
++};
++
++static const struct mtk_clk_desc imp_iic_wrap_w_desc = {
++	.clks = imp_iic_wrap_w_clks,
++	.num_clks = ARRAY_SIZE(imp_iic_wrap_w_clks),
++};
++
++static const struct mtk_clk_desc imp_iic_wrap_en_desc = {
++	.clks = imp_iic_wrap_en_clks,
++	.num_clks = ARRAY_SIZE(imp_iic_wrap_en_clks),
++};
++
++static const struct of_device_id of_match_clk_mt6789_imp_iic_wrap[] = {
++	{ .compatible = "mediatek,mt6789-imp_iic_wrap_c",
++	  .data = &imp_iic_wrap_c_desc },
++	{ .compatible = "mediatek,mt6789-imp_iic_wrap_n",
++	  .data = &imp_iic_wrap_n_desc },
++	{ .compatible = "mediatek,mt6789-imp_iic_wrap_w",
++	  .data = &imp_iic_wrap_w_desc },
++	{ .compatible = "mediatek,mt6789-imp_iic_wrap_en",
++	  .data = &imp_iic_wrap_en_desc },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, of_match_clk_mt6789_imp_iic_wrap);
++
++static struct platform_driver clk_mt6789_imp_iic_wrap_drv = {
++	.probe = mtk_clk_simple_probe,
++	.remove = mtk_clk_simple_remove,
++	.driver = {
++		.name = "clk-mt6789-imp-iic-wrap",
++		.of_match_table = of_match_clk_mt6789_imp_iic_wrap,
++	},
++};
++module_platform_driver(clk_mt6789_imp_iic_wrap_drv);
++
++MODULE_DESCRIPTION("MediaTek MT6789 IMP I2C wrapper clock driver");
++MODULE_LICENSE("GPL");
+-- 
+2.55.0
+
