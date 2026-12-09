@@ -69,33 +69,18 @@ jobs:
             echo "USE_CCACHE=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Configure swap
+      - name: Configure swap and APT dependencies
+        timeout-minutes: 5
         run: |
           sudo fallocate -l 4G /swapfile 2>/dev/null || true
           sudo chmod 600 /swapfile 2>/dev/null || true
           sudo mkswap /swapfile 2>/dev/null || true
           sudo swapon /swapfile 2>/dev/null || true
-          free -h
 
-      - name: Speed up APT and install build dependencies
-        timeout-minutes: 5
-        run: |
           echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
-          echo 'Acquire::http::Pipeline-Depth "0";' | sudo tee -a /etc/apt/apt.conf.d/99force-ipv4
-
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            printf 'http://azure.archive.ubuntu.com/ubuntu\tpriority:1\nhttps://archive.ubuntu.com/ubuntu\tpriority:2\n' | sudo tee /etc/apt/apt-mirrors.txt
-          fi
-          sudo sed -i 's|mirror+file:/etc/apt/apt-mirrors.txt|http://azure.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true
-          sudo sed -i 's|http://.*ec2.archive.ubuntu.com/ubuntu|http://azure.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/* /etc/apt/sources.list /etc/apt/apt-mirrors.txt 2>/dev/null || true
-          sudo find /etc/apt/sources.list.d/ -type f ! -name '*ubuntu*' -delete 2>/dev/null || true
-
-          sudo apt-get -o Acquire::Retries=3 update -qq
-          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            bc bison flex libssl-dev libelf-dev device-tree-compiler cpio \
-            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross \
-            u-boot-tools dosfstools mtools lz4 kmod ccache \
-            python3 python3-venv xz-utils zstd git curl
+          sudo apt-get -o Acquire::Retries="3" update -qq
+          sudo apt-get -o Acquire::Retries="3" install -y --no-install-recommends \
+            device-tree-compiler libelf-dev kmod ccache gcc
 
       # ---- fail-fast initramfs dependency ---------------------------------
       - name: Restore static BusyBox cache
