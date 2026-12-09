@@ -237,10 +237,12 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: advan-x1-boot
+          # Only the packed bundle: the FIT already contains Image, DTB and
+          # initramfs, so uploading them again (plus a FAT image of the same
+          # FIT) tripled the artifact size.
           path: |
-            out/Image
-            out/mt6789-advan-x1.dtb
-            out/initramfs.cpio.gz
-            out/uboot/
+            out/uboot/space1/
+            out/uboot/boot-manifest.json
+            out/uboot/sha256sums.txt
           if-no-files-found: error
           retention-days: 5
