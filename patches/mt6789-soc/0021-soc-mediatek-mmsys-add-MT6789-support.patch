@@ -1,0 +1,231 @@
+From 415271f59f6948edb52f76a02cf005bc91bfffd8 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:22 +0700
+Subject: [PATCH 21/48] soc: mediatek: mmsys: add MT6789 support
+
+Add the MT6789 routing table and driver data. The table describes
+the main display path OVL0 -> RDMA0 -> COLOR0 -> CCORR -> AAL0 ->
+GAMMA -> POSTMASK0 -> DITHER0 -> DSC -> DSI0, including the OVL0_2L
+input and the DSC bypass.
+
+The route values were read back from the running hardware:
+OVL0_MOUT selects RDMA0, RDMA0_SOUT selects COLOR0, DITHER0_MOUT
+selects DSC_WRAP0, DSC_WRAP0_MOUT selects DSI0, DSI0_SEL_IN selects
+the DSC output, and DISP_OVL_CON has the blend bit set.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ MAINTAINERS                         |   1 +
+ drivers/soc/mediatek/mt6789-mmsys.h | 157 ++++++++++++++++++++++++++++
+ drivers/soc/mediatek/mtk-mmsys.c    |   8 ++
+ 3 files changed, 166 insertions(+)
+ create mode 100644 drivers/soc/mediatek/mt6789-mmsys.h
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 5606e770f..13d563452 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3255,6 +3255,7 @@ L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)
+ L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
+ S:	Maintained
+ F:	drivers/clk/mediatek/clk-mt6789-mm.c
++F:	drivers/soc/mediatek/mt6789-mmsys.h
+ 
+ ARM/Mediatek USB3 PHY DRIVER
+ M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
+diff --git a/drivers/soc/mediatek/mt6789-mmsys.h b/drivers/soc/mediatek/mt6789-mmsys.h
+new file mode 100644
+index 000000000..b7b34c9dd
+--- /dev/null
++++ b/drivers/soc/mediatek/mt6789-mmsys.h
+@@ -0,0 +1,157 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++
++#ifndef __SOC_MEDIATEK_MT6789_MMSYS_H
++#define __SOC_MEDIATEK_MT6789_MMSYS_H
++
++#include <linux/bits.h>
++
++/* MMSYS routing registers */
++#define MT6789_DISP_OVL_CON			0xf04
++#define MT6789_DISP_OVL0_MOUT_EN		0xf18
++#define MT6789_DISP_OVL0_2L_MOUT_EN		0xf14
++#define MT6789_DISP_RDMA0_RSZ0_SOUT_SEL		0xf0c
++#define MT6789_DISP_REG_CONFIG_DISP_RDMA2_RSZ0_RSZ1_SOUT_SEL	0xf08
++#define MT6789_DISP_DITHER0_MOUT_EN		0xf20
++#define MT6789_DISP_DSC_WRAP0_MOUT_EN		0xf38
++#define MT6789_DISP_RSZ0_SEL_IN			0xf24
++#define MT6789_DISP_RDMA0_SEL_IN		0xf28
++#define MT6789_DISP_DSI0_SEL_IN			0xf30
++#define MT6789_DISP_WDMA0_SEL_IN		0xf34
++
++/* OVL blend select */
++#define MT6789_OVL0_CON_MASK			GENMASK(1, 0)
++#define MT6789_OVL0_GO_BLEND			BIT(0)
++#define MT6789_OVL0_GO_BG			BIT(1)
++#define MT6789_OVL0_2L_CON_MASK			GENMASK(3, 2)
++#define MT6789_OVL0_2L_GO_BLEND			BIT(2)
++#define MT6789_OVL0_2L_GO_BG			BIT(3)
++
++/* DISP_OVL0_MOUT */
++#define MT6789_OVL0_MOUT_EN_MASK		GENMASK(2, 0)
++#define MT6789_OVL0_MOUT_TO_RDMA0		BIT(0)
++#define MT6789_OVL0_MOUT_TO_RSZ0		BIT(1)
++#define MT6789_OVL0_MOUT_TO_WDMA0		BIT(2)
++
++/* DISP_OVL0_2L_MOUT */
++#define MT6789_OVL0_2L_MOUT_EN_MASK		GENMASK(2, 0)
++#define MT6789_OVL0_2L_MOUT_TO_RDMA0		BIT(0)
++#define MT6789_OVL0_2L_MOUT_TO_RSZ0		BIT(1)
++#define MT6789_OVL0_2L_MOUT_TO_WDMA0		BIT(2)
++
++/* DISP_RDMA0_RSZ0_SOUT */
++#define MT6789_RDMA0_SOUT_SEL_MASK		BIT(0)
++#define MT6789_RDMA0_SOUT_TO_DSI0		0
++#define MT6789_RDMA0_SOUT_TO_COLOR0		1
++
++/* DISP_DITHER0_MOUT */
++#define MT6789_DITHER0_MOUT_EN_MASK		GENMASK(2, 0)
++#define MT6789_DITHER0_MOUT_TO_DSI0		BIT(0)
++#define MT6789_DITHER0_MOUT_TO_WDMA0		BIT(1)
++#define MT6789_DITHER0_MOUT_TO_DSC_WRAP0	BIT(2)
++
++/* DISP_DSC_WRAP0_MOUT */
++#define MT6789_DSC_WRAP0_MOUT_EN_MASK		GENMASK(1, 0)
++#define MT6789_DSC_WRAP0_MOUT_TO_WDMA0		BIT(0)
++#define MT6789_DSC_WRAP0_MOUT_TO_DSI0		BIT(1)
++
++/* DISP_RDMA0_SEL_IN */
++#define MT6789_RDMA0_SEL_IN_MASK		GENMASK(1, 0)
++#define MT6789_RDMA0_FROM_OVL0			0
++#define MT6789_RDMA0_FROM_RSZ0			1
++#define MT6789_RDMA0_FROM_OVL0_2L		2
++
++/* DISP_DSI0_SEL_IN */
++#define MT6789_DSI0_SEL_IN_MASK			GENMASK(1, 0)
++#define MT6789_DSI0_FROM_RDMA0_RSZ0_SOUT	0
++#define MT6789_DSI0_FROM_DITHER0		1
++#define MT6789_DSI0_FROM_DSC_WRAP0		2
++
++/* DISP_WDMA0_SEL_IN */
++#define MT6789_WDMA0_SEL_IN_MASK		GENMASK(2, 0)
++#define MT6789_WDMA0_FROM_DITHER0		0
++#define MT6789_WDMA0_FROM_RSZ0			1
++#define MT6789_WDMA0_FROM_OVL0_2L		2
++#define MT6789_WDMA0_FROM_OVL0			3
++#define MT6789_WDMA0_FROM_DSC_WRAP0		4
++
++static const struct mtk_mmsys_routes mmsys_mt6789_routing_table[] = {
++	/* main path: OVL0 -> RDMA0 */
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_DISP_OVL0_MOUT_EN, MT6789_OVL0_MOUT_EN_MASK,
++		    MT6789_OVL0_MOUT_TO_RDMA0),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_DISP_RDMA0_SEL_IN, MT6789_RDMA0_SEL_IN_MASK,
++		    MT6789_RDMA0_FROM_OVL0),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_DISP_OVL_CON, MT6789_OVL0_CON_MASK,
++		    MT6789_OVL0_GO_BLEND),
++	/* main path: OVL0_2L -> RDMA0 */
++	MMSYS_ROUTE(OVL_2L, 0, RDMA, 0,
++		    MT6789_DISP_OVL0_2L_MOUT_EN, MT6789_OVL0_2L_MOUT_EN_MASK,
++		    MT6789_OVL0_2L_MOUT_TO_RDMA0),
++	MMSYS_ROUTE(OVL_2L, 0, RDMA, 0,
++		    MT6789_DISP_RDMA0_SEL_IN, MT6789_RDMA0_SEL_IN_MASK,
++		    MT6789_RDMA0_FROM_OVL0_2L),
++	MMSYS_ROUTE(OVL_2L, 0, RDMA, 0,
++		    MT6789_DISP_OVL_CON, MT6789_OVL0_2L_CON_MASK,
++		    MT6789_OVL0_2L_GO_BLEND),
++	/* main path: RDMA0 -> COLOR0 or DSI0 */
++	MMSYS_ROUTE(RDMA, 0, COLOR, 0,
++		    MT6789_DISP_RDMA0_RSZ0_SOUT_SEL,
++		    MT6789_RDMA0_SOUT_SEL_MASK,
++		    MT6789_RDMA0_SOUT_TO_COLOR0),
++	MMSYS_ROUTE(RDMA, 0, DSI, 0,
++		    MT6789_DISP_RDMA0_RSZ0_SOUT_SEL,
++		    MT6789_RDMA0_SOUT_SEL_MASK,
++		    MT6789_RDMA0_SOUT_TO_DSI0),
++	/* main path: DITHER0 -> DSC0 */
++	MMSYS_ROUTE(DITHER, 0, DSC, 0,
++		    MT6789_DISP_DITHER0_MOUT_EN, MT6789_DITHER0_MOUT_EN_MASK,
++		    MT6789_DITHER0_MOUT_TO_DSC_WRAP0),
++	/* main path: DSC0 -> DSI0 */
++	MMSYS_ROUTE(DSC, 0, DSI, 0,
++		    MT6789_DISP_DSC_WRAP0_MOUT_EN,
++		    MT6789_DSC_WRAP0_MOUT_EN_MASK,
++		    MT6789_DSC_WRAP0_MOUT_TO_DSI0),
++	MMSYS_ROUTE(DSC, 0, DSI, 0,
++		    MT6789_DISP_DSI0_SEL_IN, MT6789_DSI0_SEL_IN_MASK,
++		    MT6789_DSI0_FROM_DSC_WRAP0),
++	/* main path: DITHER0 -> DSI0 */
++	MMSYS_ROUTE(DITHER, 0, DSI, 0,
++		    MT6789_DISP_DITHER0_MOUT_EN, MT6789_DITHER0_MOUT_EN_MASK,
++		    MT6789_DITHER0_MOUT_TO_DSI0),
++	MMSYS_ROUTE(DITHER, 0, DSI, 0,
++		    MT6789_DISP_DSI0_SEL_IN, MT6789_DSI0_SEL_IN_MASK,
++		    MT6789_DSI0_FROM_DITHER0),
++	/* writeback path: DITHER0 -> WDMA0 */
++	MMSYS_ROUTE(DITHER, 0, WDMA, 0,
++		    MT6789_DISP_DITHER0_MOUT_EN, MT6789_DITHER0_MOUT_EN_MASK,
++		    MT6789_DITHER0_MOUT_TO_WDMA0),
++	MMSYS_ROUTE(DITHER, 0, WDMA, 0,
++		    MT6789_DISP_WDMA0_SEL_IN, MT6789_WDMA0_SEL_IN_MASK,
++		    MT6789_WDMA0_FROM_DITHER0),
++	/* writeback path: OVL0 -> WDMA0 */
++	MMSYS_ROUTE(OVL, 0, WDMA, 0,
++		    MT6789_DISP_OVL0_MOUT_EN, MT6789_OVL0_MOUT_EN_MASK,
++		    MT6789_OVL0_MOUT_TO_WDMA0),
++	MMSYS_ROUTE(OVL, 0, WDMA, 0,
++		    MT6789_DISP_WDMA0_SEL_IN, MT6789_WDMA0_SEL_IN_MASK,
++		    MT6789_WDMA0_FROM_OVL0),
++	/* writeback path: OVL0_2L -> WDMA0 */
++	MMSYS_ROUTE(OVL_2L, 0, WDMA, 0,
++		    MT6789_DISP_OVL0_2L_MOUT_EN, MT6789_OVL0_2L_MOUT_EN_MASK,
++		    MT6789_OVL0_2L_MOUT_TO_WDMA0),
++	MMSYS_ROUTE(OVL_2L, 0, WDMA, 0,
++		    MT6789_DISP_WDMA0_SEL_IN, MT6789_WDMA0_SEL_IN_MASK,
++		    MT6789_WDMA0_FROM_OVL0_2L),
++	/* writeback path: DSC0 -> WDMA0 */
++	MMSYS_ROUTE(DSC, 0, WDMA, 0,
++		    MT6789_DISP_DSC_WRAP0_MOUT_EN,
++		    MT6789_DSC_WRAP0_MOUT_EN_MASK,
++		    MT6789_DSC_WRAP0_MOUT_TO_WDMA0),
++	MMSYS_ROUTE(DSC, 0, WDMA, 0,
++		    MT6789_DISP_WDMA0_SEL_IN, MT6789_WDMA0_SEL_IN_MASK,
++		    MT6789_WDMA0_FROM_DSC_WRAP0),
++};
++
++#endif /* __SOC_MEDIATEK_MT6789_MMSYS_H */
+diff --git a/drivers/soc/mediatek/mtk-mmsys.c b/drivers/soc/mediatek/mtk-mmsys.c
+index bfcd93830..f5c7a5aa6 100644
+--- a/drivers/soc/mediatek/mtk-mmsys.c
++++ b/drivers/soc/mediatek/mtk-mmsys.c
+@@ -14,6 +14,7 @@
+ #include <linux/soc/mediatek/mtk-mmsys.h>
+ 
+ #include "mtk-mmsys.h"
++#include "mt6789-mmsys.h"
+ #include "mt8167-mmsys.h"
+ #include "mt8173-mmsys.h"
+ #include "mt8183-mmsys.h"
+@@ -75,6 +76,12 @@ static const struct mtk_mmsys_driver_data mt8183_mmsys_driver_data = {
+ 	.num_resets = 32,
+ };
+ 
++static const struct mtk_mmsys_driver_data mt6789_mmsys_driver_data = {
++	.clk_driver = "clk-mt6789-mm",
++	.routes = mmsys_mt6789_routing_table,
++	.num_routes = ARRAY_SIZE(mmsys_mt6789_routing_table),
++};
++
+ static const struct mtk_mmsys_driver_data mt8186_mmsys_driver_data = {
+ 	.clk_driver = "clk-mt8186-mm",
+ 	.routes = mmsys_mt8186_routing_table,
+@@ -466,6 +473,7 @@ static const struct of_device_id of_match_mtk_mmsys[] = {
+ 	{ .compatible = "mediatek,mt8167-mmsys", .data = &mt8167_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt8173-mmsys", .data = &mt8173_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt8183-mmsys", .data = &mt8183_mmsys_driver_data },
++	{ .compatible = "mediatek,mt6789-mmsys", .data = &mt6789_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt8186-mmsys", .data = &mt8186_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt8188-vdosys0", .data = &mt8188_vdosys0_driver_data },
+ 	{ .compatible = "mediatek,mt8188-vdosys1", .data = &mt8188_vdosys1_driver_data },

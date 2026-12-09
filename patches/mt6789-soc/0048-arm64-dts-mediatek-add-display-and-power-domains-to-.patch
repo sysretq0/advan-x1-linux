@@ -1,0 +1,487 @@
+From 166ec35ce48dd98b655c8a013d1502476b7932d6 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:45 +0700
+Subject: [PATCH 48/48] arm64: dts: mediatek: add display and power domains to
+ MT6789 and the Advan X1
+
+Describe the MT6789 power domains, mmsys, mutex, SMI, IOMMU, the
+display blocks of the main path, the DSI host, the MIPI-TX PHY, the
+display PWM and the I2C6 bus.
+
+Enable the display on the Advan X1: the ICNL9922C panel on DSI0 with
+its reset and 1.8 V LDO lines, the TPS65132 bias regulators and the
+PWM backlight on I2C6.
+
+The display register blocks, interrupts and power domain IDs were
+checked against the live SoC.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     |  67 ++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 344 ++++++++++++++++++
+ 2 files changed, 411 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 4a15d0acf..316c9c8c2 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -4,6 +4,7 @@
+  */
+ 
+ /dts-v1/;
++#include <dt-bindings/gpio/gpio.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
+ #include "mt6789.dtsi"
+@@ -20,6 +21,14 @@ memory@40000000 {
+ 	chosen {
+ 		stdout-path = "serial0";
+ 	};
++
++	backlight_lcd: backlight-lcd {
++		compatible = "pwm-backlight";
++		pwms = <&disp_pwm0 0 39385>;
++		brightness-levels = <0 1023>;
++		num-interpolated-steps = <254>;
++		default-brightness-level = <200>;
++	};
+ };
+ 
+ &pwrap {
+@@ -228,3 +237,61 @@ &ufs {
+ 	vcc-supply = <&mt6366_vemc_reg>;
+ 	status = "okay";
+ };
++
++&disp_pwm0 {
++	status = "okay";
++};
++
++&i2c6 {
++	status = "okay";
++	clock-frequency = <400000>;
++
++	lcd_bias: regulator@3e {
++		compatible = "ti,tps65132";
++		reg = <0x3e>;
++
++		outp: outp {
++			regulator-name = "lcd_bias_outp";
++			regulator-min-microvolt = <5800000>;
++			regulator-max-microvolt = <5800000>;
++			enable-gpios = <&pio 108 GPIO_ACTIVE_HIGH>;
++		};
++
++		outn: outn {
++			regulator-name = "lcd_bias_outn";
++			regulator-min-microvolt = <5800000>;
++			regulator-max-microvolt = <5800000>;
++			enable-gpios = <&pio 109 GPIO_ACTIVE_HIGH>;
++		};
++	};
++};
++
++&mipi_tx0 {
++	status = "okay";
++};
++
++&dsi0 {
++	status = "okay";
++
++	panel@0 {
++		compatible = "chipone,icnl9922c";
++		reg = <0>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&panel_pins>;
++		reset-gpios = <&pio 85 GPIO_ACTIVE_LOW>;
++		ldo18-gpios = <&pio 150 GPIO_ACTIVE_HIGH>;
++		vsp-supply = <&outp>;
++		vsn-supply = <&outn>;
++		backlight = <&backlight_lcd>;
++
++		port {
++			panel_in: endpoint {
++				remote-endpoint = <&dsi0_out>;
++			};
++		};
++	};
++};
++
++&dsi0_out {
++	remote-endpoint = <&panel_in>;
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 87e01f431..e78778690 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -6,6 +6,9 @@
+ #include <dt-bindings/clock/mt6789-clk.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/memory/mt6789-larb-port.h>
++#include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
++#include <dt-bindings/power/mediatek,mt6789-power.h>
+ #include <dt-bindings/reset/mt6789-resets.h>
+ 
+ / {
+@@ -221,6 +224,121 @@ pio: pinctrl@10005000 {
+ 			gpio-ranges = <&pio 0 0 188>;
+ 			interrupt-controller;
+ 			#interrupt-cells = <2>;
++
++			i2c6_pins: i2c6-pins {
++				pins-bus {
++					pinmux = <PINMUX_GPIO142__FUNC_SCL6>,
++						 <PINMUX_GPIO143__FUNC_SDA6>;
++					bias-pull-up;
++					input-enable;
++				};
++			};
++
++			disp_pwm0_pins: disp-pwm0-pins {
++				pins-pwm {
++					pinmux = <PINMUX_GPIO84__FUNC_DISP_PWM>;
++				};
++			};
++
++			panel_pins: panel-pins {
++				pins-panel {
++					pinmux = <PINMUX_GPIO85__FUNC_GPIO85>,
++						 <PINMUX_GPIO108__FUNC_GPIO108>,
++						 <PINMUX_GPIO109__FUNC_GPIO109>,
++						 <PINMUX_GPIO150__FUNC_GPIO150>;
++				};
++			};
++		};
++
++		scpsys: syscon@10006000 {
++			compatible = "mediatek,mt6789-scpsys", "syscon", "simple-mfd";
++			reg = <0 0x10006000 0 0x1000>;
++
++			spm: power-controller {
++				compatible = "mediatek,mt6789-power-controller";
++				#address-cells = <1>;
++				#size-cells = <0>;
++				#power-domain-cells = <1>;
++
++				power-domain@MT6789_POWER_DOMAIN_MD {
++					reg = <MT6789_POWER_DOMAIN_MD>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CONN {
++					reg = <MT6789_POWER_DOMAIN_CONN>;
++					#power-domain-cells = <0>;
++				};
++
++				mfg0: power-domain@MT6789_POWER_DOMAIN_MFG0 {
++					reg = <MT6789_POWER_DOMAIN_MFG0>;
++					#address-cells = <1>;
++					#size-cells = <0>;
++					#power-domain-cells = <1>;
++
++					power-domain@MT6789_POWER_DOMAIN_MFG1 {
++						reg = <MT6789_POWER_DOMAIN_MFG1>;
++						#address-cells = <1>;
++						#size-cells = <0>;
++						#power-domain-cells = <1>;
++
++						power-domain@MT6789_POWER_DOMAIN_MFG2 {
++							reg = <MT6789_POWER_DOMAIN_MFG2>;
++							#power-domain-cells = <0>;
++						};
++
++						power-domain@MT6789_POWER_DOMAIN_MFG3 {
++							reg = <MT6789_POWER_DOMAIN_MFG3>;
++							#power-domain-cells = <0>;
++						};
++					};
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_ISP {
++					reg = <MT6789_POWER_DOMAIN_ISP>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_IPE {
++					reg = <MT6789_POWER_DOMAIN_IPE>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_VDEC {
++					reg = <MT6789_POWER_DOMAIN_VDEC>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_VENC {
++					reg = <MT6789_POWER_DOMAIN_VENC>;
++					#power-domain-cells = <0>;
++				};
++
++				disp_pd: power-domain@MT6789_POWER_DOMAIN_DISP {
++					reg = <MT6789_POWER_DOMAIN_DISP>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_AUDIO {
++					reg = <MT6789_POWER_DOMAIN_AUDIO>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CAM {
++					reg = <MT6789_POWER_DOMAIN_CAM>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CAM_RAWA {
++					reg = <MT6789_POWER_DOMAIN_CAM_RAWA>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CAM_RAWB {
++					reg = <MT6789_POWER_DOMAIN_CAM_RAWB>;
++					#power-domain-cells = <0>;
++				};
++			};
+ 		};
+ 
+ 		uart0: serial@11002000 {
+@@ -231,6 +349,41 @@ uart0: serial@11002000 {
+ 			clock-names = "baud", "bus";
+ 		};
+ 
++		disp_pwm0: pwm@1100e000 {
++			compatible = "mediatek,mt6789-disp-pwm";
++			reg = <0 0x1100e000 0 0x1000>;
++			interrupts = <GIC_SPI 203 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&infracfg_ao CLK_IFRAO_DISP_PWM>,
++				 <&topckgen CLK_TOP_DISP_PWM_SEL>;
++			clock-names = "main", "mm";
++			pinctrl-names = "default";
++			pinctrl-0 = <&disp_pwm0_pins>;
++			#pwm-cells = <2>;
++			status = "disabled";
++		};
++
++		i2c6: i2c@1101a000 {
++			compatible = "mediatek,mt6789-i2c";
++			reg = <0 0x1101a000 0 0x1000>,
++			      <0 0x10217480 0 0x80>;
++			interrupts = <GIC_SPI 150 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&imp_iic_wrap_c CLK_IMPC_AP_CLOCK_I2C6>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "main", "dma";
++			clock-div = <1>;
++			pinctrl-names = "default";
++			pinctrl-0 = <&i2c6_pins>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		imp_iic_wrap_c: syscon@1101b000 {
++			compatible = "mediatek,mt6789-imp_iic_wrap_c", "syscon";
++			reg = <0 0x1101b000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
+ 		ufs: ufs@11270000 {
+ 			compatible = "mediatek,mt8183-ufshci";
+ 			reg = <0 0x11270000 0 0x2300>;
+@@ -250,5 +403,196 @@ ufs: ufs@11270000 {
+ 			reset-names = "hci_rst", "unipro_rst", "crypto_rst";
+ 			status = "disabled";
+ 		};
++
++		mipi_tx0: dsi-phy@11f60000 {
++			compatible = "mediatek,mt6789-mipi-tx";
++			reg = <0 0x11f60000 0 0x1000>;
++			clocks = <&clk26m>;
++			clock-output-names = "mipi_tx0_pll";
++			#clock-cells = <0>;
++			#phy-cells = <0>;
++			status = "disabled";
++		};
++
++		mmsys: syscon@14000000 {
++			compatible = "mediatek,mt6789-mmsys", "syscon";
++			reg = <0 0x14000000 0 0x1000>;
++			#clock-cells = <1>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		mutex: mutex@14001000 {
++			compatible = "mediatek,mt6789-disp-mutex";
++			reg = <0 0x14001000 0 0x1000>;
++			interrupts = <GIC_SPI 285 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&mmsys CLK_MM_DISP_MUTEX0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		smi_common: smi@14002000 {
++			compatible = "mediatek,mt6789-smi-common";
++			reg = <0 0x14002000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_SMI_INFRA>,
++				 <&mmsys CLK_MM_SMI_COMMON>,
++				 <&mmsys CLK_MM_SMI_GALS>,
++				 <&mmsys CLK_MM_SMI_IOMMU>;
++			clock-names = "apb", "smi", "gals0", "gals1";
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		larb0: smi@14003000 {
++			compatible = "mediatek,mt6789-smi-larb";
++			reg = <0 0x14003000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_SMI_INFRA>,
++				 <&mmsys CLK_MM_SMI_COMMON>,
++				 <&mmsys CLK_MM_SMI_GALS>;
++			clock-names = "apb", "smi", "gals";
++			mediatek,larb-id = <0>;
++			mediatek,smi = <&smi_common>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		larb1: smi@14004000 {
++			compatible = "mediatek,mt6789-smi-larb";
++			reg = <0 0x14004000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_SMI_INFRA>,
++				 <&mmsys CLK_MM_SMI_COMMON>,
++				 <&mmsys CLK_MM_SMI_GALS>;
++			clock-names = "apb", "smi", "gals";
++			mediatek,larb-id = <1>;
++			mediatek,smi = <&smi_common>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		ovl0: ovl@14005000 {
++			compatible = "mediatek,mt6789-disp-ovl";
++			reg = <0 0x14005000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_OVL0>;
++			interrupts = <GIC_SPI 287 IRQ_TYPE_LEVEL_HIGH 0>;
++			iommus = <&disp_iommu M4U_PORT_L0_OVL_RDMA0_HDR>,
++				 <&disp_iommu M4U_PORT_L0_OVL_RDMA0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		rdma0: rdma@14007000 {
++			compatible = "mediatek,mt6789-disp-rdma";
++			reg = <0 0x14007000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_RDMA0>;
++			interrupts = <GIC_SPI 289 IRQ_TYPE_LEVEL_HIGH 0>;
++			iommus = <&disp_iommu M4U_PORT_L1_DISP_RDMA0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		color0: color@14009000 {
++			compatible = "mediatek,mt6789-disp-color";
++			reg = <0 0x14009000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_COLOR0>;
++			interrupts = <GIC_SPI 291 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		ccorr0: ccorr@1400b000 {
++			compatible = "mediatek,mt6789-disp-ccorr";
++			reg = <0 0x1400b000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_CCORR0>;
++			interrupts = <GIC_SPI 292 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		aal0: aal@1400c000 {
++			compatible = "mediatek,mt6789-disp-aal";
++			reg = <0 0x1400c000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_AAL0>;
++			interrupts = <GIC_SPI 294 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		gamma0: gamma@1400d000 {
++			compatible = "mediatek,mt6789-disp-gamma";
++			reg = <0 0x1400d000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_GAMMA0>;
++			interrupts = <GIC_SPI 295 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		postmask0: postmask@1400e000 {
++			compatible = "mediatek,mt6789-disp-postmask";
++			reg = <0 0x1400e000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_POSTMASK0>;
++			interrupts = <GIC_SPI 296 IRQ_TYPE_LEVEL_HIGH 0>;
++			iommus = <&disp_iommu M4U_PORT_L0_DISP_POSTMASK0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		dither0: dither@1400f000 {
++			compatible = "mediatek,mt6789-disp-dither";
++			reg = <0 0x1400f000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_DITHER0>;
++			interrupts = <GIC_SPI 297 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		dsc0: dsc@14012000 {
++			compatible = "mediatek,mt6789-disp-dsc";
++			reg = <0 0x14012000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_DISP_DSC_WRAP0>;
++			interrupts = <GIC_SPI 300 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		dsi0: dsi@14013000 {
++			compatible = "mediatek,mt6789-dsi";
++			reg = <0 0x14013000 0 0x1000>;
++			interrupts = <GIC_SPI 301 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&mmsys CLK_MM_DSI0>,
++				 <&mmsys CLK_MM_DSI0_DSI_CK_DOMAIN>,
++				 <&mipi_tx0>;
++			clock-names = "engine", "digital", "hs";
++			phys = <&mipi_tx0>;
++			phy-names = "dphy";
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++			status = "disabled";
++
++			#address-cells = <1>;
++			#size-cells = <0>;
++
++			port {
++				dsi0_out: endpoint {
++				};
++			};
++		};
++
++		disp_iommu: iommu@14016000 {
++			compatible = "mediatek,mt6789-disp-iommu";
++			reg = <0 0x14016000 0 0x1000>;
++			interrupts = <GIC_SPI 303 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&mmsys CLK_MM_SMI_IOMMU>;
++			clock-names = "bclk";
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++			mediatek,larbs = <&larb0>, <&larb1>;
++			#iommu-cells = <1>;
++		};
++
++		smi_sub_common_u0: smi@1401b000 {
++			compatible = "mediatek,mt6789-smi-sub-common";
++			reg = <0 0x1401b000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_SMI_INFRA>,
++				 <&mmsys CLK_MM_SMI_COMMON>,
++				 <&mmsys CLK_MM_SMI_GALS>;
++			clock-names = "apb", "smi", "gals0";
++			mediatek,smi = <&smi_common>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
++
++		smi_sub_common_u1: smi@1401c000 {
++			compatible = "mediatek,mt6789-smi-sub-common";
++			reg = <0 0x1401c000 0 0x1000>;
++			clocks = <&mmsys CLK_MM_SMI_INFRA>,
++				 <&mmsys CLK_MM_SMI_COMMON>,
++				 <&mmsys CLK_MM_SMI_GALS>;
++			clock-names = "apb", "smi", "gals0";
++			mediatek,smi = <&smi_common>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
++		};
+ 	};
+ };
