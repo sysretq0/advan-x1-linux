@@ -7,7 +7,7 @@ on upstream Linux, with a distro-neutral build/deploy layer.
 This repository is the distro-facing layer:
 
 - `patches/mt6789-soc/` - the upstream-oriented MT6789 series (clocks, pinctrl,
-  pwrap/MT6366, power domains, UFS, device tree).
+  pwrap/MT6366, power domains, UFS, display, device tree).
 - `config/` - kernel fragments: one scoped to the series, one for generic
   mobile tuning.
 - `build/` - prepare/configure/build/pack/deploy scripts.
@@ -30,9 +30,10 @@ Boot-critical support in this series is silicon-verified:
 | pwrap + MT6366 PMIC | works | chip id 0x6610, 21 always-on regulators, RTC |
 | SCPSYS power domains | works | all 15 domains matched live |
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
+| Display (DRM/KMS, DSI, DSC) | register-verified | live mmsys/gate/mutex/DSI readback, vendor panel module reversed |
 
-Deferred (documented, not in the series yet): display, GPU, touch, audio,
-sensors, modem, camera, MMC (no SD card owned), I2C, LVTS, PMIC keys.
+Deferred (documented, not in the series yet): GPU, touch, audio, sensors,
+modem, camera, MMC (no SD card owned), LVTS, PMIC keys.
 
 ## Quick start
 

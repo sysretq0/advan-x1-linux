@@ -81,6 +81,27 @@ CONFIG_MTK_SCPSYS_PM_DOMAINS=y
 CONFIG_SCSI_UFS_MEDIATEK=y
 CONFIG_PHY_MTK_UFS=y
 
+# --- display (DRM/KMS: mmsys, DSI, DSC, panel, backlight) -----------------
+# The board DT has no GCE client region yet, so mtk-drm programs the DPP
+# registers directly: MTK_CMDQ must be off, which also lifts the
+# "MTK_CMDQ || MTK_CMDQ=n" tristate limit that would demote MTK_MMSYS to =m.
+CONFIG_MTK_CMDQ=n
+CONFIG_DRM=y
+CONFIG_DRM_MEDIATEK=y
+CONFIG_MTK_MMSYS=y
+CONFIG_COMMON_CLK_MT6789_MMSYS=y
+CONFIG_DRM_PANEL_CHIPONE_ICNL9922C=y
+CONFIG_PHY_MTK_MIPI_DSI=y
+CONFIG_MTK_SMI=y
+CONFIG_MTK_IOMMU=y
+CONFIG_I2C=y
+CONFIG_I2C_MT65XX=y
+CONFIG_PWM=y
+CONFIG_PWM_MTK_DISP=y
+CONFIG_BACKLIGHT_CLASS_DEVICE=y
+CONFIG_BACKLIGHT_PWM=y
+CONFIG_REGULATOR_TPS65132=y
+
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y
