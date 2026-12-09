@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Modules loaded by the initramfs /init before mounting the root filesystem.
+# Everything boot-critical is built into the kernel (see config/), so this
+# list is intentionally short: only genuinely optional modules go here.
+# Missing modules are skipped silently by init.
+#
+# No vendor/stock-derived drivers: out-of-tree kernels and BSP modules are
+# out of scope for this repository.

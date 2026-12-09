@@ -1,0 +1,78 @@
+From 37708fd9aa773433a0e4545321a5349184390b15 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 20:27:30 +0700
+Subject: [PATCH 14/18] dt-bindings: ufs: mediatek: describe the MT6789 host
+
+The MT6789 UFS host uses the MT8183 compatible with seven clocks and
+without a separate PHY node. The host register block is 0x2300 bytes at
+0x11270000, the size the stock kernel maps and exports in /proc/iomem,
+and the M-PHY controls are part of it: a mainline kernel read the
+controller at that base and enumerated the UFS device with no PHY node
+present.
+
+Allow a variable clock list for the non-MT8195 hosts, make the PHY
+optional and describe the optional HCI, UNIPRO, crypto and M-PHY resets
+that the driver manages by name. The clock count is a platform
+integration detail: the UFS core enables every clock listed in the
+device tree.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml | 25 +++++++++++++------
+ 1 file changed, 17 insertions(+), 8 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+index 15c347f5e..ec58197db 100644
+--- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
++++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
+@@ -25,8 +25,25 @@ properties:
+     minItems: 1
+     maxItems: 8
+ 
++  resets:
++    minItems: 1
++    maxItems: 4
++
++  reset-names:
++    minItems: 1
++    maxItems: 4
++    items:
++      enum:
++        - hci_rst
++        - unipro_rst
++        - crypto_rst
++        - mphy_rst
++
+   phys:
+     maxItems: 1
++    description:
++      The UFS PHY. Some SoCs keep the M-PHY controls inside the UFS host
++      controller register block and do not describe a separate PHY node.
+ 
+   reg:
+     maxItems: 1
+@@ -41,7 +58,6 @@ required:
+   - compatible
+   - clocks
+   - clock-names
+-  - phys
+   - reg
+   - vcc-supply
+ 
+@@ -70,13 +86,6 @@ allOf:
+             - const: unipro_mp_bclk
+             - const: ufs_tx_symbol
+             - const: ufs_mem_sub
+-    else:
+-      properties:
+-        clocks:
+-          maxItems: 1
+-        clock-names:
+-          items:
+-            - const: ufs
+ 
+ examples:
+   - |
+-- 
+2.55.0
+
