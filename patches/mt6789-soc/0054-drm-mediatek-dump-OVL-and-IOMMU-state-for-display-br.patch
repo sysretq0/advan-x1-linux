@@ -1,24 +1,36 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 10 Dec 2026 21:10:00 +0700
-Subject: [PATCH 54/54] drm/mediatek: dump OVL and IOMMU state for display
- bring-up
+Date: Thu, 10 Dec 2026 21:35:00 +0700
+Subject: [PATCH 54/54] drm/mediatek: dump display state and configure planes at
+ enable
 
-Temporary diagnostic. Trace every step of the CRTC enable path and of
-the DSI power-on, dump the OVL layer registers right after they are
-programmed, the OVL and DSI registers when vblank is enabled, the DSI
-control readback and the MMSYS gate/reset state right after enabling
-the DSI, and the IOMMU TTBR per bank at attach plus every mapped IOVA,
-so a silent hang inside the fbdev console takeover can be located from
-pstore. Remove before submission.
+Temporary bring-up diagnostic. Trace every step of the CRTC enable path
+and of the DSI power-on, dump the OVL layer registers right after they
+are programmed, the OVL and DSI registers when vblank is enabled, the
+DSI control readback and the MMSYS gate/reset state right after enabling
+the DSI, and the IOMMU TTBR per bank at attach plus every mapped IOVA.
+
+It also stops deferring the first plane configuration to the overlay
+frame-completion IRQ: an overlay with no enabled layer never completes a
+frame on the MT6789, so the pipeline had no data and the DSI underran
+forever. Remove or split before submission.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
-index 4ec74da66..ded508f4b 100644
+index 4ec74da66..96391fa8c 100644
 --- a/drivers/gpu/drm/mediatek/mtk_crtc.c
 +++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
-@@ -374,23 +374,28 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+@@ -25,6 +25,8 @@
+ #include "mtk_drm_drv.h"
+ #include "mtk_plane.h"
+ 
++static void mtk_crtc_ddp_config(struct drm_crtc *crtc, struct cmdq_pkt *cmdq_handle);
++
+ /*
+  * struct mtk_crtc - MediaTek specific crtc structure.
+  * @base: crtc object.
+@@ -374,23 +376,28 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
  		drm_connector_list_iter_end(&conn_iter);
  	}
  
@@ -47,7 +59,7 @@ index 4ec74da66..ded508f4b 100644
  
  	for (i = 0; i < mtk_crtc->ddp_comp_nr - 1; i++) {
  		if (!mtk_ddp_comp_connect(mtk_crtc->ddp_comp[i], mtk_crtc->mmsys_dev,
-@@ -398,6 +403,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+@@ -398,6 +405,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
  			mtk_mmsys_ddp_connect(mtk_crtc->mmsys_dev,
  					      mtk_crtc->ddp_comp[i]->id,
  					      mtk_crtc->ddp_comp[i + 1]->id);
@@ -56,7 +68,7 @@ index 4ec74da66..ded508f4b 100644
  		if (!mtk_ddp_comp_add(mtk_crtc->ddp_comp[i], mtk_crtc->mutex))
  			mtk_mutex_add_comp(mtk_crtc->mutex,
  					   mtk_crtc->ddp_comp[i]->id);
-@@ -405,6 +412,7 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+@@ -405,6 +414,7 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
  	if (!mtk_ddp_comp_add(mtk_crtc->ddp_comp[i], mtk_crtc->mutex))
  		mtk_mutex_add_comp(mtk_crtc->mutex, mtk_crtc->ddp_comp[i]->id);
  	mtk_mutex_enable(mtk_crtc->mutex);
@@ -64,7 +76,7 @@ index 4ec74da66..ded508f4b 100644
  
  	for (i = 0; i < mtk_crtc->ddp_comp_nr; i++) {
  		struct mtk_ddp_comp *comp = mtk_crtc->ddp_comp[i];
-@@ -412,9 +420,13 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+@@ -412,26 +422,21 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
  		if (i == 1)
  			mtk_ddp_comp_bgclr_in_on(comp);
  
@@ -76,8 +88,32 @@ index 4ec74da66..ded508f4b 100644
  	}
 +	pr_info("mtk-crtc: hw_init done\n");
  
- 	/* Initially configure all planes */
- 	for (i = 0; i < mtk_crtc->layer_nr; i++) {
+-	/* Initially configure all planes */
+-	for (i = 0; i < mtk_crtc->layer_nr; i++) {
+-		struct drm_plane *plane = &mtk_crtc->planes[i];
+-		struct mtk_plane_state *plane_state;
+-		struct mtk_ddp_comp *comp;
+-		unsigned int local_layer;
+-
+-		plane_state = to_mtk_plane_state(plane->state);
+-
+-		/* should not enable layer before crtc enabled */
+-		plane_state->pending.enable = false;
+-		comp = mtk_ddp_comp_for_plane(crtc, plane, &local_layer);
+-		if (comp)
+-			mtk_ddp_comp_layer_config(comp, local_layer,
+-						  plane_state, NULL);
+-	}
++	/*
++	 * Bring-up experiment: apply the pending plane configuration right
++	 * away instead of waiting for the first frame-completion IRQ, which
++	 * an idle overlay may never raise.
++	 */
++	mtk_crtc_ddp_config(crtc, NULL);
++	pr_info("mtk-crtc: initial planes configured\n");
+ 
+ 	return 0;
+ 
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 index 14921e24a..a763b8633 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
