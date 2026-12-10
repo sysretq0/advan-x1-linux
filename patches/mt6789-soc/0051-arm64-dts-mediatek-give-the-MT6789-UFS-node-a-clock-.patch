@@ -1,0 +1,40 @@
+From be411817fabeb0b586a46b5b8cf79cbb8a8517f2 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 17:17:45 +0700
+Subject: [PATCH 51/51] arm64: dts: mediatek: give the MT6789 UFS node a clock
+ frequency table
+
+ufshcd_pltfrm only builds its clock list from "clock-names" when
+"freq-table-hz" is present; without it the list stays empty and
+ufshcd_setup_clocks() never enables the UFS clocks.  The host then
+runs on whatever the bootloader left enabled, and clk_disable_unused
+turns those gates off at late_initcall_sync while the controller IRQ
+is still live: the next ufshcd_intr read of REG_INTERRUPT_STATUS takes
+a synchronous external abort and panics the Advan X1.
+
+Describe the seven clocks with an all-zero table: no rate is forced at
+init (0 means parent or fixed-rate), but the driver now owns the clocks
+and gates them itself with the IRQ disabled first.  The vendor device
+tree uses the same property with all-zero entries, and mt8195 does too.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 4e1d5f765..efcece5a2 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -397,6 +397,8 @@ ufs: ufs@11270000 {
+ 				 <&topckgen CLK_TOP_UFS_SEL>;
+ 			clock-names = "ufs", "ufs_mp", "unipro_tick", "unipro_sys",
+ 				      "ufs_aes", "ufsfde_ck", "ufs_ck";
++			freq-table-hz = <0 0>, <0 0>, <0 0>, <0 0>,
++					<0 0>, <0 0>, <0 0>;
+ 			resets = <&infracfg_ao MT6789_INFRA_UFS_HCI_SWRST>,
+ 				 <&infracfg_ao MT6789_INFRA_UFS_UNIPRO_SWRST>,
+ 				 <&infracfg_ao MT6789_INFRA_UFS_AES_SWRST>;
+-- 
+2.55.0
+

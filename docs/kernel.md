@@ -35,6 +35,7 @@ developed and apply-tested on. Bumping the base means re-running
 | 0048 | arm64: dts: MT6789 power domains, display path, DSI/PHY/PWM and Advan X1 panel |
 | 0049 | arm64: dts: ramoops pstore window (console log survives a normal reboot) |
 | 0050 | arm64: dts: disable MCQ on the MT6789 UFS host |
+| 0051 | arm64: dts: UFS clock frequency table (driver owns the UFS clocks) |
 
 Notes:
 
@@ -62,6 +63,12 @@ Notes:
   removed (capabilities bit 29) although it has no MCQ (bit 30), so
   `mediatek,ufs-disable-mcq` makes the driver apply
   `UFSHCD_QUIRK_BROKEN_LSDBS_CAP` and use the legacy doorbell.
+- UFS needs `freq-table-hz`: `ufshcd_pltfrm` only fills its clock list when
+  that property exists, and without it `ufshcd_setup_clocks()` never enables
+  the UFS clocks - `clk_disable_unused` then turns the bootloader-enabled gates
+  off while the controller IRQ is live, and the next `ufshcd_intr` register
+  read panics with a synchronous external abort. The table is all zeros (no
+  rate forced), matching the vendor DT and mt8195.
 - MMC is deliberately absent: no SD card is available for raw verification, so
   the MSDC block cannot be confirmed and is not added.
 - The LVTS series is not included yet: MT6789 needs a runtime RCK calibration
