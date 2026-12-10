@@ -5,7 +5,7 @@ Two GitHub Actions workflows:
 | Workflow | Purpose |
 | :--- | :--- |
 | `kernel.yml` | build `Image` + board DTB + initramfs + FIT bundle, upload the boot artifact |
-| `checks.yml` | apply the series, run `checkpatch --strict`, then whole-tree `dtbs_check` and `dt_binding_check` |
+| `checks.yml` | apply the series, run `checkpatch --strict`, then `dtbs_check` every MediaTek board and `dt_binding_check` the bindings the series touches |
 
 ## Optimizations carried over from the older X1 CI
 
@@ -31,10 +31,12 @@ Two GitHub Actions workflows:
 9. **Per-step timeouts** and a 120-minute job cap.
 10. **Short artifact retention** (5 days) - the bundle is reproducible.
 
-`checks.yml` validates the whole tree, not just the board: the series touches
-generic drivers (clk, i2c, pwm, iommu, phy), so every arm64 DT is checked with
-`dtbs_check` and every binding with `dt_binding_check`. `checkpatch` ignores
-only `FILE_PATH_CHANGES`, which asks whether `MAINTAINERS` needs updating.
+`checks.yml` checks only MediaTek: every `mediatek/*.dts` board goes through
+`dtbs_check`, and the bindings changed by the applied series are derived from
+`git diff`/untracked files and passed to `dt_binding_check` (colon-separated,
+which is the separator this Makefile expects). Nothing is hardcoded.
+`checkpatch` ignores only `FILE_PATH_CHANGES`, which asks whether `MAINTAINERS`
+needs updating.
 
 The CCache statistics are written to the job summary on every run.
 

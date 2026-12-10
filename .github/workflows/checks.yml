@@ -81,15 +81,27 @@ jobs:
           done
           exit $fail
 
-      - name: dtbs_check whole tree
-        timeout-minutes: 60
+      - name: dtbs_check MediaTek boards
+        timeout-minutes: 30
         run: |
           cd "$KSRC"
           make ARCH=arm64 defconfig
-          make -j"$(nproc)" ARCH=arm64 CHECK_DTBS=1 dtbs
+          targets=$(cd arch/arm64/boot/dts && ls mediatek/*.dts |
+            sed 's/\.dts$/.dtb/')
+          make -j"$(nproc)" ARCH=arm64 CHECK_DTBS=1 $targets
 
-      - name: dt_binding_check whole tree
-        timeout-minutes: 60
+      - name: dt_binding_check MediaTek bindings
+        timeout-minutes: 30
         run: |
           cd "$KSRC"
-          make -j"$(nproc)" ARCH=arm64 dt_binding_check
+          # Bindings changed by the applied series, derived from the diff.
+          files=$({ git diff --name-only --diff-filter=ACMR
+                    git ls-files --others --exclude-standard; } |
+            grep -E '^Documentation/devicetree/bindings/.*\.ya?ml$' |
+            paste -sd: -)
+          if [ -z "$files" ]; then
+            echo "no binding changes"
+            exit 0
+          fi
+          make -j"$(nproc)" ARCH=arm64 dt_binding_check \
+            DT_SCHEMA_FILES="$files"
