@@ -1,14 +1,15 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 10 Dec 2026 20:40:00 +0700
+Date: Thu, 10 Dec 2026 20:55:00 +0700
 Subject: [PATCH 54/54] drm/mediatek: dump OVL and IOMMU state for display
  bring-up
 
 Temporary diagnostic. Trace every step of the CRTC enable path and of
 the DSI power-on, dump the OVL layer registers right after they are
-programmed, and print the IOMMU TTBR per bank at attach plus every
-mapped IOVA, so a silent hang inside the fbdev console takeover can be
-located from pstore. Remove before submission.
+programmed, the OVL and DSI registers when vblank is enabled, and the
+IOMMU TTBR per bank at attach plus every mapped IOVA, so a silent hang
+inside the fbdev console takeover can be located from pstore. Remove
+before submission.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
@@ -77,10 +78,29 @@ index 4ec74da66..ded508f4b 100644
  	/* Initially configure all planes */
  	for (i = 0; i < mtk_crtc->layer_nr; i++) {
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index 14921e24a..c7c154797 100644
+index 14921e24a..a763b8633 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-@@ -561,6 +561,15 @@ void mtk_ovl_layer_config(struct device *dev, unsigned int idx,
+@@ -206,6 +206,18 @@ void mtk_ovl_enable_vblank(struct device *dev)
+ 
+ 	writel(0x0, ovl->regs + DISP_REG_OVL_INTSTA);
+ 	writel_relaxed(OVL_FME_CPL_INT, ovl->regs + DISP_REG_OVL_INTEN);
++
++	pr_info("ovl: vb en intsta=%#x inten=%#x en=%#x dpc=%#x src=%#x l0: con=%#x size=%#x pitch=%#x addr=%#x hdr=%#x\n",
++		readl(ovl->regs + DISP_REG_OVL_INTSTA),
++		readl(ovl->regs + DISP_REG_OVL_INTEN),
++		readl(ovl->regs + DISP_REG_OVL_EN),
++		readl(ovl->regs + DISP_REG_OVL_DATAPATH_CON),
++		readl(ovl->regs + DISP_REG_OVL_SRC_CON),
++		readl(ovl->regs + DISP_REG_OVL_CON(0)),
++		readl(ovl->regs + DISP_REG_OVL_SRC_SIZE(0)),
++		readl(ovl->regs + DISP_REG_OVL_PITCH(0)),
++		readl(ovl->regs + DISP_REG_OVL_ADDR(ovl, 0)),
++		readl(ovl->regs + DISP_REG_OVL_HDR_ADDR(ovl, 0)));
+ }
+ 
+ void mtk_ovl_disable_vblank(struct device *dev)
+@@ -561,6 +573,15 @@ void mtk_ovl_layer_config(struct device *dev, unsigned int idx,
  	mtk_ddp_write_relaxed(cmdq_pkt, addr, &ovl->cmdq_reg, ovl->regs,
  			      DISP_REG_OVL_ADDR(ovl, idx));
  
@@ -97,7 +117,7 @@ index 14921e24a..c7c154797 100644
  		mtk_ovl_afbc_layer_config(ovl, idx, pending, cmdq_pkt);
  
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 06854f844..964717e2d 100644
+index 06854f844..632a47b9c 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -766,27 +766,33 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
@@ -134,6 +154,23 @@ index 06854f844..964717e2d 100644
  
  	if (dsi->driver_data->has_shadow_ctl)
  		writel(FORCE_COMMIT | BYPASS_SHADOW,
+@@ -855,6 +861,16 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
+ 		mtk_dsi_clk_hs_mode(dsi, 1);
+ 	mtk_dsi_start(dsi);
+ 
++	pr_info("mtk-dsi: started start=%#x intsta=%#x inten=%#x mode=%#x con=%#x ps=%#x size=%#x txrx=%#x\n",
++		readl(dsi->regs + DSI_START),
++		readl(dsi->regs + DSI_INTSTA),
++		readl(dsi->regs + DSI_INTEN),
++		readl(dsi->regs + DSI_MODE_CTRL),
++		readl(dsi->regs + DSI_CON_CTRL),
++		readl(dsi->regs + DSI_PSCTRL),
++		readl(dsi->regs + DSI_SIZE_CON),
++		readl(dsi->regs + DSI_TXRX_CTRL));
++
+ 	dsi->enabled = true;
+ }
+ 
 diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
 index eb11d3070..0c7130d78 100644
 --- a/drivers/iommu/mtk_iommu.c
