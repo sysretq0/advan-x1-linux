@@ -1,7 +1,7 @@
 From 9d9adabb36bedb64ce67b93e08492d978f38e1fd Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:38 +0700
-Subject: [PATCH 40/48] i2c: mt65xx: add MT6789 support
+Subject: [PATCH 40/49] i2c: mt65xx: add MT6789 support
 
 Add the MT6789 I2C data. The controller uses the version 3 register
 map, confirmed on the device by reading the live slave address

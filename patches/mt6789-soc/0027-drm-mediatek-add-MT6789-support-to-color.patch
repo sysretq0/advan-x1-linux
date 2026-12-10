@@ -1,7 +1,7 @@
 From 63f6971a6e305625d82d939e3d3624b21e0327ae Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:27 +0700
-Subject: [PATCH 27/48] drm/mediatek: add MT6789 support to color
+Subject: [PATCH 27/49] drm/mediatek: add MT6789 support to color
 
 Add the MT6789 color data with the COLOR register block at 0x0c00,
 read back live together with the programmed 1080x2460 size.

@@ -1,7 +1,7 @@
 From 62ceea03859e6f147f8502efa5aeeac291f20955 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:26 +0700
-Subject: [PATCH 26/48] drm/mediatek: add MT6789 support to rdma
+Subject: [PATCH 26/49] drm/mediatek: add MT6789 support to rdma
 
 Add the MT6789 RDMA data. The FIFO size was measured from the
 FIFO_CON pseudo-size register, 0xbf6 * 16 = 48992 bytes, and the

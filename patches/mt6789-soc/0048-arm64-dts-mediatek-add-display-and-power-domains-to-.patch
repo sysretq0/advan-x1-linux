@@ -1,7 +1,7 @@
-From 166ec35ce48dd98b655c8a013d1502476b7932d6 Mon Sep 17 00:00:00 2001
+From dcd38e33b23add0feb32ea883ab8812d01ce66c4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:45 +0700
-Subject: [PATCH 48/48] arm64: dts: mediatek: add display and power domains to
+Subject: [PATCH 48/49] arm64: dts: mediatek: add display and power domains to
  MT6789 and the Advan X1
 
 Describe the MT6789 power domains, mmsys, mutex, SMI, IOMMU, the

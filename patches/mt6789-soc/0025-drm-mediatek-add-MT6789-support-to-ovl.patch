@@ -1,7 +1,7 @@
 From eab3e4dba153c1f48f237bda8b860f412c684871 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:25 +0700
-Subject: [PATCH 25/48] drm/mediatek: add MT6789 support to ovl
+Subject: [PATCH 25/49] drm/mediatek: add MT6789 support to ovl
 
 Add the MT6789 overlay data: the MT8173 address layout at 0xf40,
 10-bit GMC coefficients, four layers and the SMI ID enable. These

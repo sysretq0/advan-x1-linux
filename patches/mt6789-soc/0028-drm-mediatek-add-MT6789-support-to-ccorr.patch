@@ -1,7 +1,7 @@
 From 1507ad96bf456d5b20a15950c6c854e5b88a16eb Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:27 +0700
-Subject: [PATCH 28/48] drm/mediatek: add MT6789 support to ccorr
+Subject: [PATCH 28/49] drm/mediatek: add MT6789 support to ccorr
 
 Add the MT6789 CCORR data. The matrix uses 11 fractional bits,
 verified by reading back the identity coefficient 0x800 = 1.0.

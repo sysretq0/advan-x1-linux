@@ -1,7 +1,7 @@
 From 4171dcefa31957c75cdaf92c3a83d09167fe14b7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:32 +0700
-Subject: [PATCH 34/48] drm/mediatek: add DSC stream support to the DSI host
+Subject: [PATCH 34/49] drm/mediatek: add DSC stream support to the DSI host
 
 Teach the DSI host about a DSC-compressed stream. When the attached
 device provides a DSC configuration, program the compressed word

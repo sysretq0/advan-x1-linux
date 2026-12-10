@@ -1,7 +1,7 @@
 From 1ed44251c1e99785c29d3da700f069a3ca23035c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:35 +0700
-Subject: [PATCH 37/48] dt-bindings: phy: mediatek: dsi-phy: add MT6789
+Subject: [PATCH 37/49] dt-bindings: phy: mediatek: dsi-phy: add MT6789
  compatible
 
 Document the MT6789 MIPI-TX DSI PHY.

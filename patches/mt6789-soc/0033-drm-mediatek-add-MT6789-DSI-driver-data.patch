@@ -1,7 +1,7 @@
 From 533375eb87737167c41530e02d3557c42a119362 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:32 +0700
-Subject: [PATCH 33/48] drm/mediatek: add MT6789 DSI driver data
+Subject: [PATCH 33/49] drm/mediatek: add MT6789 DSI driver data
 
 Add the MT6789 DSI driver data. The layout matches the MT8186 and
 MT8188 generation: command queue registers at 0xd00, video mode

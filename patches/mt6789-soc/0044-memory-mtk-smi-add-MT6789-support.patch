@@ -1,7 +1,7 @@
 From e08f48ee69e0aaddf33d194967f7c20f21194c91 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:41 +0700
-Subject: [PATCH 44/48] memory: mtk-smi: add MT6789 support
+Subject: [PATCH 44/49] memory: mtk-smi: add MT6789 support
 
 Add the MT6789 SMI data. Only the display larbs are modelled: the
 common block is a generation two SMI with gals, the two sub-common

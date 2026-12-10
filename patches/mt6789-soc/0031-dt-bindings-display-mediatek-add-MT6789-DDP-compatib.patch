@@ -1,7 +1,7 @@
 From a8be8baa0c1eb33aeb805c0b7245b25d40dc052d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:30 +0700
-Subject: [PATCH 31/48] dt-bindings: display: mediatek: add MT6789 DDP
+Subject: [PATCH 31/49] dt-bindings: display: mediatek: add MT6789 DDP
  compatibles
 
 Add the MT6789 compatibles for the DDP blocks of the main path:
