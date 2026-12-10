@@ -1,7 +1,7 @@
-From eab3e4dba153c1f48f237bda8b860f412c684871 Mon Sep 17 00:00:00 2001
+From 61dd0a13f68e7914afd2bed2601426e523c018fb Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:25 +0700
-Subject: [PATCH 25/49] drm/mediatek: add MT6789 support to ovl
+Subject: [PATCH 25/51] drm/mediatek: add MT6789 support to ovl
 
 Add the MT6789 overlay data: the MT8173 address layout at 0xf40,
 10-bit GMC coefficients, four layers and the SMI ID enable. These
@@ -9,14 +9,14 @@ values were read back from the running display controller.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 13 +++++++++++++
- 1 file changed, 13 insertions(+)
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index efa19d02c..5d5f7f011 100644
+index efa19d02c..14921e24a 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-@@ -751,6 +751,19 @@ static const struct mtk_disp_ovl_data mt8195_ovl_driver_data = {
+@@ -751,9 +751,24 @@ static const struct mtk_disp_ovl_data mt8195_ovl_driver_data = {
  	.supports_clrfmt_ext = true,
  };
  
@@ -36,3 +36,11 @@ index efa19d02c..5d5f7f011 100644
  static const struct of_device_id mtk_disp_ovl_driver_dt_match[] = {
  	{ .compatible = "mediatek,mt2701-disp-ovl",
  	  .data = &mt2701_ovl_driver_data},
++	{ .compatible = "mediatek,mt6789-disp-ovl",
++	  .data = &mt6789_ovl_driver_data},
+ 	{ .compatible = "mediatek,mt8167-disp-ovl",
+ 	  .data = &mt8167_ovl_driver_data},
+ 	{ .compatible = "mediatek,mt8173-disp-ovl",
+-- 
+2.55.0
+
