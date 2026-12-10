@@ -1,0 +1,32 @@
+From 262286f5b1fcdb8a0acbb1a9824d445a4a246e2c Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 21:54:50 +0700
+Subject: [PATCH 55/55] drm/mediatek: use the shadow register path on MT6789
+
+Without CMDQ the pending plane configuration is only applied from the
+overlay frame-completion IRQ, but an overlay with no enabled layer never
+completes a frame on the MT6789, so the first plane config was never
+written and the DSI underran forever. Mark the mmsys as shadow-register
+based like mt2701: the flush applies the config directly and the display
+mutex latches it at the next SOF.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_drm_drv.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+index f247941e2..e409b3222 100644
+--- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
++++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+@@ -298,6 +298,7 @@ static const struct mtk_mmsys_driver_data mt6789_mmsys_driver_data = {
+ 	.main_path = mt6789_mtk_ddp_main,
+ 	.main_len = ARRAY_SIZE(mt6789_mtk_ddp_main),
+ 	.mmsys_dev_num = 1,
++	.shadow_register = true,
+ };
+ 
+ static const struct mtk_mmsys_driver_data mt8186_mmsys_driver_data = {
+-- 
+2.55.0
+
