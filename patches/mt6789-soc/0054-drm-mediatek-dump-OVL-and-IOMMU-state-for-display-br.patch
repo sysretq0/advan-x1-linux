@@ -1,14 +1,15 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 10 Dec 2026 21:35:00 +0700
+Date: Thu, 10 Dec 2026 21:50:00 +0700
 Subject: [PATCH 54/54] drm/mediatek: dump display state and configure planes at
  enable
 
-Temporary bring-up diagnostic. Trace every step of the CRTC enable path
-and of the DSI power-on, dump the OVL layer registers right after they
-are programmed, the OVL and DSI registers when vblank is enabled, the
-DSI control readback and the MMSYS gate/reset state right after enabling
-the DSI, and the IOMMU TTBR per bank at attach plus every mapped IOVA.
+Temporary bring-up diagnostic. Trace the plane update, the atomic flush,
+the DDP config, every step of the CRTC enable path and the DSI power-on;
+dump the OVL layer registers right after they are programmed, the OVL and
+DSI registers when vblank is enabled, the DSI control readback and the
+MMSYS gate/reset state right after enabling the DSI, and the IOMMU TTBR
+per bank at attach plus every mapped IOVA.
 
 It also stops deferring the first plane configuration to the overlay
 frame-completion IRQ: an overlay with no enabled layer never completes a
@@ -18,7 +19,7 @@ forever. Remove or split before submission.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
-index 4ec74da66..96391fa8c 100644
+index 4ec74da66..4e199236c 100644
 --- a/drivers/gpu/drm/mediatek/mtk_crtc.c
 +++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
 @@ -25,6 +25,8 @@
@@ -114,6 +115,25 @@ index 4ec74da66..96391fa8c 100644
  
  	return 0;
  
+@@ -494,6 +499,9 @@ static void mtk_crtc_ddp_config(struct drm_crtc *crtc,
+ 	unsigned int i;
+ 	unsigned int local_layer;
+ 
++	pr_info("mtk-crtc: ddp_config pending_planes=%d pending_cfg=%d\n",
++		mtk_crtc->pending_planes, state->pending_config);
++
+ 	/*
+ 	 * TODO: instead of updating the registers here, we should prepare
+ 	 * working registers in atomic_commit and let the hardware command
+@@ -597,6 +605,8 @@ static void mtk_crtc_update_config(struct mtk_crtc *mtk_crtc, bool needs_vblank)
+ 		mtk_crtc->pending_planes = true;
+ 	if (pending_async_planes)
+ 		mtk_crtc->pending_async_planes = true;
++	pr_info("mtk-crtc: flush pending=%#x async=%#x shadow=%d\n",
++		pending_planes, pending_async_planes, priv->data->shadow_register);
+ 
+ 	if (priv->data->shadow_register) {
+ 		mtk_mutex_acquire(mtk_crtc->mutex);
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 index 14921e24a..a763b8633 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
@@ -221,6 +241,23 @@ index 06854f844..071563dc9 100644
  	dsi->enabled = true;
  }
  
+diff --git a/drivers/gpu/drm/mediatek/mtk_plane.c b/drivers/gpu/drm/mediatek/mtk_plane.c
+index 3fad7f2ff..72911753e 100644
+--- a/drivers/gpu/drm/mediatek/mtk_plane.c
++++ b/drivers/gpu/drm/mediatek/mtk_plane.c
+@@ -287,6 +287,12 @@ static void mtk_plane_atomic_update(struct drm_plane *plane,
+ 	}
+ 
+ 	mtk_plane_update_new_state(new_state, mtk_plane_state);
++	pr_info("mtk-plane%d: update vis=%d fb=%d addr=%#llx size=%ux%u pitch=%u\n",
++		plane->index, new_state->visible,
++		new_state->fb ? new_state->fb->base.id : -1,
++		(unsigned long long)mtk_plane_state->pending.addr,
++		mtk_plane_state->pending.width, mtk_plane_state->pending.height,
++		mtk_plane_state->pending.pitch);
+ 	wmb(); /* Make sure the above parameters are set before update */
+ 	mtk_plane_state->pending.dirty = true;
+ }
 diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
 index eb11d3070..0c7130d78 100644
 --- a/drivers/iommu/mtk_iommu.c
