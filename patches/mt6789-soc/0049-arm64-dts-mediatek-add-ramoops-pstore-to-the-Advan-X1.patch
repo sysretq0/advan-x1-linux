@@ -1,0 +1,60 @@
+From d0338695ba028ab5c40d615ab18b08f4b52138fe Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 12:39:40 +0700
+Subject: [PATCH] arm64: dts: mediatek: add ramoops pstore to the Advan X1
+
+Reserve the bootloader ramoops window at 0x48090000 and describe its
+record, console, ftrace and pmsg regions. The layout is the one reported
+by the running MT6789 Android system (0xe0000 at 0x48090000, console
+0x40000, ftrace 0x1000, pmsg 0x10000, no ECC); /proc/iomem and
+/sys/fs/pstore confirm the same window in use.
+
+With CONFIG_PSTORE_CONSOLE the ramoops console captures printk
+continuously, so console-ramoops-0 is available after the next boot even
+when the previous boot did not panic. The pmsg region gives userspace a
+/dev/pmsg0 channel for markers and logs that survive a reboot too.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 25 +++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 316c9c8c2..8b9217ef0 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -22,6 +22,31 @@ chosen {
+ 		stdout-path = "serial0";
+ 	};
+ 
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		/*
++		 * Bootloader ramoops window. The layout below (0xe0000 at
++		 * 0x48090000, 0x40000 console, 0x10000 pmsg, no ECC) is
++		 * confirmed on the running MT6789 Android system through
++		 * /proc/cmdline, /proc/iomem and /sys/fs/pstore. The console
++		 * log survives a normal reboot, so console-ramoops-0 is
++		 * available even when the previous boot did not panic.
++		 */
++		ramoops@48090000 {
++			compatible = "ramoops";
++			reg = <0 0x48090000 0 0xe0000>;
++			record-size = <0x1000>;
++			console-size = <0x40000>;
++			ftrace-size = <0x1000>;
++			pmsg-size = <0x10000>;
++			ecc-size = <0>;
++			no-map;
++		};
++	};
++
+ 	backlight_lcd: backlight-lcd {
+ 		compatible = "pwm-backlight";
+ 		pwms = <&disp_pwm0 0 39385>;
+-- 
+2.55.0
+
