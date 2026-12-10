@@ -1,7 +1,7 @@
 From 55c0ece62a11cf0c997c10c1814bf8e81156c768 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:42 +0700
-Subject: [PATCH 45/48] dt-bindings: iommu: mediatek: add MT6789 display IOMMU
+Subject: [PATCH 45/49] dt-bindings: iommu: mediatek: add MT6789 display IOMMU
 
 Add the MT6789 display IOMMU compatible and its M4U port numbers.
 The display power domain owns two larbs: larb0 carries the postmask,
