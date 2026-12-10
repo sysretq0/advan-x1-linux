@@ -1,7 +1,7 @@
-From 4171dcefa31957c75cdaf92c3a83d09167fe14b7 Mon Sep 17 00:00:00 2001
+From 93eab0071877b11799c81c7bcdc0ec10409cc928 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:32 +0700
-Subject: [PATCH 34/49] drm/mediatek: add DSC stream support to the DSI host
+Subject: [PATCH 34/51] drm/mediatek: add DSC stream support to the DSI host
 
 Teach the DSI host about a DSC-compressed stream. When the attached
 device provides a DSC configuration, program the compressed word
@@ -19,22 +19,23 @@ SIZE_CON a width of 360.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_dsi.c | 79 +++++++++++++++++++++---------
- 1 file changed, 55 insertions(+), 24 deletions(-)
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 96 ++++++++++++++++++++++--------
+ 1 file changed, 70 insertions(+), 26 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 07231dd71..5fe45863c 100644
+index 07231dd71..f68b40b1d 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -22,6 +22,7 @@
+@@ -22,6 +22,8 @@
  #include <drm/drm_bridge.h>
  #include <drm/drm_bridge_connector.h>
  #include <drm/drm_encoder.h>
 +#include <drm/display/drm_dsc.h>
++#include <drm/display/drm_dsc_helper.h>
  #include <drm/drm_mipi_dsi.h>
  #include <drm/drm_of.h>
  #include <drm/drm_panel.h>
-@@ -71,11 +72,17 @@
+@@ -71,11 +73,17 @@
  
  #define DSI_PSCTRL		0x1c
  #define DSI_PS_WC			GENMASK(13, 0)
@@ -53,7 +54,7 @@ index 07231dd71..5fe45863c 100644
  
  #define DSI_VSA_NL		0x20
  #define DSI_VBP_NL		0x24
-@@ -222,6 +229,7 @@ struct mtk_dsi {
+@@ -222,6 +230,7 @@ struct mtk_dsi {
  	unsigned int lanes;
  	struct videomode vm;
  	struct mtk_phy_timing phy_timing;
@@ -61,7 +62,7 @@ index 07231dd71..5fe45863c 100644
  	int refcount;
  	bool enabled;
  	bool lanes_ready;
-@@ -406,26 +414,37 @@ static void mtk_dsi_ps_control(struct mtk_dsi *dsi, bool config_vact)
+@@ -406,26 +415,37 @@ static void mtk_dsi_ps_control(struct mtk_dsi *dsi, bool config_vact)
  	else
  		dsi_buf_bpp = 3;
  
@@ -119,7 +120,7 @@ index 07231dd71..5fe45863c 100644
  	}
  
  	if (config_vact) {
-@@ -578,10 +597,21 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
+@@ -578,10 +598,21 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
  	writel(vm->vfront_porch, dsi->regs + DSI_VFP_NL);
  	writel(vm->vactive, dsi->regs + DSI_VACT_NL);
  
@@ -144,7 +145,44 @@ index 07231dd71..5fe45863c 100644
  
  	if (dsi->driver_data->support_per_frame_lp)
  		mtk_dsi_config_vdo_timing_per_frame_lp(dsi);
-@@ -1005,6 +1035,7 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
+@@ -694,6 +725,18 @@ static void mtk_dsi_lane_ready(struct mtk_dsi *dsi)
+ 	}
+ }
+ 
++/*
++ * The number of bits per pixel carried on the DSI link: the compressed
++ * bit depth when the stream is DSC encoded, the pixel format one otherwise.
++ */
++static int mtk_dsi_link_bpp(struct mtk_dsi *dsi)
++{
++	if (dsi->dsc)
++		return drm_dsc_get_bpp_int(dsi->dsc);
++
++	return mipi_dsi_pixel_format_to_bpp(dsi->format);
++}
++
+ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ {
+ 	struct device *dev = dsi->host.dev;
+@@ -703,7 +746,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	if (++dsi->refcount != 1)
+ 		return 0;
+ 
+-	ret = mipi_dsi_pixel_format_to_bpp(dsi->format);
++	ret = mtk_dsi_link_bpp(dsi);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Unknown MIPI DSI format %d\n", dsi->format);
+ 		return ret;
+@@ -883,7 +926,7 @@ mtk_dsi_bridge_mode_valid(struct drm_bridge *bridge,
+ 	struct mtk_dsi *dsi = bridge_to_dsi(bridge);
+ 	int bpp;
+ 
+-	bpp = mipi_dsi_pixel_format_to_bpp(dsi->format);
++	bpp = mtk_dsi_link_bpp(dsi);
+ 	if (bpp < 0)
+ 		return MODE_ERROR;
+ 
+@@ -1005,6 +1048,7 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
  	dsi->lanes = device->lanes;
  	dsi->format = device->format;
  	dsi->mode_flags = device->mode_flags;
@@ -152,3 +190,6 @@ index 07231dd71..5fe45863c 100644
  	dsi->next_bridge = devm_drm_of_get_bridge(dev, dev->of_node, 1, 0);
  	if (IS_ERR(dsi->next_bridge)) {
  		ret = PTR_ERR(dsi->next_bridge);
+-- 
+2.55.0
+
