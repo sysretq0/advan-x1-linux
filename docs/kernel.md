@@ -36,6 +36,7 @@ developed and apply-tested on. Bumping the base means re-running
 | 0049 | arm64: dts: ramoops pstore window (console log survives a normal reboot) |
 | 0050 | arm64: dts: disable MCQ on the MT6789 UFS host |
 | 0051 | arm64: dts: UFS clock frequency table (driver owns the UFS clocks) |
+| 0052-0060 | drm/mediatek display bring-up: DSI cmd-mode start, MIPI-TX PLL busy-wait, mmsys shadow path (workaround), DSC plumbing + encoder programming, head OVL background colour, OVL relay mode + bootloader splash halt, RDMA 10-bit input, DSI wait-fifo |
 
 Notes:
 
