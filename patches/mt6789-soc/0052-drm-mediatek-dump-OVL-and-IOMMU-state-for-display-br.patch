@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 19:30:00 +0700
+Subject: [PATCH 52/52] drm/mediatek: dump OVL and IOMMU state for display bring-up
+
+Temporary diagnostic. The first fbdev commit now binds the display master,
+then OVL reads fault in the display IOMMU (pa=0) and the CPU hangs, so the
+pstore tail ends at the fault. Print the OVL layer registers right after
+they are programmed, the TTBR written for each IOMMU bank at attach, and
+every IOVA mapped, to correlate the faulting IOVA with the programmed
+layer address and the page table. Remove before submission.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 14921e24a..c7c154797 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -561,6 +561,15 @@ void mtk_ovl_layer_config(struct device *dev, unsigned int idx,
+ 	mtk_ddp_write_relaxed(cmdq_pkt, addr, &ovl->cmdq_reg, ovl->regs,
+ 			      DISP_REG_OVL_ADDR(ovl, idx));
+ 
++	pr_info("ovl%u: w addr=%#x pitch=%#x size=%#x off=%#x con=%#x rb addr=%#x hdr=%#x hdrp=%#x msb=%#x dpc=%#x src=%#x\n",
++		idx, addr, pitch_lsb, src_size, offset, con,
++		readl(ovl->regs + DISP_REG_OVL_ADDR(ovl, idx)),
++		readl(ovl->regs + DISP_REG_OVL_HDR_ADDR(ovl, idx)),
++		readl(ovl->regs + DISP_REG_OVL_HDR_PITCH(ovl, idx)),
++		readl(ovl->regs + DISP_REG_OVL_ADDR(ovl, idx) + 0xc),
++		readl(ovl->regs + DISP_REG_OVL_DATAPATH_CON),
++		readl(ovl->regs + DISP_REG_OVL_SRC_CON));
++
+ 	if (ovl->data->supports_afbc)
+ 		mtk_ovl_afbc_layer_config(ovl, idx, pending, cmdq_pkt);
+ 
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index eb11d3070..0c7130d78 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -774,6 +774,9 @@ static int mtk_iommu_attach_device(struct iommu_domain *domain,
+ 		}
+ 		bank->m4u_dom = dom;
+ 		writel(dom->cfg.arm_v7s_cfg.ttbr, bank->base + REG_MMU_PT_BASE_ADDR);
++		dev_info(m4udev, "attach %s bank=%u region=%u ttbr=%#llx\n",
++			 dev_name(dev), bankid, region_id,
++			 (u64)dom->cfg.arm_v7s_cfg.ttbr);
+ 
+ 		pm_runtime_put(m4udev);
+ 	}
+@@ -827,6 +830,8 @@ static int mtk_iommu_map(struct iommu_domain *domain, unsigned long iova,
+ 		paddr |= BIT_ULL(32);
+ 
+ 	/* Synchronize with the tlb_lock */
++	dev_info(dom->bank->parent_dev, "map iova=%#lx pa=%pa size=%#zx x%zu\n",
++		 iova, &paddr, pgsize, pgcount);
+ 	return dom->iop->map_pages(dom->iop, iova, paddr, pgsize, pgcount, prot, gfp, mapped);
+ }
+ 
