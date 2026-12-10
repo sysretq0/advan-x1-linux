@@ -34,6 +34,7 @@ developed and apply-tested on. Bumping the base means re-running
 | 0047 | dt-bindings: scpsys compatible |
 | 0048 | arm64: dts: MT6789 power domains, display path, DSI/PHY/PWM and Advan X1 panel |
 | 0049 | arm64: dts: ramoops pstore window (console log survives a normal reboot) |
+| 0050 | arm64: dts: disable MCQ on the MT6789 UFS host |
 
 Notes:
 
@@ -57,7 +58,10 @@ Notes:
   `=m` through the `MTK_CMDQ || MTK_CMDQ=n` dependency.
 - UFS keeps the `mediatek,mt8183-ufshci` fallback; the binding was extended
   (variable clock list, optional `phys`/`resets`) rather than inventing a
-  `mt6789-ufshci` compatible.
+  `mt6789-ufshci` compatible. The host reports the legacy single doorbell as
+  removed (capabilities bit 29) although it has no MCQ (bit 30), so
+  `mediatek,ufs-disable-mcq` makes the driver apply
+  `UFSHCD_QUIRK_BROKEN_LSDBS_CAP` and use the legacy doorbell.
 - MMC is deliberately absent: no SD card is available for raw verification, so
   the MSDC block cannot be confirmed and is not added.
 - The LVTS series is not included yet: MT6789 needs a runtime RCK calibration

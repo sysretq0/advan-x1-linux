@@ -1,0 +1,35 @@
+From 68b0bd792bb9f8ede0c66217241eb0ed01168431 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 14:21:22 +0700
+Subject: [PATCH 50/50] arm64: dts: mediatek: disable MCQ on the MT6789 UFS host
+
+The MT6789 UFS host is UFSHCI 2.0 and reads capabilities 0x3587071f:
+bit 29 (legacy single doorbell removed) is set even though bit 30
+(MCQ) is clear and the legacy doorbell is the only mode the controller
+has. ufshcd then refuses to initialize.
+
+Set mediatek,ufs-disable-mcq so ufs-mediatek applies
+UFSHCD_QUIRK_BROKEN_LSDBS_CAP and the host keeps using the legacy
+single doorbell, the same property mt8195 uses. The IP version
+register at 0x2240 reads 0x20160706, the legacy MediaTek UFS IP.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index e78778690..4e1d5f765 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -401,6 +401,7 @@ ufs: ufs@11270000 {
+ 				 <&infracfg_ao MT6789_INFRA_UFS_UNIPRO_SWRST>,
+ 				 <&infracfg_ao MT6789_INFRA_UFS_AES_SWRST>;
+ 			reset-names = "hci_rst", "unipro_rst", "crypto_rst";
++			mediatek,ufs-disable-mcq;
+ 			status = "disabled";
+ 		};
+ 
+-- 
+2.55.0
+
