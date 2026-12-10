@@ -3,15 +3,80 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 19:30:00 +0700
 Subject: [PATCH 52/52] drm/mediatek: dump OVL and IOMMU state for display bring-up
 
-Temporary diagnostic. The first fbdev commit now binds the display master,
-then OVL reads fault in the display IOMMU (pa=0) and the CPU hangs, so the
-pstore tail ends at the fault. Print the OVL layer registers right after
-they are programmed, the TTBR written for each IOMMU bank at attach, and
-every IOVA mapped, to correlate the faulting IOVA with the programmed
-layer address and the page table. Remove before submission.
+Temporary diagnostic. The first fbdev commit binds the display master and
+then the CPU hangs before the OVL layer is configured; the pstore tail ends
+right after the framebuffer IOVA maps. Print every step of the CRTC enable
+path and of the DSI power-on, the OVL layer registers right after they are
+programmed, the IOMMU TTBR written per bank at attach, and every IOVA
+mapped, to locate the first access that never returns. Remove before
+submission.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index 4ec74da66..ded508f4b 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -374,23 +374,28 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+ 		drm_connector_list_iter_end(&conn_iter);
+ 	}
+ 
++	pr_info("mtk-crtc%d: hw_init enter\n", drm_crtc_index(crtc));
++
+ 	ret = pm_runtime_resume_and_get(crtc->dev->dev);
+ 	if (ret < 0) {
+ 		drm_err(dev, "Failed to enable power domain: %d\n", ret);
+ 		return ret;
+ 	}
++	pr_info("mtk-crtc: pm runtime ok\n");
+ 
+ 	ret = mtk_mutex_prepare(mtk_crtc->mutex);
+ 	if (ret < 0) {
+ 		drm_err(dev, "Failed to enable mutex clock: %d\n", ret);
+ 		goto err_pm_runtime_put;
+ 	}
++	pr_info("mtk-crtc: mutex clock ok\n");
+ 
+ 	ret = mtk_crtc_ddp_clk_enable(mtk_crtc);
+ 	if (ret < 0) {
+ 		drm_err(dev, "Failed to enable component clocks: %d\n", ret);
+ 		goto err_mutex_unprepare;
+ 	}
++	pr_info("mtk-crtc: component clocks ok\n");
+ 
+ 	for (i = 0; i < mtk_crtc->ddp_comp_nr - 1; i++) {
+ 		if (!mtk_ddp_comp_connect(mtk_crtc->ddp_comp[i], mtk_crtc->mmsys_dev,
+@@ -398,6 +403,8 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+ 			mtk_mmsys_ddp_connect(mtk_crtc->mmsys_dev,
+ 					      mtk_crtc->ddp_comp[i]->id,
+ 					      mtk_crtc->ddp_comp[i + 1]->id);
++		pr_info("mtk-crtc: connected %u->%u\n", mtk_crtc->ddp_comp[i]->id,
++			mtk_crtc->ddp_comp[i + 1]->id);
+ 		if (!mtk_ddp_comp_add(mtk_crtc->ddp_comp[i], mtk_crtc->mutex))
+ 			mtk_mutex_add_comp(mtk_crtc->mutex,
+ 					   mtk_crtc->ddp_comp[i]->id);
+@@ -405,6 +412,7 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+ 	if (!mtk_ddp_comp_add(mtk_crtc->ddp_comp[i], mtk_crtc->mutex))
+ 		mtk_mutex_add_comp(mtk_crtc->mutex, mtk_crtc->ddp_comp[i]->id);
+ 	mtk_mutex_enable(mtk_crtc->mutex);
++	pr_info("mtk-crtc: mutex enabled\n");
+ 
+ 	for (i = 0; i < mtk_crtc->ddp_comp_nr; i++) {
+ 		struct mtk_ddp_comp *comp = mtk_crtc->ddp_comp[i];
+@@ -412,9 +420,13 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+ 		if (i == 1)
+ 			mtk_ddp_comp_bgclr_in_on(comp);
+ 
++		pr_info("mtk-crtc: config comp %u\n", comp->id);
+ 		mtk_ddp_comp_config(comp, width, height, vrefresh, bpc, NULL);
++		pr_info("mtk-crtc: start comp %u\n", comp->id);
+ 		mtk_ddp_comp_start(comp);
++		pr_info("mtk-crtc: comp %u started\n", comp->id);
+ 	}
++	pr_info("mtk-crtc: hw_init done\n");
+ 
+ 	/* Initially configure all planes */
+ 	for (i = 0; i < mtk_crtc->layer_nr; i++) {
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 index 14921e24a..c7c154797 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
@@ -32,6 +97,44 @@ index 14921e24a..c7c154797 100644
  	if (ovl->data->supports_afbc)
  		mtk_ovl_afbc_layer_config(ovl, idx, pending, cmdq_pkt);
  
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index abccccdfd..b4144bece 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -766,27 +766,33 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	dsi->data_rate = DIV_ROUND_UP_ULL(dsi->link_pixelclock * bit_per_pixel,
+ 					  dsi->lanes);
+ 
++	pr_info("mtk-dsi: poweron ref=%d rate=%u\n", dsi->refcount, dsi->data_rate);
+ 	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Failed to set data rate: %d\n", ret);
+ 		goto err_refcount;
+ 	}
++	pr_info("mtk-dsi: hs clk set\n");
+ 
+ 	phy_power_on(dsi->phy);
++	pr_info("mtk-dsi: phy on\n");
+ 
+ 	ret = clk_prepare_enable(dsi->engine_clk);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Failed to enable engine clock: %d\n", ret);
+ 		goto err_phy_power_off;
+ 	}
++	pr_info("mtk-dsi: engine clk on\n");
+ 
+ 	ret = clk_prepare_enable(dsi->digital_clk);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Failed to enable digital clock: %d\n", ret);
+ 		goto err_disable_engine_clk;
+ 	}
++	pr_info("mtk-dsi: digital clk on\n");
+ 
+ 	mtk_dsi_enable(dsi);
++	pr_info("mtk-dsi: enabled\n");
+ 
+ 	if (dsi->driver_data->has_shadow_ctl)
+ 		writel(FORCE_COMMIT | BYPASS_SHADOW,
 diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
 index eb11d3070..0c7130d78 100644
 --- a/drivers/iommu/mtk_iommu.c
