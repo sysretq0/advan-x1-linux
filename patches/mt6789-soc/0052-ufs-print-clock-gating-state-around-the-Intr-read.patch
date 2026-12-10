@@ -1,0 +1,74 @@
+From 38ab358139a90983dc6a1229a963503818909d0d Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 16:47:35 +0700
+Subject: [PATCH 52/52] ufs: print clock gating state around the Intr read
+
+Diagnostic only. The Advan X1 panics in ufshcd_intr on a synchronous
+external abort reading REG_INTERRUPT_STATUS right after
+clk_disable_unused turns the UFS gates off, so the handler ran with the
+UFS block unclocked. Print the clock gating state, active requests and
+IRQ state at every setup_clocks/gate/ungate/intr transition to see how
+the host ended up with clocks off but its IRQ enabled. Remove before
+submission.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/ufs/core/ufshcd.c | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/drivers/ufs/core/ufshcd.c b/drivers/ufs/core/ufshcd.c
+index c9b2eefbd..067fbc518 100644
+--- a/drivers/ufs/core/ufshcd.c
++++ b/drivers/ufs/core/ufshcd.c
+@@ -1958,6 +1958,9 @@ static void ufshcd_ungate_work(struct work_struct *work)
+ 	struct ufs_hba *hba = container_of(work, struct ufs_hba,
+ 			clk_gating.ungate_work);
+ 
++	dev_info(hba->dev, "ungate: state=%d active=%d irq_en=%d\n",
++		 hba->clk_gating.state, hba->clk_gating.active_reqs,
++		 hba->is_irq_enabled);
+ 	cancel_delayed_work_sync(&hba->clk_gating.gate_work);
+ 
+ 	scoped_guard(spinlock_irqsave, &hba->clk_gating.lock) {
+@@ -2068,6 +2071,9 @@ static void ufshcd_gate_work(struct work_struct *work)
+ 			clk_gating.gate_work.work);
+ 	int ret;
+ 
++	dev_info(hba->dev, "gate_work: state=%d active=%d irq_en=%d\n",
++		 hba->clk_gating.state, hba->clk_gating.active_reqs,
++		 hba->is_irq_enabled);
+ 	scoped_guard(spinlock_irqsave, &hba->clk_gating.lock) {
+ 		/*
+ 		 * In case you are here to cancel this work the gating state
+@@ -2109,6 +2115,7 @@ static void ufshcd_gate_work(struct work_struct *work)
+ 
+ 	ufshcd_disable_irq(hba);
+ 
++	dev_info(hba->dev, "gate_work: irq off, disabling clocks\n");
+ 	ufshcd_setup_clocks(hba, false);
+ 
+ 	/* Put the host controller in low power mode if possible */
+@@ -7554,6 +7561,9 @@ static irqreturn_t ufshcd_intr(int irq, void *__hba)
+ 	struct ufs_hba *hba = __hba;
+ 	int retries = hba->nutrs;
+ 
++	dev_info(hba->dev, "intr: state=%d active=%d irq_en=%d\n",
++		 hba->clk_gating.state, hba->clk_gating.active_reqs,
++		 hba->is_irq_enabled);
+ 	last_intr_status = intr_status = ufshcd_readl(hba, REG_INTERRUPT_STATUS);
+ 
+ 	/*
+@@ -9912,6 +9922,10 @@ static int ufshcd_setup_clocks(struct ufs_hba *hba, bool on)
+ 	ktime_t start = ktime_get();
+ 	bool clk_state_changed = false;
+ 
++	dev_info(hba->dev, "setup_clocks: on=%d state=%d active=%d irq_en=%d\n",
++		 on, hba->clk_gating.state, hba->clk_gating.active_reqs,
++		 hba->is_irq_enabled);
++
+ 	if (list_empty(head))
+ 		goto out;
+ 
+-- 
+2.55.0
+
