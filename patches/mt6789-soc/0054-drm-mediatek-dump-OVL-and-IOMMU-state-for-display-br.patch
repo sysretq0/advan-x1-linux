@@ -1,14 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 10 Dec 2026 21:55:00 +0700
+Date: Fri, 11 Dec 2026 01:40:00 +0700
 Subject: [PATCH 54/55] drm/mediatek: dump display state for bring-up
 
 Temporary bring-up diagnostic. Trace the plane update, the atomic flush,
-the DDP config, every step of the CRTC enable path and the DSI power-on;
-dump the OVL layer registers right after they are programmed, the OVL and
-DSI registers when vblank is enabled, the DSI control readback and the
-MMSYS gate/reset state right after enabling the DSI, and the IOMMU TTBR
-per bank at attach plus every mapped IOVA. Remove before submission.
+the DDP config and every step of the CRTC enable path; dump the OVL layer
+registers right after they are programmed, the OVL and DSI registers when
+vblank is enabled, the DSI control readback and the MMSYS gate/reset state
+right after enabling the DSI, and - two seconds later, from a delayed
+work - the DSI, OVL, RDMA, DSC, mutex and MMSYS registers, so a pipeline
+that never completes a frame can be located from pstore. It also prints
+the IOMMU TTBR per bank at attach and every mapped IOVA.
+Remove before submission.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
@@ -135,10 +138,75 @@ index 14921e24a..a763b8633 100644
  		mtk_ovl_afbc_layer_config(ovl, idx, pending, cmdq_pkt);
  
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 06854f844..071563dc9 100644
+index 06854f844..12dc31af3 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -766,27 +766,46 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -747,6 +747,64 @@ static unsigned long mtk_dsi_link_pixel_clock(struct mtk_dsi *dsi,
+ 	return mult_frac(mode->clock * 1000UL, htotal, mode->htotal);
+ }
+ 
++/*
++ * Temporary bring-up diagnostic: dump the display blocks a couple of
++ * seconds after the DSI is enabled, when the first commit has settled.
++ */
++static struct delayed_work mtk_dsi_diag_work;
++static bool mtk_dsi_diag_init;
++
++static void mtk_dsi_diag_dump(struct work_struct *work)
++{
++	void __iomem *dsi = ioremap(0x14013000, 0x1000);
++	void __iomem *ovl = ioremap(0x14005000, 0x1000);
++	void __iomem *rdma = ioremap(0x14007000, 0x1000);
++	void __iomem *dsc = ioremap(0x14012000, 0x1000);
++	void __iomem *mtx = ioremap(0x14001000, 0x1000);
++	void __iomem *mm = ioremap(0x14000000, 0x1000);
++
++	if (dsi)
++		pr_info("diag-dsi: start=%#x intsta=%#x inten=%#x con=%#x mode=%#x ps=%#x size=%#x\n",
++			readl(dsi + DSI_START), readl(dsi + DSI_INTSTA),
++			readl(dsi + DSI_INTEN), readl(dsi + DSI_CON_CTRL),
++			readl(dsi + DSI_MODE_CTRL), readl(dsi + DSI_PSCTRL),
++			readl(dsi + DSI_SIZE_CON));
++	if (ovl)
++		pr_info("diag-ovl: intsta=%#x inten=%#x en=%#x src=%#x l0con=%#x l0size=%#x l0pitch=%#x l0addr=%#x\n",
++			readl(ovl + 0x8), readl(ovl + 0x4), readl(ovl + 0xc),
++			readl(ovl + 0x2c), readl(ovl + 0x30), readl(ovl + 0x38),
++			readl(ovl + 0x44), readl(ovl + 0xf40));
++	if (rdma)
++		pr_info("diag-rdma: intsta=%#x inten=%#x con=%#x size0=%#x size1=%#x fifo=%#x memcon=%#x pitch=%#x addr=%#x\n",
++			readl(rdma + 0x4), readl(rdma + 0x0), readl(rdma + 0x10),
++			readl(rdma + 0x14), readl(rdma + 0x18), readl(rdma + 0x40),
++			readl(rdma + 0x24), readl(rdma + 0x2c), readl(rdma + 0xf00));
++	if (dsc)
++		pr_info("diag-dsc: con=%#x pps0=%#x pps1=%#x\n",
++			readl(dsc + 0x0), readl(dsc + 0x80), readl(dsc + 0x84));
++	if (mtx)
++		pr_info("diag-mutex: en=%#x int=%#x sof=%#x mod0=%#x mod1=%#x\n",
++			readl(mtx + 0x0), readl(mtx + 0x20), readl(mtx + 0x2c),
++			readl(mtx + 0x30), readl(mtx + 0x34));
++	if (mm)
++		pr_info("diag-mmsys: gate0=%#x gate0_set=%#x gate0_clr=%#x gate1=%#x gate1_set=%#x gate1_clr=%#x\n",
++			readl(mm + 0x100), readl(mm + 0x104), readl(mm + 0x108),
++			readl(mm + 0x1a0), readl(mm + 0x1a4), readl(mm + 0x1a8));
++
++	if (dsi)
++		iounmap(dsi);
++	if (ovl)
++		iounmap(ovl);
++	if (rdma)
++		iounmap(rdma);
++	if (dsc)
++		iounmap(dsc);
++	if (mtx)
++		iounmap(mtx);
++	if (mm)
++		iounmap(mm);
++}
++
+ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ {
+ 	struct device *dev = dsi->host.dev;
+@@ -766,27 +824,46 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  	dsi->data_rate = DIV_ROUND_UP_ULL(dsi->link_pixelclock * bit_per_pixel,
  					  dsi->lanes);
  
@@ -185,7 +253,20 @@ index 06854f844..071563dc9 100644
  
  	if (dsi->driver_data->has_shadow_ctl)
  		writel(FORCE_COMMIT | BYPASS_SHADOW,
-@@ -855,6 +874,16 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
+@@ -801,6 +878,12 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	mtk_dsi_config_vdo_timing(dsi);
+ 	mtk_dsi_set_interrupt_enable(dsi);
+ 
++	if (!mtk_dsi_diag_init) {
++		INIT_DELAYED_WORK(&mtk_dsi_diag_work, mtk_dsi_diag_dump);
++		mtk_dsi_diag_init = true;
++	}
++	schedule_delayed_work(&mtk_dsi_diag_work, 2 * HZ);
++
+ 	return 0;
+ err_disable_engine_clk:
+ 	clk_disable_unprepare(dsi->engine_clk);
+@@ -855,6 +938,16 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
  		mtk_dsi_clk_hs_mode(dsi, 1);
  	mtk_dsi_start(dsi);
  
