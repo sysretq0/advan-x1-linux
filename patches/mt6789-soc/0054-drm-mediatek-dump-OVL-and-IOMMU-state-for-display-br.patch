@@ -1,15 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 10 Dec 2026 19:30:00 +0700
-Subject: [PATCH 52/52] drm/mediatek: dump OVL and IOMMU state for display bring-up
+Date: Thu, 10 Dec 2026 20:40:00 +0700
+Subject: [PATCH 54/54] drm/mediatek: dump OVL and IOMMU state for display
+ bring-up
 
-Temporary diagnostic. The first fbdev commit binds the display master and
-then the CPU hangs before the OVL layer is configured; the pstore tail ends
-right after the framebuffer IOVA maps. Print every step of the CRTC enable
-path and of the DSI power-on, the OVL layer registers right after they are
-programmed, the IOMMU TTBR written per bank at attach, and every IOVA
-mapped, to locate the first access that never returns. Remove before
-submission.
+Temporary diagnostic. Trace every step of the CRTC enable path and of
+the DSI power-on, dump the OVL layer registers right after they are
+programmed, and print the IOMMU TTBR per bank at attach plus every
+mapped IOVA, so a silent hang inside the fbdev console takeover can be
+located from pstore. Remove before submission.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
@@ -98,7 +97,7 @@ index 14921e24a..c7c154797 100644
  		mtk_ovl_afbc_layer_config(ovl, idx, pending, cmdq_pkt);
  
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index abccccdfd..b4144bece 100644
+index 06854f844..964717e2d 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -766,27 +766,33 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
