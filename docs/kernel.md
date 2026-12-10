@@ -33,11 +33,18 @@ developed and apply-tested on. Bumping the base means re-running
 | 0043-0046 | SMI and display IOMMU: binding + driver |
 | 0047 | dt-bindings: scpsys compatible |
 | 0048 | arm64: dts: MT6789 power domains, display path, DSI/PHY/PWM and Advan X1 panel |
+| 0049 | arm64: dts: ramoops pstore window (console log survives a normal reboot) |
 
 Notes:
 
 - The DTS is built up in stages; each stage was compiled and `dtbs_check`ed
   before the next was added.
+- The ramoops window is the one the running MT6789 Android system uses
+  (0xe0000 at 0x48090000, console 0x40000, pmsg 0x10000, no ECC), confirmed
+  via `/proc/cmdline`, `/proc/iomem` and `/sys/fs/pstore`. `CONFIG_PSTORE_CONSOLE`
+  captures printk continuously, so after any reboot
+  `/sys/fs/pstore/console-ramoops-0` holds the previous boot log even without
+  a panic; `/dev/pmsg0` (`CONFIG_PSTORE_PMSG`) accepts userspace markers.
 - Every display value in the series comes from live register readback on the
   stock kernel (mmsys routing, mutex module IDs, gate bits, OVL/RDMA/COLOR/
   CCORR/GAMMA programming, DSI word count) or from reversing the vendor panel
