@@ -1,4 +1,4 @@
-From 93eab0071877b11799c81c7bcdc0ec10409cc928 Mon Sep 17 00:00:00 2001
+From f98a5de9f4a6b98d7180456a53806ca861132dfd Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:32 +0700
 Subject: [PATCH 34/51] drm/mediatek: add DSC stream support to the DSI host
@@ -19,11 +19,11 @@ SIZE_CON a width of 360.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_dsi.c | 96 ++++++++++++++++++++++--------
- 1 file changed, 70 insertions(+), 26 deletions(-)
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 108 ++++++++++++++++++++++-------
+ 1 file changed, 82 insertions(+), 26 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 07231dd71..f68b40b1d 100644
+index 07231dd71..abccccdfd 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -22,6 +22,8 @@
@@ -54,7 +54,14 @@ index 07231dd71..f68b40b1d 100644
  
  #define DSI_VSA_NL		0x20
  #define DSI_VBP_NL		0x24
-@@ -222,6 +230,7 @@ struct mtk_dsi {
+@@ -216,12 +224,14 @@ struct mtk_dsi {
+ 	struct clk *hs_clk;
+ 
+ 	u32 data_rate;
++	unsigned long link_pixelclock;
+ 
+ 	unsigned long mode_flags;
+ 	enum mipi_dsi_pixel_format format;
  	unsigned int lanes;
  	struct videomode vm;
  	struct mtk_phy_timing phy_timing;
@@ -62,7 +69,7 @@ index 07231dd71..f68b40b1d 100644
  	int refcount;
  	bool enabled;
  	bool lanes_ready;
-@@ -406,26 +415,37 @@ static void mtk_dsi_ps_control(struct mtk_dsi *dsi, bool config_vact)
+@@ -406,26 +416,37 @@ static void mtk_dsi_ps_control(struct mtk_dsi *dsi, bool config_vact)
  	else
  		dsi_buf_bpp = 3;
  
@@ -120,7 +127,7 @@ index 07231dd71..f68b40b1d 100644
  	}
  
  	if (config_vact) {
-@@ -578,10 +598,21 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
+@@ -578,10 +599,21 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
  	writel(vm->vfront_porch, dsi->regs + DSI_VFP_NL);
  	writel(vm->vactive, dsi->regs + DSI_VACT_NL);
  
@@ -145,44 +152,62 @@ index 07231dd71..f68b40b1d 100644
  
  	if (dsi->driver_data->support_per_frame_lp)
  		mtk_dsi_config_vdo_timing_per_frame_lp(dsi);
-@@ -694,6 +725,18 @@ static void mtk_dsi_lane_ready(struct mtk_dsi *dsi)
+@@ -694,6 +726,27 @@ static void mtk_dsi_lane_ready(struct mtk_dsi *dsi)
  	}
  }
  
 +/*
-+ * The number of bits per pixel carried on the DSI link: the compressed
-+ * bit depth when the stream is DSC encoded, the pixel format one otherwise.
++ * The pixel clock seen by the DSI link. With DSC only the active pixels are
++ * compressed: the blanking is transmitted as is, so scale hdisplay by the
++ * compression ratio and keep the porches. Same model as msm's
++ * dsi_adjust_pclk_for_compression().
 + */
-+static int mtk_dsi_link_bpp(struct mtk_dsi *dsi)
++static unsigned long mtk_dsi_link_pixel_clock(struct mtk_dsi *dsi,
++					      const struct drm_display_mode *mode)
 +{
-+	if (dsi->dsc)
-+		return drm_dsc_get_bpp_int(dsi->dsc);
++	unsigned int hdisplay, htotal;
 +
-+	return mipi_dsi_pixel_format_to_bpp(dsi->format);
++	if (!dsi->dsc)
++		return mode->clock * 1000UL;
++
++	hdisplay = DIV_ROUND_UP(mode->hdisplay * drm_dsc_get_bpp_int(dsi->dsc),
++				dsi->dsc->bits_per_component * 3);
++	htotal = mode->htotal - mode->hdisplay + hdisplay;
++
++	return mult_frac(mode->clock * 1000UL, htotal, mode->htotal);
 +}
 +
  static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  {
  	struct device *dev = dsi->host.dev;
-@@ -703,7 +746,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
- 	if (++dsi->refcount != 1)
- 		return 0;
+@@ -710,7 +763,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	}
+ 	bit_per_pixel = ret;
  
--	ret = mipi_dsi_pixel_format_to_bpp(dsi->format);
-+	ret = mtk_dsi_link_bpp(dsi);
- 	if (ret < 0) {
- 		dev_err(dev, "Unknown MIPI DSI format %d\n", dsi->format);
- 		return ret;
-@@ -883,7 +926,7 @@ mtk_dsi_bridge_mode_valid(struct drm_bridge *bridge,
+-	dsi->data_rate = DIV_ROUND_UP_ULL(dsi->vm.pixelclock * bit_per_pixel,
++	dsi->data_rate = DIV_ROUND_UP_ULL(dsi->link_pixelclock * bit_per_pixel,
+ 					  dsi->lanes);
+ 
+ 	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
+@@ -830,6 +883,7 @@ static void mtk_dsi_bridge_mode_set(struct drm_bridge *bridge,
  	struct mtk_dsi *dsi = bridge_to_dsi(bridge);
- 	int bpp;
  
--	bpp = mipi_dsi_pixel_format_to_bpp(dsi->format);
-+	bpp = mtk_dsi_link_bpp(dsi);
+ 	drm_display_mode_to_videomode(adjusted, &dsi->vm);
++	dsi->link_pixelclock = mtk_dsi_link_pixel_clock(dsi, adjusted);
+ }
+ 
+ static void mtk_dsi_bridge_atomic_disable(struct drm_bridge *bridge,
+@@ -887,7 +941,8 @@ mtk_dsi_bridge_mode_valid(struct drm_bridge *bridge,
  	if (bpp < 0)
  		return MODE_ERROR;
  
-@@ -1005,6 +1048,7 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
+-	if (mode->clock * bpp / dsi->lanes > 1500000)
++	if (mtk_dsi_link_pixel_clock(dsi, mode) * bpp / dsi->lanes >
++	    1500000000)
+ 		return MODE_CLOCK_HIGH;
+ 
+ 	return MODE_OK;
+@@ -1005,6 +1060,7 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
  	dsi->lanes = device->lanes;
  	dsi->format = device->format;
  	dsi->mode_flags = device->mode_flags;
