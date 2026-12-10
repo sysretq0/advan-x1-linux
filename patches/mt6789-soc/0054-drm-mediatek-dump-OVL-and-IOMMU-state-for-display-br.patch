@@ -1,15 +1,16 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 10 Dec 2026 20:55:00 +0700
+Date: Thu, 10 Dec 2026 21:10:00 +0700
 Subject: [PATCH 54/54] drm/mediatek: dump OVL and IOMMU state for display
  bring-up
 
 Temporary diagnostic. Trace every step of the CRTC enable path and of
 the DSI power-on, dump the OVL layer registers right after they are
-programmed, the OVL and DSI registers when vblank is enabled, and the
-IOMMU TTBR per bank at attach plus every mapped IOVA, so a silent hang
-inside the fbdev console takeover can be located from pstore. Remove
-before submission.
+programmed, the OVL and DSI registers when vblank is enabled, the DSI
+control readback and the MMSYS gate/reset state right after enabling
+the DSI, and the IOMMU TTBR per bank at attach plus every mapped IOVA,
+so a silent hang inside the fbdev console takeover can be located from
+pstore. Remove before submission.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
@@ -117,10 +118,10 @@ index 14921e24a..a763b8633 100644
  		mtk_ovl_afbc_layer_config(ovl, idx, pending, cmdq_pkt);
  
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 06854f844..632a47b9c 100644
+index 06854f844..071563dc9 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -766,27 +766,33 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -766,27 +766,46 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  	dsi->data_rate = DIV_ROUND_UP_ULL(dsi->link_pixelclock * bit_per_pixel,
  					  dsi->lanes);
  
@@ -150,11 +151,24 @@ index 06854f844..632a47b9c 100644
 +	pr_info("mtk-dsi: digital clk on\n");
  
  	mtk_dsi_enable(dsi);
++	pr_info("mtk-dsi: post-enable con=%#x start=%#x intsta=%#x\n",
++		readl(dsi->regs + DSI_CON_CTRL),
++		readl(dsi->regs + DSI_START),
++		readl(dsi->regs + DSI_INTSTA));
++	{
++		void __iomem *mm = devm_ioremap(dev, 0x14000000, 0x1000);
++
++		if (mm)
++			pr_info("mmsys: gate0=%#x gate0_set=%#x gate0_clr=%#x gate1=%#x gate1_set=%#x gate1_clr=%#x rst0=%#x rst1=%#x\n",
++				readl(mm + 0x100), readl(mm + 0x104), readl(mm + 0x108),
++				readl(mm + 0x1a0), readl(mm + 0x1a4), readl(mm + 0x1a8),
++				readl(mm + 0x700), readl(mm + 0x704));
++	}
 +	pr_info("mtk-dsi: enabled\n");
  
  	if (dsi->driver_data->has_shadow_ctl)
  		writel(FORCE_COMMIT | BYPASS_SHADOW,
-@@ -855,6 +861,16 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
+@@ -855,6 +874,16 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
  		mtk_dsi_clk_hs_mode(dsi, 1);
  	mtk_dsi_start(dsi);
  
