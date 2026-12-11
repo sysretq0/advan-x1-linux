@@ -114,9 +114,12 @@ of from guesses.
    regardless of panel bpc): `RDMA_RG_PIXEL_10_BIT` (GLOBAL_CON bit 3).
 9. **DSI wait-fifo**: `DSI_CM_WAIT_FIFO_FULL_EN` (CON_CTRL bit 27), matching
    the vendor `need_wait_fifo = true`.
+10. **COLOR0 bypass start**: clear CM1/CM2 and write `COLOR_START |
+    COLOR_OUT_SEL`, matching the vendor colour engine when no colour
+    conversion is requested.
 
-Items 1-5 are in the series; 6-9 are the newest patches (0055-0060) and have
-never been booted.
+Items 1-5 are in the series; 6-10 are the newest patches (0055-0061) and have
+never been booted together.
 
 ## Ruled out
 
@@ -131,33 +134,78 @@ never been booted.
 
 ## Open anomalies and theories (ranked)
 
-1. **DSI never raises EOF/VM_DONE although FRAME_DONE is pending, and
-   `DSI_EN` does not read back.** The DSI may not actually be enabled:
-   `DSI_EN` is not latched, `BUSY` is stuck and the data path underruns.
-   Candidate causes worth checking next:
-   - the DSI needs the D-PHY reset sequence (`DPHY_RESET`, CON_CTRL bit 2)
-     and/or `MM_RST_SEL` in `DSI_DEBUG_SEL` as the vendor driver does,
-   - a reset/clock-domain issue in the DSI block (the DSI reset is not in
-     our DT at all; mt8183-style DTs give the DSI a mmsys reset),
-   - `DSI_EN` may be self-clearing while the DSI is in an error state.
-2. **OVL never completes a frame.** The old port's notes say the MT6789 OVL
+1. **DSI is never actually enabled: `mtk_dsi_poweron()` enables, then
+   resets.** Mainline sets `DSI_EN` and only afterwards toggles
+   `DSI_RESET` (`mtk_dsi_reset_engine()` in `mtk_dsi_poweron()`); the vendor
+   driver does the opposite - `mtk_dsi_poweron()` programs clocks/PHY and the
+   caller does `mtk_dsi_enable()`, while `mtk_dsi_reset_engine()` runs only in
+   the idle/timeout paths (`mtk_dsi_enter_idle()` resets after polling idle,
+   then enters ULPS and powers off). If `DSI_RESET` clears `DSI_EN`, the DSI
+   is left disabled for the whole video stream: `DSI_EN` reads 0, `BUSY` is
+   stuck, the data path underruns and `VM_DONE` never comes - while
+   command-mode panel init still works (the command path does not need
+   `DSI_EN`). This fits every DSI symptom without a bootloader hypothesis.
+   Candidate follow-ups: read `DSI_CON_CTRL` after each step (instrumented,
+   see below); if the reset is what clears it, re-enable after the reset, or
+   reset before enabling as the vendor ordering implies.
+2. **Leftover bootloader pipeline.** Fixed faulting IOVAs that do not follow
+   this boot's allocations show a stale master, and the bootloader's DSI
+   could still hold mutex 0 / `DSI_CON_CTRL` state. Counter-evidence: the old
+   working port did *not* do a full teardown either - it halted OVL in probe
+   and restored cold-start registers - but it ran with `CONFIG_MTK_CMDQ=y`,
+   so its mutex path went through GCE and its success says nothing about the
+   CPU `mtk_mutex_acquire()` timeout. The OVL probe halt is only a partial
+   mitigation (OVL only); DSI and the mutex are still live.
+3. **OVL never completes a frame.** The old port's notes say the MT6789 OVL
    "never completes its first frame / OVL_FME_CPL_INT vblank" without
-   `FORCE_RELAY_MODE`; that has now been implemented but not tested. If it
-   still fails, check the OVL RDMA/underrun status and the SMI QoS.
-3. **The vblank source may be wrong.** The OVL vblank callback is registered
-   from the OVL IRQ; the vendor may use RDMA or the mutex SOF. If the OVL
-   never raises its IRQ by design, the CRTC should get vblank from the block
-   that actually signals frame end (mutex SOF=0x41 is alive).
-4. **Leftover bootloader pipeline**: the fixed faulting IOVAs that do not
-   follow this boot's allocations show a stale master. The OVL probe halt is
-   a first mitigation; a full display reset (mmsys SW reset) may be needed.
+   `FORCE_RELAY_MODE`; that is implemented (0058) but not booted. If it still
+   fails, check the OVL underrun status and the SMI QoS - an OVL `FME_UND`
+   plus a DSI underrun is also what a stalled downstream looks like, so OVL
+   may be a victim rather than the cause.
+4. **The vblank source may be wrong.** The OVL vblank callback is registered
+   from the OVL IRQ; the vendor may use RDMA or the mutex SOF. Deprioritized:
+   switching vblank to the mutex SOF would produce a vblank without a
+   picture and hide the real fault.
+
+## Next boot: cheap tests, in order
+
+The local worktree (`display-redo-v2`) has a TEMP instrumentation commit that
+prints these. It is debug output only, not for submission.
+
+1. **Read `DSI_CON_CTRL` at each step** - pre-enable (bootloader value),
+   immediately post-enable, post-reset - plus `MODE`, `START`, `INTSTA` and
+   `DEBUG_SEL`. If `DSI_EN` is set after the write and clear after the reset,
+   theory 1 is confirmed and the fix is to re-enable after the reset (or move
+   the reset before the enable).
+2. **Clear `INTSTA` on OVL and DSI before enabling** (instrumented), then
+   re-read: `0x7fe03d` on OVL and `0x80005790` on DSI are likely full of stale
+   latched bootloader bits. Vendor code clears the DSI status with
+   `writel(0, DSI_INTSTA)`.
+3. **Dump RDMA `INTSTA`/`INTEN`/`FIFO_CON` and DSC `INTSTA`/`CON`/`MODE`**
+   (instrumented): OVL and DSI are reported but nothing in between, so a
+   stalled downstream is currently indistinguishable from a bad upstream.
+4. **Real teardown instead of the OVL-only halt**, if 1-3 do not explain it:
+   stop the DSI, wait for `!BUSY`, clear `INTEN`/`INTSTA`, reset the engine,
+   clear mutex 0, then an mmsys reset. This needs the MT6789 mmsys reset
+   offset (the mainline MT6789 mmsys data has no `sw0_rst_offset`, so the DT
+   has no DSI/mmsys reset today). Alternative: skip display init in LK.
+
+Process note: 0055-0060 have never been booted together. If the next boot
+fails it will not be clear which patch caused it; bisecting that set, or
+booting them one at a time, is worth the extra boots. A debugfs dump of the
+full display register space would also give far more per boot than the
+pstore prints.
 
 ## Useful next steps for a stronger model
 
+- Resolve the `DSI_EN` readback anomaly first: confirm the enable/reset
+  ordering theory with the per-step readbacks; it is the only theory that
+  explains DSI `BUSY` + underrun + missing `VM_DONE` while command mode works.
 - Decide whether MT6789 must use CMDQ for display (the vendor uses GCE +
   mutex; mainline supports it): if yes, add the GCE node/`gce-client-reg`
-  and drop the `shadow_register` workaround.
-- Resolve the `DSI_EN` readback anomaly before adding more pipeline work.
+  and drop the `shadow_register` workaround. Note the old working port ran
+  with `CONFIG_MTK_CMDQ=y`, so its mutex/vblank behaviour is not comparable
+  with the current CPU path.
 - Mine the old port's remaining display patches for register facts and
   re-verify each against `mediatek_v2`:
   `patches/06-display/0012` (OVL relay/COLOR/POSTMASK/DSI wait-fifo),
@@ -178,6 +226,7 @@ never been booted.
   - `0058` OVL relay mode, GMC/FIFO, bypass shadow, probe halt
   - `0059` RDMA 10-bit input
   - `0060` DSI wait-fifo
+  - `0061` COLOR0 bypass start
 - Local worktree: `/work/mainline/linux-display` (branch `display-redo-v2`).
 - Vendor display driver: `/work/android-kernel/mp01-kernel/drivers/gpu/drm/mediatek/mediatek_v2/`
   (`mtk_dsi.c`, `mtk_disp_ovl.c`, `mtk_disp_rdma.c`, `mtk_disp_dsc.c`, `platform/mtk_drm_6789.c`).
