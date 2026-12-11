@@ -209,6 +209,19 @@ modeset (`MUTEX` reads 0). The 32 KB pstore ring wrapped and is dominated by
 the OVL IRQ lines, so the 1.8 s late dump was overwritten - the next TEMP
 patch rate-limits that print so the early dumps survive.
 
+Third boot (`4ebed8b`, rate-limited logging): this one **hung** - no OVL IRQ
+at all, vblank timeout at 1.69 s, flip-done/commit timeout at 12 s. The 2.1 s
+late dump shows real post-clear statuses: OVL `INTSTA=0x2000`
+(`ABNORMAL_SOF` only; layer 0 enabled, layer 1 still holds the bootloader
+address `0xfea41000` but is disabled in `SRC_CON`), RDMA `INTSTA=0xf`
+(`REG_UPDATE|FRAME_START|FRAME_END|EOF_ABNORMAL`), DSC `INTSTA=0x8`
+(abnormal EOF), DSI `INTSTA=0x80005790`
+(`BUSY|FRAME_DONE|BUFFER_UNDERRUN|INP_UNFINISH`), mutex still not granted.
+The DSI also storms CMD_DONE IRQs (`INTSTA=0x82`, 30+ in 2 ms) during panel
+init. Since the previous boot of the nearly identical image reached
+userspace with OVL `FME_CPL` firing, this failure is **timing-dependent,
+not deterministic** - a retry of the same image is the cheapest next test.
+
 Conclusions:
 
 - `DSI_EN` (bit 1) is not a usable readback on MT6789: it is 0 even in the
