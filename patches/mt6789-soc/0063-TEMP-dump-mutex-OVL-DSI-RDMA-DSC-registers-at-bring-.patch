@@ -1,4 +1,4 @@
-From dccd36f009a7c25d686a75f827c60ca44a14448d Mon Sep 17 00:00:00 2001
+From f691a8772d173a212f5fb0a27b4d323121d8048a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 04:41:13 +0700
 Subject: [PATCH 63/63] TEMP: dump mutex/OVL/DSI/RDMA/DSC registers at bring-up
@@ -14,12 +14,12 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  drivers/gpu/drm/mediatek/mtk_ddp_comp.c  | 36 ++++++++++++++++
  drivers/gpu/drm/mediatek/mtk_ddp_comp.h  |  9 ++++
  drivers/gpu/drm/mediatek/mtk_disp_drv.h  |  6 +++
- drivers/gpu/drm/mediatek/mtk_disp_ovl.c  | 38 +++++++++++++++++
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c  | 43 +++++++++++++++++++
  drivers/gpu/drm/mediatek/mtk_disp_rdma.c | 28 +++++++++++++
  drivers/gpu/drm/mediatek/mtk_dsi.c       | 53 ++++++++++++++++++++++++
  drivers/soc/mediatek/mtk-mutex.c         | 27 +++++++++++-
  include/linux/soc/mediatek/mtk-mutex.h   |  2 +
- 9 files changed, 225 insertions(+), 1 deletion(-)
+ 9 files changed, 230 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
 index 003341a80..85dcf5fe4 100644
@@ -248,23 +248,28 @@ index 51f92be0c..d986207c3 100644
  void mtk_rdma_register_vblank_cb(struct device *dev,
  				 void (*vblank_cb)(void *),
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index 065aef57e..1fba69726 100644
+index 065aef57e..05923a504 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-@@ -184,6 +184,12 @@ static irqreturn_t mtk_disp_ovl_irq_handler(int irq, void *dev_id)
+@@ -183,6 +183,17 @@ struct mtk_disp_ovl {
+ static irqreturn_t mtk_disp_ovl_irq_handler(int irq, void *dev_id)
  {
  	struct mtk_disp_ovl *priv = dev_id;
- 
-+	/* DBG: temporary bring-up instrumentation, drop before submission. */
-+	pr_err("DBG OVL IRQ: INTSTA=0x%x INTEN=0x%x SRC_CON=0x%x\n",
-+	       readl(priv->regs + DISP_REG_OVL_INTSTA),
-+	       readl(priv->regs + DISP_REG_OVL_INTEN),
-+	       readl(priv->regs + DISP_REG_OVL_SRC_CON));
++	static unsigned int dbg_cnt;
 +
++	/*
++	 * DBG: temporary bring-up instrumentation, drop before submission.
++	 * Rate-limited so the pstore ring keeps the early boot messages.
++	 */
++	if (!(dbg_cnt++ % 64))
++		pr_err("DBG OVL IRQ: INTSTA=0x%x INTEN=0x%x SRC_CON=0x%x\n",
++		       readl(priv->regs + DISP_REG_OVL_INTSTA),
++		       readl(priv->regs + DISP_REG_OVL_INTEN),
++		       readl(priv->regs + DISP_REG_OVL_SRC_CON));
+ 
  	/* Clear frame completion interrupt */
  	writel(0x0, priv->regs + DISP_REG_OVL_INTSTA);
- 
-@@ -270,6 +276,27 @@ void mtk_ovl_clk_disable(struct device *dev)
+@@ -270,6 +281,27 @@ void mtk_ovl_clk_disable(struct device *dev)
  	clk_disable_unprepare(ovl->clk);
  }
  
@@ -292,7 +297,7 @@ index 065aef57e..1fba69726 100644
  void mtk_ovl_start(struct device *dev)
  {
  	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
-@@ -314,7 +341,18 @@ void mtk_ovl_start(struct device *dev)
+@@ -314,7 +346,18 @@ void mtk_ovl_start(struct device *dev)
  	if (ovl->data->bypass_shadow)
  		en |= DISP_OVL_BYPASS_SHADOW;
  
