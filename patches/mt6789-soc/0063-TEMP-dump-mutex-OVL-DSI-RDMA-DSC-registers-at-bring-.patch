@@ -1,4 +1,4 @@
-From f691a8772d173a212f5fb0a27b4d323121d8048a Mon Sep 17 00:00:00 2001
+From f704db9d1b9804eae3e8e7cc89e0bade77b35f50 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 04:41:13 +0700
 Subject: [PATCH 63/63] TEMP: dump mutex/OVL/DSI/RDMA/DSC registers at bring-up
@@ -10,16 +10,16 @@ boot; not for submission.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_crtc.c      | 27 ++++++++++++
- drivers/gpu/drm/mediatek/mtk_ddp_comp.c  | 36 ++++++++++++++++
- drivers/gpu/drm/mediatek/mtk_ddp_comp.h  |  9 ++++
- drivers/gpu/drm/mediatek/mtk_disp_drv.h  |  6 +++
- drivers/gpu/drm/mediatek/mtk_disp_ovl.c  | 43 +++++++++++++++++++
- drivers/gpu/drm/mediatek/mtk_disp_rdma.c | 28 +++++++++++++
- drivers/gpu/drm/mediatek/mtk_dsi.c       | 53 ++++++++++++++++++++++++
- drivers/soc/mediatek/mtk-mutex.c         | 27 +++++++++++-
- include/linux/soc/mediatek/mtk-mutex.h   |  2 +
- 9 files changed, 230 insertions(+), 1 deletion(-)
+ drivers/gpu/drm/mediatek/mtk_crtc.c      |  27 +++++
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.c  |  47 +++++++++
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.h  |   9 ++
+ drivers/gpu/drm/mediatek/mtk_disp_drv.h  |   6 ++
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c  |  56 +++++++++++
+ drivers/gpu/drm/mediatek/mtk_disp_rdma.c |  46 +++++++++
+ drivers/gpu/drm/mediatek/mtk_dsi.c       | 120 +++++++++++++++++++++++
+ drivers/soc/mediatek/mtk-mutex.c         |  27 ++++-
+ include/linux/soc/mediatek/mtk-mutex.h   |   2 +
+ 9 files changed, 339 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
 index 003341a80..85dcf5fe4 100644
@@ -95,10 +95,18 @@ index 003341a80..85dcf5fe4 100644
  	mtk_crtc->mutex = mtk_mutex_get(priv->mutex_dev);
  	if (IS_ERR(mtk_crtc->mutex)) {
 diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
-index c1a3a5bef..0e16a8a1e 100644
+index c1a3a5bef..00b92ac25 100644
 --- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
 +++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
-@@ -42,6 +42,9 @@
+@@ -7,6 +7,7 @@
+  */
+ 
+ #include <linux/clk.h>
++#include <linux/ktime.h>
+ #include <linux/of.h>
+ #include <linux/of_address.h>
+ #include <linux/of_platform.h>
+@@ -42,6 +43,9 @@
  #define DITHER_ADD_LSHIFT_G(x)			(((x) & 0x7) << 4)
  
  #define DISP_REG_DSC_CON			0x0000
@@ -108,7 +116,7 @@ index c1a3a5bef..0e16a8a1e 100644
  #define DSC_EN					BIT(0)
  #define DSC_DUAL_INOUT				BIT(2)
  #define DSC_BYPASS				BIT(4)
-@@ -392,6 +395,12 @@ static void mtk_dsc_config(struct device *dev, unsigned int w,
+@@ -392,6 +396,12 @@ static void mtk_dsc_config(struct device *dev, unsigned int w,
  static void mtk_dsc_start(struct device *dev)
  {
  	struct mtk_ddp_comp_dev *priv = dev_get_drvdata(dev);
@@ -121,7 +129,7 @@ index c1a3a5bef..0e16a8a1e 100644
  
  	if (priv->dsc)
  		mtk_ddp_write_mask(NULL, DSC_FORCE_COMMIT, &priv->cmdq_reg,
-@@ -400,6 +409,15 @@ static void mtk_dsc_start(struct device *dev)
+@@ -400,6 +410,15 @@ static void mtk_dsc_start(struct device *dev)
  
  	/* write with mask to reserve the value set in mtk_dsc_config */
  	mtk_ddp_write_mask(NULL, DSC_EN, &priv->cmdq_reg, priv->regs, DISP_REG_DSC_CON, DSC_EN);
@@ -137,7 +145,7 @@ index c1a3a5bef..0e16a8a1e 100644
  }
  
  static void mtk_dsc_stop(struct device *dev)
-@@ -410,6 +428,20 @@ static void mtk_dsc_stop(struct device *dev)
+@@ -410,6 +429,30 @@ static void mtk_dsc_stop(struct device *dev)
  	priv->dsc = NULL;
  }
  
@@ -145,20 +153,30 @@ index c1a3a5bef..0e16a8a1e 100644
 +static void mtk_dsc_dump_regs(struct device *dev)
 +{
 +	struct mtk_ddp_comp_dev *priv = dev_get_drvdata(dev);
++	static u32 dbg_seen;
++	u32 sta = readl(priv->regs + DISP_REG_DSC_INTSTA);
++	u32 new = sta & ~dbg_seen;
++	int bit;
 +
 +	dev_err(dev, "DBG DSC late: CON=0x%x INTSTA=0x%x INTEN=0x%x MODE=0x%x PIC_W=0x%x PIC_H=0x%x\n",
-+		readl(priv->regs + DISP_REG_DSC_CON),
-+		readl(priv->regs + DISP_REG_DSC_INTSTA),
++		readl(priv->regs + DISP_REG_DSC_CON), sta,
 +		readl(priv->regs + DISP_REG_DSC_INTEN),
 +		readl(priv->regs + DISP_REG_DSC_MODE),
 +		readl(priv->regs + DISP_REG_DSC_PIC_W),
 +		readl(priv->regs + DISP_REG_DSC_PIC_H));
++
++	/* DSC has no IRQ here, so first occurrence is the dump timestamp. */
++	for (bit = 0; bit < 32; bit++)
++		if (new & BIT(bit))
++			dev_err(dev, "DBG DSC first bit %d at %lld us\n",
++				bit, ktime_to_us(ktime_get()));
++	dbg_seen |= new;
 +}
 +
  static void mtk_od_config(struct device *dev, unsigned int w,
  			  unsigned int h, unsigned int vrefresh,
  			  unsigned int bpc, struct cmdq_pkt *cmdq_pkt)
-@@ -507,12 +539,14 @@ static const struct mtk_ddp_comp_funcs ddp_dsc = {
+@@ -507,12 +550,14 @@ static const struct mtk_ddp_comp_funcs ddp_dsc = {
  	.config = mtk_dsc_config,
  	.start = mtk_dsc_start,
  	.stop = mtk_dsc_stop,
@@ -173,7 +191,7 @@ index c1a3a5bef..0e16a8a1e 100644
  	.encoder_index = mtk_dsi_encoder_index,
  	.get_dsc = mtk_dsi_get_dsc,
  };
-@@ -548,6 +582,7 @@ static const struct mtk_ddp_comp_funcs ddp_ovl = {
+@@ -548,6 +593,7 @@ static const struct mtk_ddp_comp_funcs ddp_ovl = {
  	.config = mtk_ovl_config,
  	.start = mtk_ovl_start,
  	.stop = mtk_ovl_stop,
@@ -181,7 +199,7 @@ index c1a3a5bef..0e16a8a1e 100644
  	.register_vblank_cb = mtk_ovl_register_vblank_cb,
  	.unregister_vblank_cb = mtk_ovl_unregister_vblank_cb,
  	.enable_vblank = mtk_ovl_enable_vblank,
-@@ -578,6 +613,7 @@ static const struct mtk_ddp_comp_funcs ddp_rdma = {
+@@ -578,6 +624,7 @@ static const struct mtk_ddp_comp_funcs ddp_rdma = {
  	.config = mtk_rdma_config,
  	.start = mtk_rdma_start,
  	.stop = mtk_rdma_stop,
@@ -248,28 +266,48 @@ index 51f92be0c..d986207c3 100644
  void mtk_rdma_register_vblank_cb(struct device *dev,
  				 void (*vblank_cb)(void *),
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index 065aef57e..05923a504 100644
+index 065aef57e..752735e6f 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-@@ -183,6 +183,17 @@ struct mtk_disp_ovl {
- static irqreturn_t mtk_disp_ovl_irq_handler(int irq, void *dev_id)
+@@ -9,6 +9,7 @@
+ 
+ #include <linux/clk.h>
+ #include <linux/component.h>
++#include <linux/ktime.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+@@ -184,6 +185,29 @@ static irqreturn_t mtk_disp_ovl_irq_handler(int irq, void *dev_id)
  {
  	struct mtk_disp_ovl *priv = dev_id;
-+	static unsigned int dbg_cnt;
-+
+ 
 +	/*
 +	 * DBG: temporary bring-up instrumentation, drop before submission.
-+	 * Rate-limited so the pstore ring keeps the early boot messages.
++	 * Log only the first occurrence of each status bit, with a timestamp,
++	 * so the ordering across blocks is visible without flooding pstore.
 +	 */
-+	if (!(dbg_cnt++ % 64))
-+		pr_err("DBG OVL IRQ: INTSTA=0x%x INTEN=0x%x SRC_CON=0x%x\n",
-+		       readl(priv->regs + DISP_REG_OVL_INTSTA),
-+		       readl(priv->regs + DISP_REG_OVL_INTEN),
-+		       readl(priv->regs + DISP_REG_OVL_SRC_CON));
- 
++	{
++		static u32 dbg_seen;
++		u32 sta = readl(priv->regs + DISP_REG_OVL_INTSTA);
++		u32 new = sta & ~dbg_seen;
++		int bit;
++
++		if (new) {
++			pr_err("DBG OVL INTSTA=0x%x INTEN=0x%x SRC_CON=0x%x new=0x%x\n",
++			       sta, readl(priv->regs + DISP_REG_OVL_INTEN),
++			       readl(priv->regs + DISP_REG_OVL_SRC_CON), new);
++			for (bit = 0; bit < 32; bit++)
++				if (new & BIT(bit))
++					pr_err("DBG OVL first bit %d at %lld us\n",
++					       bit, ktime_to_us(ktime_get()));
++			dbg_seen |= new;
++		}
++	}
++
  	/* Clear frame completion interrupt */
  	writel(0x0, priv->regs + DISP_REG_OVL_INTSTA);
-@@ -270,6 +281,27 @@ void mtk_ovl_clk_disable(struct device *dev)
+ 
+@@ -270,6 +294,27 @@ void mtk_ovl_clk_disable(struct device *dev)
  	clk_disable_unprepare(ovl->clk);
  }
  
@@ -297,7 +335,7 @@ index 065aef57e..05923a504 100644
  void mtk_ovl_start(struct device *dev)
  {
  	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
-@@ -314,7 +346,18 @@ void mtk_ovl_start(struct device *dev)
+@@ -314,7 +359,18 @@ void mtk_ovl_start(struct device *dev)
  	if (ovl->data->bypass_shadow)
  		en |= DISP_OVL_BYPASS_SHADOW;
  
@@ -317,23 +355,48 @@ index 065aef57e..05923a504 100644
  
  void mtk_ovl_stop(struct device *dev)
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
-index c01c115f7..e1e1f8bf0 100644
+index c01c115f7..63ab2447e 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
-@@ -94,6 +94,12 @@ static irqreturn_t mtk_disp_rdma_irq_handler(int irq, void *dev_id)
+@@ -7,6 +7,7 @@
+ 
+ #include <linux/clk.h>
+ #include <linux/component.h>
++#include <linux/ktime.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+@@ -94,6 +95,29 @@ static irqreturn_t mtk_disp_rdma_irq_handler(int irq, void *dev_id)
  {
  	struct mtk_disp_rdma *priv = dev_id;
  
-+	/* DBG: temporary bring-up instrumentation, drop before submission. */
-+	pr_err("DBG RDMA IRQ: INTSTA=0x%x INTEN=0x%x GLOBAL_CON=0x%x\n",
-+	       readl(priv->regs + DISP_REG_RDMA_INT_STATUS),
-+	       readl(priv->regs + DISP_REG_RDMA_INT_ENABLE),
-+	       readl(priv->regs + DISP_REG_RDMA_GLOBAL_CON));
++	/*
++	 * DBG: temporary bring-up instrumentation, drop before submission.
++	 * Log only the first occurrence of each status bit, with a timestamp,
++	 * so the ordering across blocks is visible without flooding pstore.
++	 */
++	{
++		static u32 dbg_seen;
++		u32 sta = readl(priv->regs + DISP_REG_RDMA_INT_STATUS);
++		u32 new = sta & ~dbg_seen;
++		int bit;
++
++		if (new) {
++			pr_err("DBG RDMA INTSTA=0x%x INTEN=0x%x GLOBAL_CON=0x%x new=0x%x\n",
++			       sta, readl(priv->regs + DISP_REG_RDMA_INT_ENABLE),
++			       readl(priv->regs + DISP_REG_RDMA_GLOBAL_CON), new);
++			for (bit = 0; bit < 32; bit++)
++				if (new & BIT(bit))
++					pr_err("DBG RDMA first bit %d at %lld us\n",
++					       bit, ktime_to_us(ktime_get()));
++			dbg_seen |= new;
++		}
++	}
 +
  	/* Clear frame completion interrupt */
  	writel(0x0, priv->regs + DISP_REG_RDMA_INT_STATUS);
  
-@@ -172,10 +178,25 @@ void mtk_rdma_clk_disable(struct device *dev)
+@@ -172,10 +196,25 @@ void mtk_rdma_clk_disable(struct device *dev)
  	clk_disable_unprepare(rdma->clk);
  }
  
@@ -359,7 +422,7 @@ index c01c115f7..e1e1f8bf0 100644
  	rdma_update_bits(dev, DISP_REG_RDMA_GLOBAL_CON, RDMA_ENGINE_EN,
  			 RDMA_ENGINE_EN);
  
-@@ -183,6 +204,13 @@ void mtk_rdma_start(struct device *dev)
+@@ -183,6 +222,13 @@ void mtk_rdma_start(struct device *dev)
  	if (rdma->data->pixel_10bit)
  		rdma_update_bits(dev, DISP_REG_RDMA_GLOBAL_CON,
  				 RDMA_RG_PIXEL_10_BIT, RDMA_RG_PIXEL_10_BIT);
@@ -374,22 +437,60 @@ index c01c115f7..e1e1f8bf0 100644
  
  void mtk_rdma_stop(struct device *dev)
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index a20ec9cb1..a7b2dd5cf 100644
+index a20ec9cb1..f12e5698f 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -703,6 +703,11 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+@@ -8,6 +8,7 @@
+ #include <linux/component.h>
+ #include <linux/iopoll.h>
+ #include <linux/irq.h>
++#include <linux/ktime.h>
+ #include <linux/of.h>
+ #include <linux/of_platform.h>
+ #include <linux/phy/phy.h>
+@@ -703,6 +704,27 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
  
  	status = readl(dsi->regs + DSI_INTSTA) & flag;
  
-+	/* DBG: temporary bring-up instrumentation, drop before submission. */
-+	dev_err(dsi->dev, "DBG DSI IRQ: INTSTA=0x%x (masked 0x%x) INTEN=0x%x\n",
-+		readl(dsi->regs + DSI_INTSTA), status,
-+		readl(dsi->regs + DSI_INTEN));
++	/*
++	 * DBG: temporary bring-up instrumentation, drop before submission.
++	 * Log only the first occurrence of each status bit, with a timestamp,
++	 * so the ordering across blocks is visible without flooding pstore.
++	 */
++	{
++		static u32 dbg_seen;
++		u32 new = status & ~dbg_seen;
++		int bit;
++
++		if (new) {
++			dev_err(dsi->dev, "DBG DSI INTSTA=0x%x INTEN=0x%x new=0x%x\n",
++				status, readl(dsi->regs + DSI_INTEN), new);
++			for (bit = 0; bit < 32; bit++)
++				if (new & BIT(bit))
++					dev_err(dsi->dev, "DBG DSI first bit %d at %lld us\n",
++						bit, ktime_to_us(ktime_get()));
++			dbg_seen |= new;
++		}
++	}
 +
  	if (status) {
  		do {
  			mtk_dsi_mask(dsi, DSI_RACK, RACK, RACK);
-@@ -806,13 +811,35 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -767,6 +789,13 @@ static unsigned long mtk_dsi_link_pixel_clock(struct mtk_dsi *dsi,
+ 	return mult_frac(mode->clock * 1000UL, htotal, mode->htotal);
+ }
+ 
++/* DBG: temporary bring-up instrumentation, drop before submission. */
++static u32 mtk_dsi_dbg_read(struct mtk_dsi *dsi, const char *name, u32 off)
++{
++	dev_err(dsi->dev, "DBG DSI read %s (%#x)\n", name, off);
++	return readl(dsi->regs + off);
++}
++
+ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ {
+ 	struct device *dev = dsi->host.dev;
+@@ -806,13 +835,67 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  		goto err_disable_engine_clk;
  	}
  
@@ -398,6 +499,38 @@ index a20ec9cb1..a7b2dd5cf 100644
 +		readl(dsi->regs + DSI_CON_CTRL), readl(dsi->regs + DSI_MODE_CTRL),
 +		readl(dsi->regs + DSI_START), readl(dsi->regs + DSI_INTSTA),
 +		readl(dsi->regs + DSI_DEBUG_SEL));
++
++	/*
++	 * DBG: temporary bring-up instrumentation, drop before submission.
++	 * The engine and digital clocks are enabled above, so the DSI block is
++	 * accessible; log each register name before reading it so a hang
++	 * identifies the exact MMIO access. These are the bootloader's values.
++	 */
++	{
++		u32 hsa, hbp, hfp, vsa, vbp, vfp, vact;
++		u32 lccon, ld0con, tc0, tc1, tc2, tc3;
++
++		dev_err(dev, "DBG DSI timing pre-enable: clocks enabled, reading\n");
++		hsa = mtk_dsi_dbg_read(dsi, "HSA_WC", DSI_HSA_WC);
++		hbp = mtk_dsi_dbg_read(dsi, "HBP_WC", DSI_HBP_WC);
++		hfp = mtk_dsi_dbg_read(dsi, "HFP_WC", DSI_HFP_WC);
++		vsa = mtk_dsi_dbg_read(dsi, "VSA_NL", DSI_VSA_NL);
++		vbp = mtk_dsi_dbg_read(dsi, "VBP_NL", DSI_VBP_NL);
++		vfp = mtk_dsi_dbg_read(dsi, "VFP_NL", DSI_VFP_NL);
++		vact = mtk_dsi_dbg_read(dsi, "VACT_NL", DSI_VACT_NL);
++		dev_err(dev, "DBG DSI timing pre-enable: HSA=%#x HBP=%#x HFP=%#x VSA=%#x VBP=%#x VFP=%#x VACT=%#x\n",
++			hsa, hbp, hfp, vsa, vbp, vfp, vact);
++
++		dev_err(dev, "DBG DSI phy pre-enable: reading\n");
++		lccon = mtk_dsi_dbg_read(dsi, "PHY_LCCON", DSI_PHY_LCCON);
++		ld0con = mtk_dsi_dbg_read(dsi, "PHY_LD0CON", DSI_PHY_LD0CON);
++		tc0 = mtk_dsi_dbg_read(dsi, "PHY_TIMECON0", DSI_PHY_TIMECON0);
++		tc1 = mtk_dsi_dbg_read(dsi, "PHY_TIMECON1", DSI_PHY_TIMECON1);
++		tc2 = mtk_dsi_dbg_read(dsi, "PHY_TIMECON2", DSI_PHY_TIMECON2);
++		tc3 = mtk_dsi_dbg_read(dsi, "PHY_TIMECON3", DSI_PHY_TIMECON3);
++		dev_err(dev, "DBG DSI phy pre-enable: LCCON=%#x LD0CON=%#x TIMECON0=%#x TIMECON1=%#x TIMECON2=%#x TIMECON3=%#x\n",
++			lccon, ld0con, tc0, tc1, tc2, tc3);
++	}
 +
 +	writel(0, dsi->regs + DSI_INTSTA);
  	mtk_dsi_enable(dsi);
@@ -425,7 +558,7 @@ index a20ec9cb1..a7b2dd5cf 100644
  	mtk_dsi_set_cmd_mode(dsi);
  	mtk_dsi_phy_timconfig(dsi);
  
-@@ -875,6 +902,15 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
+@@ -875,6 +958,15 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
  		mtk_dsi_clk_hs_mode(dsi, 1);
  	mtk_dsi_start(dsi);
  
@@ -441,7 +574,7 @@ index a20ec9cb1..a7b2dd5cf 100644
  	dsi->enabled = true;
  }
  
-@@ -996,6 +1032,23 @@ void mtk_dsi_ddp_stop(struct device *dev)
+@@ -996,6 +1088,34 @@ void mtk_dsi_ddp_stop(struct device *dev)
  	mtk_dsi_poweroff(dsi);
  }
  
@@ -460,6 +593,17 @@ index a20ec9cb1..a7b2dd5cf 100644
 +		readl(dsi->regs + DSI_SIZE_CON),
 +		readl(dsi->regs + DSI_DEBUG_SEL),
 +		readl(dsi->regs + dsi->driver_data->reg_shadow_dbg_off));
++
++	/* Post-driver values, to diff against the pre-enable dump. */
++	dev_err(dev, "DBG DSI late timing: HSA=%#x HBP=%#x HFP=%#x VSA=%#x VBP=%#x VFP=%#x VACT=%#x\n",
++		readl(dsi->regs + DSI_HSA_WC), readl(dsi->regs + DSI_HBP_WC),
++		readl(dsi->regs + DSI_HFP_WC), readl(dsi->regs + DSI_VSA_NL),
++		readl(dsi->regs + DSI_VBP_NL), readl(dsi->regs + DSI_VFP_NL),
++		readl(dsi->regs + DSI_VACT_NL));
++	dev_err(dev, "DBG DSI phy late: LCCON=%#x LD0CON=%#x TIMECON0=%#x TIMECON1=%#x TIMECON2=%#x TIMECON3=%#x\n",
++		readl(dsi->regs + DSI_PHY_LCCON), readl(dsi->regs + DSI_PHY_LD0CON),
++		readl(dsi->regs + DSI_PHY_TIMECON0), readl(dsi->regs + DSI_PHY_TIMECON1),
++		readl(dsi->regs + DSI_PHY_TIMECON2), readl(dsi->regs + DSI_PHY_TIMECON3));
 +}
 +
  const struct drm_dsc_config *mtk_dsi_get_dsc(struct device *dev)

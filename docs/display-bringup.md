@@ -245,9 +245,12 @@ This file is the handoff artifact: read the instrumented boot results above
 before touching the display patches. The TEMP instrumentation patch is
 `patches/mt6789-soc/0063` (debug only; drop it before submission). It clears
 OVL/RDMA/DSC/DSI `INTSTA` before start, dumps every block plus the mutex
-1.8 s after enable, and logs OVL/RDMA/DSI IRQs (OVL every 64th). The local
-worktree (`/work/mainline/linux-display`, branch `display-redo-v2`) is at
-the same TEMP state.
+1.8 s after enable, logs the first occurrence (with a ktime timestamp) of
+each OVL/RDMA/DSI status bit and each DSC status bit seen in the late dump,
+and dumps the DSI timing/PHY registers both pre-enable (bootloader values,
+each read logged before it happens) and in the late dump (driver values).
+The local worktree (`/work/mainline/linux-display`, branch
+`display-redo-v2`) is at the same TEMP state.
 
 Conclusions:
 
@@ -271,23 +274,32 @@ Conclusions:
 
 ## Next tests
 
-Ordered as I would run them:
+Run in order, one change per boot, with a stop point after step 4.
 
-1. **Boot each build 3-5 times** to get rates instead of anecdotes: one
-   success against two hangs cannot tell the hang rate or whether the IRQ
-   print rate-limiting matters.
-2. **Replace per-frame prints with first-occurrence timestamps** for each
-   error bit (OVL, RDMA, DSC, DSI): the cumulative flags in the hung dump
-   cannot show which block failed first, and this perturbs timing less.
-3. **Diff the bootloader's live DSI timing against the driver's**: dump
-   `HSA/HBP/HFP_WC`, the vertical porch/active registers and the PHY timing
-   registers pre-enable, then post-driver. The bootloader's values are a
-   known-good reference (like the DSC PPS check) and should explain the
-   44 Hz.
-4. **Promote the full teardown, or skip display init in LK.** If the hang
-   rate drops to zero over several boots, the race theory is settled. This
-   needs the MT6789 mmsys reset offset (the mainline MT6789 mmsys data has no
-   `sw0_rst_offset`, so the DT has no DSI/mmsys reset today).
+1. **Instrumentation only, no behaviour changes** (this build): bootloader
+   DSI timing/PHY dump pre-enable, first-occurrence timestamps per status
+   bit, theory 2 reopened above.
+2. **Baseline.** Boot that image 3-5 times and record how many hang. Without
+   a rate, later changes cannot be judged.
+3. **Fix the DSI timing.** Diff the driver's values against the bootloader's
+   and correct the mismatch behind the ~44 Hz. Boot a few times again.
+4. **Make the takeover deterministic.** Stop the DSI at power-on, wait for
+   `!BUSY`, clear `INTEN`/`INTSTA`, then engine + D-PHY reset. Boot 3-5
+   times; if possible also try skipping display init in LK (the cleanest
+   test). This needs the MT6789 mmsys reset offset (the mainline MT6789
+   mmsys data has no `sw0_rst_offset`, so the DT has no DSI/mmsys reset
+   today).
+
+**Checkpoint after step 4:** if the hang rate is about zero, drop the TEMP
+patch and bisect 0055-0061 for upstream-quality patches. If it still hangs,
+try the CMDQ route (GCE node, drop the shadow workaround) with a fixed
+budget; if that does not work, stay on the old tree without guilt.
+
+5. **Vendor DSI enable order** (one-line boot), only if hangs persist.
+
+Use stock-Android MMIO only if step 3 leaves a question the bootloader dump
+cannot answer (per-mode timings, which reset bank is DISP). Start with the
+clock-gate check and the log-before-read pattern.
 
 Process note: 0055-0061 have never been booted individually. If the next boot
 fails it will not be clear which patch caused it; bisecting that set, or
