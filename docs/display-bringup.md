@@ -48,10 +48,15 @@ of from guesses.
 4. OVL state after enable: `INTEN=0x2` (FME_CPL), `INTSTA=0x7fe03d` -
    `FME_CPL` (bit 1) is **never set**, but `FME_UND` (bit 2, frame underrun)
    and many other status bits are. `SRC_CON` has the layer enable, layer 0
-   address/size/pitch are valid.
+   address/size/pitch are valid. Caveat: this status was not cleared first,
+   so it may be the bootloader's leftovers rather than this boot's events.
 5. DSI state after enable: `INTSTA=0x80005790` = BUSY (bit 31) +
    FRAME_DONE (bit 4) + BUFFER_UNDERRUN (bit 12) + INP_UNFINISH (bit 14).
-   `VM_DONE` (bit 3) is never set. `START=1`, `MODE=3` (burst video),
+   Caveat: `0x80005790` is identical to the pre-enable value, so these bits
+   are very likely the bootloader's leftovers, not this boot's underrun.
+   The instrumented boot shows the engine reset clears them
+   (`INTSTA=0x80` afterwards). `VM_DONE` (bit 3) is never set.
+   `START=1`, `MODE=3` (burst video),
    `PSCTRL=0x50438` (word count 1080, DSC selected), `SIZE_CON=0x99c0168`
    (360x2460), `TXRX=0x1007c` (4 lanes), `INTEN=0xb`.
 6. **`DSI_CON_CTRL` (0x10) never reads back `DSI_EN` (bit 1)** even
@@ -145,12 +150,17 @@ never been booted together.
    reset also works: `INTSTA` went `0x80005790` -> `0x80`. `BUSY` (bit 31)
    stays set, but it was set in the bootloader's streaming state as well, so
    it is not evidence of an error either.
-   The real anomaly is that no block completes a frame: mutex 0 never grants
-   (`EN=1`, `MUTEX` reads 0, `MOD0=0x167b7`, `SOF=0x41`, no `INT`), the OVL
-   has `FME_UND` but never `FME_CPL`, the DSI underruns with no `VM_DONE`,
-   while the RDMA does see `FRAME_END` (its `INTSTA=0x4c` also has
-   `EOF_ABNORMAL`) and the DSC reports frame-complete plus one error bit
-   (`INTSTA=0x9`). The DSI is starved by the pipeline, not disabled.
+   What is left is that mutex 0 never grants (`EN=1`, `MUTEX` reads 0,
+   `MOD0=0x167b7`, `SOF=0x41`, no `INT`). That is consistent with a missing
+   DSI EOF, but this boot cannot say whether anything fails after the start:
+   the RDMA/DSC dumps were taken before any frame of this boot and were not
+   cleared (`INTSTA=0x4c`, `0x9`), so they are probably bootloader leftovers
+   - there is no evidence yet that frames travel to the DSC/DSI input.
+   Likewise there is no post-start underrun evidence: the old OVL/DSI
+   values may be stale. The enable/reset ordering is also untested, not
+   ruled out: `DSI_EN` cannot be read back, so it cannot be confirmed either
+   way, and matching the vendor order (enable after poweron, reset only in
+   the idle paths) is still a one-line test for a separate boot.
 1. **Leftover bootloader pipeline.** Fixed faulting IOVAs that do not follow
    this boot's allocations show a stale master, and the bootloader's DSI
    could still hold mutex 0 / `DSI_CON_CTRL` state. Counter-evidence: the old
@@ -203,25 +213,35 @@ Conclusions:
   it simply never gets a grant event, consistent with the DSI never reaching
   EOF.
 - The RDMA `INTSTA=0x4c` = `FRAME_END` (bit 2) + `EOF_ABNORMAL` (bit 3) + bit
-  6; the DSC `INTSTA=0x9` = frame-complete (bit 0) + error bit 3. These are
-  the first concrete leads: something downstream flags an abnormal EOF.
+  6; the DSC `INTSTA=0x9` = frame-complete (bit 0) + error bit 3. Not
+  cleared and read before any frame of this boot, so likely stale - do not
+  use them as evidence until they are cleared and re-read.
 
 ## Next tests
 
-1. **Dump OVL/RDMA/DSI/mutex again at the timeout**, not only at start: in
-   `mtk_mutex_acquire()` after the failed poll and in the vblank-wait path.
-   The current dumps are all from the enable moment.
-2. **Enable `FME_UND` on OVL and `FRAME_END`/`EOF_ABNORMAL` on RDMA** and log
-   which IRQs actually arrive. If RDMA `FRAME_END` arrives, the DDP is
-   producing frames and the missing OVL `FME_CPL` is the real anomaly (or the
-   wrong vblank source); if nothing arrives, the pipeline is stuck earlier.
-3. **Chase the RDMA `EOF_ABNORMAL` / DSC error bit** against `mediatek_v2`
-   (what conditions set them, and what the vendor does on the IRQ).
-4. **Real teardown instead of the OVL-only halt**, if 1-3 do not explain it:
-   stop the DSI, wait for `!BUSY`, clear `INTEN`/`INTSTA`, reset the engine,
-   clear mutex 0, then an mmsys reset. This needs the MT6789 mmsys reset
-   offset (the mainline MT6789 mmsys data has no `sw0_rst_offset`, so the DT
-   has no DSI/mmsys reset today). Alternative: skip display init in LK.
+The next TEMP patch (in the worktree) implements items 1-3: all `INTSTA`
+registers (OVL, RDMA, DSC, DSI) are cleared right before start, each block
+dumps again 1.8 s after enable (at/after the vblank timeout), and every OVL,
+RDMA and DSI IRQ logs its status. That boot should be pure instrumentation:
+
+1. **Clear first, then dump late.** If RDMA `FRAME_END` (or any OVL/RDMA/DSI
+   IRQ) still appears after clearing, it is real evidence; if everything
+   reads 0, the pipeline produced nothing after start.
+2. **Watch which IRQs arrive.** RDMA `FRAME_END` arriving would mean the DDP
+   is producing frames and the missing OVL `FME_CPL` is the real anomaly
+   (or the wrong vblank source); nothing arriving means the pipeline is stuck
+   earlier.
+3. **Then chase any real RDMA `EOF_ABNORMAL` / DSC error bit** against
+   `mediatek_v2` (what conditions set them, what the vendor does on the IRQ).
+4. **Reorder the DSI enable in a separate boot** (enable after poweron, reset
+   only in idle paths, as the vendor does) so any behaviour change is
+   attributable to that one line.
+5. **Real teardown instead of the OVL-only halt**, if the above do not
+   explain it: stop the DSI, wait for `!BUSY`, clear `INTEN`/`INTSTA`, reset
+   the engine, clear mutex 0, then an mmsys reset. This needs the MT6789
+   mmsys reset offset (the mainline MT6789 mmsys data has no
+   `sw0_rst_offset`, so the DT has no DSI/mmsys reset today). Alternative:
+   skip display init in LK.
 
 Process note: 0055-0061 have never been booted individually. If the next boot
 fails it will not be clear which patch caused it; bisecting that set, or
