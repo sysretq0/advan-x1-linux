@@ -169,13 +169,14 @@ never been booted together.
    so its mutex path went through GCE and its success says nothing about the
    CPU `mtk_mutex_acquire()` timeout. The OVL probe halt is only a partial
    mitigation (OVL only); DSI and the mutex are still live.
-2. **OVL never completes a frame.** The old port's notes say the MT6789 OVL
-   "never completes its first frame / OVL_FME_CPL_INT vblank" without
-   `FORCE_RELAY_MODE`; that is implemented (0058) and this boot still shows
-   `FME_UND` without `FME_CPL`. An OVL `FME_UND` plus a DSI underrun is also
-   what a stalled downstream looks like, so OVL may be a victim rather than
-   the cause. New evidence: the RDMA sees `FRAME_END` and the DSC sees
-   frame-complete, so frames do travel at least to the DSC/DSI input.
+2. **RESOLVED - OVL does complete frames.** The second instrumented boot
+   (clear-first + IRQ logging) shows the OVL raising `FME_CPL`
+   continuously: `INTSTA=0x7fc003`, `INTEN=0x2`, `SRC_CON=0x101`, with no
+   `FME_UND`. Userspace (systemd) starts and no vblank/flip-done timeout
+   appears in the retained log. Clearing the stale `INTSTA` before start
+   appears to have been the fix for the boot hang. The OVL IRQ rate is
+   ~22.5 ms (~44 Hz), below the mode's 60 Hz (the driver already warns
+   "HFP + HBP less than d-phy").
 3. **The vblank source may be wrong.** The OVL vblank callback is registered
    from the OVL IRQ; the vendor may use RDMA or the mutex SOF. Deprioritized:
    switching vblank to the mutex SOF would produce a vblank without a
@@ -199,6 +200,14 @@ Clang 24) and pulled `console-ramoops-0`. The register dumps:
 | RDMA start | `GLOBAL_CON=0x109 INTSTA=0x4c INTEN=0x0 FIFO_CON=0x8bf6085f` |
 | DSC start | `CON=0x10001 INTSTA=0x9 INTEN=0x0 MODE=0x10101` |
 | Mutex acquire (timeout) | `EN=0x1 MUTEX=0x0 MOD0=0x167b7 SOF=0x41 GINTEN=0x0 GINTSTA=0x10001 CFG=0x0` |
+
+Second instrumented boot (`9c59b34`, clear-first + IRQ logging): the OVL
+raises `FME_CPL` continuously (`INTSTA=0x7fc003`, `INTEN=0x2`,
+`SRC_CON=0x101`, no `FME_UND`) and userspace (systemd) starts; no vblank or
+flip-done timeout appears. Mutex 0 still times out during the later hotplug
+modeset (`MUTEX` reads 0). The 32 KB pstore ring wrapped and is dominated by
+the OVL IRQ lines, so the 1.8 s late dump was overwritten - the next TEMP
+patch rate-limits that print so the early dumps survive.
 
 Conclusions:
 
