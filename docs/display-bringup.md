@@ -35,12 +35,18 @@ of from guesses.
 - The CRTC enable path completes: clocks, mutex, mmsys routing, every
   component configured and started, DSI powered on.
 - Panel init commands now succeed and the backlight turns on - the screen is
-  lit but **blank**.
+  lit but shows only the U-Boot bootmenu frame (never kernel output).
 - **The first commit gets no vblank**: it waits for vblanks (times out after
   ~1.7 s) and for flip-done (10 s). One build (`9c59b34`) then reached
   userspace with the OVL frame-completion IRQ firing, but two later boots of
   a nearly identical build hung at the same point - see the instrumented
   boot results below.
+- **The panel never shows kernel output** (user observation, 2026-12-11):
+  after booting mainline the screen keeps the U-Boot bootmenu background,
+  and the forced green OVL background (`0066`, no layers, relay mode) did
+  not appear either. The panel can display - it shows the bootloader frame -
+  so the kernel's DSI stream is never accepted; it is not a plane-scanout
+  problem.
 
 ## Established facts (from pstore logs)
 
@@ -328,6 +334,20 @@ layer-0 address is `0xfe000000` here; it must be compared against the
 same boot's framebuffer address (the plane commit log line) before
 concluding anything - they were `0xfe300000` in another boot.
 
+## Visual result (2026-12-11, user observation)
+
+- The screen shows the **U-Boot bootmenu background** after the kernel
+  takes over - no kernel console text, no green from the forced OVL
+  background. The U-Boot menu entries are `Boot Android`, `Boot Mainline`,
+  `Boot UEFI`, `Loki Firmware`, `USB Fastboot Mode`, `USB Serial Console`,
+  `Switch Slot`, `Reboot`, `Power Off` (`include/configs/mt6789.h` in
+  loki-uboot).
+- Implication: the panel, DSI PHY and lanes work in U-Boot, and the panel
+  simply keeps the last valid frame. The kernel never delivers a stream the
+  panel accepts - consistent with the DSC abnormal EOF and the DSI
+  `BUFFER_UNDERRUN|INP_UNFINISH` bits. Plane scanout is ruled out (the green
+  test had no layers at all).
+
 ## Handoff notes
 
 This file is the handoff artifact: read the instrumented boot results above
@@ -361,6 +381,11 @@ Conclusions:
   but this does not show which block failed first.
 - OVL `ABNORMAL_SOF` (bit 13) is latched in the hung boots; the one working
   boot had OVL `FME_CPL` at ~44 Hz.
+- The panel shows the U-Boot frame, never kernel output - even with a forced
+  green OVL background and no layers. The panel is fine; the kernel's DSI
+  stream is not accepted. Next one-change test: drop/bypass the DSC and run
+  the DSI as plain RGB888 (PS_SEL=3, PS_WC=3240), which separates the DSC
+  data path from the DSI/PHY timing.
 
 ## Next tests
 
