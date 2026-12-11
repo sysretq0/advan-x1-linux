@@ -6,6 +6,12 @@ of from guesses.
 
 ## Goal and setup
 
+- **The adb device is the machine running the agent.** The phone dual-boots,
+  and the agent's workspace lives on the same rootfs partition
+  (`PARTLABEL=rootfs`, inner GPT at 1 MiB): `/work` and `/` are on the device
+  being debugged. Never reboot it (no `adb reboot`) without the user's
+  explicit consent - a reboot also kills the agent's own runtime, and the
+  user is the one watching the panel.
 - Mainline Linux 7.4-rc6 + the MT6789 series, no CMDQ (`CONFIG_MTK_CMDQ=n`,
   the board DT has no GCE client region).
 - Panel: Chipone ICNL9922C, 1080x2460, 4-lane DSI, VESA DSC 1.1, video burst
