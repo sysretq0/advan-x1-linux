@@ -30,9 +30,11 @@ of from guesses.
   component configured and started, DSI powered on.
 - Panel init commands now succeed and the backlight turns on - the screen is
   lit but **blank**.
-- **No vblank/EOF interrupt is ever delivered**: the first commit waits for
-  vblanks (times out after ~1.7 s) and for flip-done (10 s), then the boot
-  stops before userspace.
+- **The first commit gets no vblank**: it waits for vblanks (times out after
+  ~1.7 s) and for flip-done (10 s). One build (`9c59b34`) then reached
+  userspace with the OVL frame-completion IRQ firing, but two later boots of
+  a nearly identical build hung at the same point - see the instrumented
+  boot results below.
 
 ## Established facts (from pstore logs)
 
@@ -209,18 +211,45 @@ modeset (`MUTEX` reads 0). The 32 KB pstore ring wrapped and is dominated by
 the OVL IRQ lines, so the 1.8 s late dump was overwritten - the next TEMP
 patch rate-limits that print so the early dumps survive.
 
-Third boot (`4ebed8b`, rate-limited logging): this one **hung** - no OVL IRQ
-at all, vblank timeout at 1.69 s, flip-done/commit timeout at 12 s. The 2.1 s
-late dump shows real post-clear statuses: OVL `INTSTA=0x2000`
+Third and fourth boots (`4ebed8b`, rate-limited logging): both **hung** -
+no OVL IRQ at all, vblank timeout at 1.69 s, flip-done/commit timeout at
+12 s. The 2.1 s late dump shows real post-clear statuses: OVL `INTSTA=0x2000`
 (`ABNORMAL_SOF` only; layer 0 enabled, layer 1 still holds the bootloader
 address `0xfea41000` but is disabled in `SRC_CON`), RDMA `INTSTA=0xf`
 (`REG_UPDATE|FRAME_START|FRAME_END|EOF_ABNORMAL`), DSC `INTSTA=0x8`
 (abnormal EOF), DSI `INTSTA=0x80005790`
 (`BUSY|FRAME_DONE|BUFFER_UNDERRUN|INP_UNFINISH`), mutex still not granted.
 The DSI also storms CMD_DONE IRQs (`INTSTA=0x82`, 30+ in 2 ms) during panel
-init. Since the previous boot of the nearly identical image reached
-userspace with OVL `FME_CPL` firing, this failure is **timing-dependent,
-not deterministic** - a retry of the same image is the cheapest next test.
+init.
+
+Boot outcomes so far are not consistent: `9c59b34` (clear-first, per-frame
+IRQ logging) reached userspace with OVL `FME_CPL` firing, while `4ebed8b`
+(the same code with the IRQ print rate-limited) hung twice. Either the
+outcome is timing-dependent or the logging change matters; there is not
+enough data to tell. The register evidence points at a first-frame stall
+(OVL `ABNORMAL_SOF`, RDMA/DSC abnormal EOF, DSI underrun) rather than a
+disabled DSI.
+
+## Handoff notes
+
+The TEMP instrumentation patch is in `patches/mt6789-soc/0063` (debug
+only; drop it before submission). It clears OVL/RDMA/DSC/DSI `INTSTA`
+before start, dumps every block plus the mutex 1.8 s after enable, and logs
+OVL/RDMA/DSI IRQs (OVL every 64th). Candidate next experiments, in the
+order the evidence suggests:
+
+1. Retry the same image once more to settle whether the hang is random.
+2. Clear OVL `INTSTA` in the late dump (in addition to logging it) and see
+   whether the OVL IRQ resumes; `ABNORMAL_SOF` is the only latched bit at
+   the 2.1 s dump in the hung boots.
+3. Enable the OVL error interrupts (`ABNORMAL_SOF`, `FME_UND`, RDMA
+   `EOF_ABNORMAL`) as the vendor driver does, so the IRQ handler can clear
+   them instead of leaving them latched.
+4. Full DSI teardown at power-on (stop, poll `!BUSY`, `INTEN=0`,
+   `INTSTA=0`, engine + D-PHY reset) to make the takeover deterministic.
+5. If none of that explains it, compare against the old port's CMDQ path -
+   it worked on this board, and the CPU path applies plane config after the
+   first commit has already timed out.
 
 Conclusions:
 
