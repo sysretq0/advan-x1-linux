@@ -1,0 +1,169 @@
+From c12c1478dceb1c3d5880463555e7819cee66c612 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 11 Dec 2026 04:41:13 +0700
+Subject: [PATCH 63/63] TEMP: dump mutex/OVL/DSI/RDMA/DSC registers at bring-up
+ points
+
+Debug-only instrumentation to capture the bootloader DSI state, the
+DSI enable/reset readbacks, and the OVL/RDMA/DSC state on the next
+boot; not for submission.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.c  | 11 +++++++++
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c  | 11 +++++++++
+ drivers/gpu/drm/mediatek/mtk_disp_rdma.c |  7 ++++++
+ drivers/gpu/drm/mediatek/mtk_dsi.c       | 31 ++++++++++++++++++++++++
+ drivers/soc/mediatek/mtk-mutex.c         | 10 +++++++-
+ 5 files changed, 69 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+index c1a3a5bef..430ee9982 100644
+--- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
++++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+@@ -42,6 +42,8 @@
+ #define DITHER_ADD_LSHIFT_G(x)			(((x) & 0x7) << 4)
+ 
+ #define DISP_REG_DSC_CON			0x0000
++#define DISP_REG_DSC_INTEN			0x0004
++#define DISP_REG_DSC_INTSTA			0x0008
+ #define DSC_EN					BIT(0)
+ #define DSC_DUAL_INOUT				BIT(2)
+ #define DSC_BYPASS				BIT(4)
+@@ -400,6 +402,15 @@ static void mtk_dsc_start(struct device *dev)
+ 
+ 	/* write with mask to reserve the value set in mtk_dsc_config */
+ 	mtk_ddp_write_mask(NULL, DSC_EN, &priv->cmdq_reg, priv->regs, DISP_REG_DSC_CON, DSC_EN);
++
++	/* DBG: temporary bring-up instrumentation, drop before submission. */
++	dev_err(dev, "DBG DSC: CON=0x%x INTSTA=0x%x INTEN=0x%x MODE=0x%x PIC_W=0x%x PIC_H=0x%x\n",
++		readl(priv->regs + DISP_REG_DSC_CON),
++		readl(priv->regs + DISP_REG_DSC_INTSTA),
++		readl(priv->regs + DISP_REG_DSC_INTEN),
++		readl(priv->regs + DISP_REG_DSC_MODE),
++		readl(priv->regs + DISP_REG_DSC_PIC_W),
++		readl(priv->regs + DISP_REG_DSC_PIC_H));
+ }
+ 
+ static void mtk_dsc_stop(struct device *dev)
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 065aef57e..6000a1013 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -314,7 +314,18 @@ void mtk_ovl_start(struct device *dev)
+ 	if (ovl->data->bypass_shadow)
+ 		en |= DISP_OVL_BYPASS_SHADOW;
+ 
++	/* DBG: clear stale bootloader status before enabling. */
++	writel(0x0, ovl->regs + DISP_REG_OVL_INTSTA);
++
+ 	writel_relaxed(en, ovl->regs + DISP_REG_OVL_EN);
++
++	/* DBG: temporary bring-up instrumentation, drop before submission. */
++	dev_err(dev, "DBG OVL: EN=0x%x INTEN=0x%x INTSTA=0x%x SRC_CON=0x%x DATAPATH=0x%x\n",
++		readl(ovl->regs + DISP_REG_OVL_EN),
++		readl(ovl->regs + DISP_REG_OVL_INTEN),
++		readl(ovl->regs + DISP_REG_OVL_INTSTA),
++		readl(ovl->regs + DISP_REG_OVL_SRC_CON),
++		readl(ovl->regs + DISP_REG_OVL_DATAPATH_CON));
+ }
+ 
+ void mtk_ovl_stop(struct device *dev)
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
+index c01c115f7..1ad4941b1 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
+@@ -183,6 +183,13 @@ void mtk_rdma_start(struct device *dev)
+ 	if (rdma->data->pixel_10bit)
+ 		rdma_update_bits(dev, DISP_REG_RDMA_GLOBAL_CON,
+ 				 RDMA_RG_PIXEL_10_BIT, RDMA_RG_PIXEL_10_BIT);
++
++	/* DBG: temporary bring-up instrumentation, drop before submission. */
++	dev_err(dev, "DBG RDMA: GLOBAL_CON=0x%x INTSTA=0x%x INTEN=0x%x FIFO_CON=0x%x\n",
++		readl(rdma->regs + DISP_REG_RDMA_GLOBAL_CON),
++		readl(rdma->regs + DISP_REG_RDMA_INT_STATUS),
++		readl(rdma->regs + DISP_REG_RDMA_INT_ENABLE),
++		readl(rdma->regs + DISP_REG_RDMA_FIFO_CON));
+ }
+ 
+ void mtk_rdma_stop(struct device *dev)
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index a20ec9cb1..da63dbf5f 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -806,13 +806,35 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 		goto err_disable_engine_clk;
+ 	}
+ 
++	/* DBG: temporary bring-up instrumentation, drop before submission. */
++	dev_err(dev, "DBG DSI pre-enable: CON_CTRL=%#x MODE=%#x START=%#x INTSTA=%#x DEBUG_SEL=%#x\n",
++		readl(dsi->regs + DSI_CON_CTRL), readl(dsi->regs + DSI_MODE_CTRL),
++		readl(dsi->regs + DSI_START), readl(dsi->regs + DSI_INTSTA),
++		readl(dsi->regs + DSI_DEBUG_SEL));
++
++	writel(0, dsi->regs + DSI_INTSTA);
+ 	mtk_dsi_enable(dsi);
+ 
++	/* DBG: temporary bring-up instrumentation, drop before submission. */
++	dev_err(dev, "DBG DSI post-enable: CON_CTRL=%#x\n",
++		readl(dsi->regs + DSI_CON_CTRL));
++
+ 	if (dsi->driver_data->has_shadow_ctl)
+ 		writel(FORCE_COMMIT | BYPASS_SHADOW,
+ 		       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
+ 
++	/* DBG: temporary bring-up instrumentation, drop before submission. */
++	dev_err(dev, "DBG DSI post-bypass: CON_CTRL=%#x SHADOW=%#x\n",
++		readl(dsi->regs + DSI_CON_CTRL),
++		readl(dsi->regs + dsi->driver_data->reg_shadow_dbg_off));
++
+ 	mtk_dsi_reset_engine(dsi);
++
++	/* DBG: temporary bring-up instrumentation, drop before submission. */
++	dev_err(dev, "DBG DSI post-reset: CON_CTRL=%#x MODE=%#x INTSTA=%#x\n",
++		readl(dsi->regs + DSI_CON_CTRL), readl(dsi->regs + DSI_MODE_CTRL),
++		readl(dsi->regs + DSI_INTSTA));
++
+ 	mtk_dsi_set_cmd_mode(dsi);
+ 	mtk_dsi_phy_timconfig(dsi);
+ 
+@@ -875,6 +897,15 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
+ 		mtk_dsi_clk_hs_mode(dsi, 1);
+ 	mtk_dsi_start(dsi);
+ 
++	/* DBG: temporary bring-up instrumentation, drop before submission. */
++	dev_err(dsi->dev, "DBG DSI: CON_CTRL=0x%x START=0x%x MODE=0x%x VMCMD=0x%x INTSTA=0x%x INTEN=0x%x PSCTRL=0x%x SIZE=0x%x SHADOW=0x%x\n",
++		readl(dsi->regs + DSI_CON_CTRL), readl(dsi->regs + DSI_START),
++		readl(dsi->regs + DSI_MODE_CTRL),
++		readl(dsi->regs + dsi->driver_data->reg_vm_cmd_off),
++		readl(dsi->regs + DSI_INTSTA), readl(dsi->regs + DSI_INTEN),
++		readl(dsi->regs + DSI_PSCTRL), readl(dsi->regs + DSI_SIZE_CON),
++		readl(dsi->regs + dsi->driver_data->reg_shadow_dbg_off));
++
+ 	dsi->enabled = true;
+ }
+ 
+diff --git a/drivers/soc/mediatek/mtk-mutex.c b/drivers/soc/mediatek/mtk-mutex.c
+index d41dea15a..063ddfede 100644
+--- a/drivers/soc/mediatek/mtk-mutex.c
++++ b/drivers/soc/mediatek/mtk-mutex.c
+@@ -1075,7 +1075,15 @@ void mtk_mutex_acquire(struct mtk_mutex *mutex)
+ 	writel(1, mtx->regs + DISP_REG_MUTEX(mutex->id));
+ 	if (readl_poll_timeout_atomic(mtx->regs + DISP_REG_MUTEX(mutex->id),
+ 				      tmp, tmp & INT_MUTEX, 1, 10000))
+-		pr_err("could not acquire mutex %d\n", mutex->id);
++		/* DBG: temporary bring-up instrumentation, drop before submission. */
++		pr_err("could not acquire mutex %d (last=%#x EN=%#x MUTEX=%#x MOD0=%#x SOF0=%#x GINTEN=%#x GINTSTA=%#x CFG=%#x)\n",
++		       mutex->id, tmp,
++		       readl(mtx->regs + DISP_REG_MUTEX_EN(mutex->id)),
++		       readl(mtx->regs + DISP_REG_MUTEX(mutex->id)),
++		       readl(mtx->regs + mtx->data->mutex_mod_reg),
++		       readl(mtx->regs + mtx->data->mutex_sof_reg),
++		       readl(mtx->regs + 0x00), readl(mtx->regs + 0x04),
++		       readl(mtx->regs + 0x08));
+ }
+ EXPORT_SYMBOL_GPL(mtk_mutex_acquire);
+ 
+-- 
+2.55.0
+
