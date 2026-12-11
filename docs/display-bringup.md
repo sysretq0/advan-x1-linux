@@ -163,21 +163,25 @@ never been booted together.
    ruled out: `DSI_EN` cannot be read back, so it cannot be confirmed either
    way, and matching the vendor order (enable after poweron, reset only in
    the idle paths) is still a one-line test for a separate boot.
-1. **Leftover bootloader pipeline.** Fixed faulting IOVAs that do not follow
-   this boot's allocations show a stale master, and the bootloader's DSI
-   could still hold mutex 0 / `DSI_CON_CTRL` state. Counter-evidence: the old
-   working port did *not* do a full teardown either - it halted OVL in probe
-   and restored cold-start registers - but it ran with `CONFIG_MTK_CMDQ=y`,
-   so its mutex path went through GCE and its success says nothing about the
-   CPU `mtk_mutex_acquire()` timeout. The OVL probe halt is only a partial
-   mitigation (OVL only); DSI and the mutex are still live.
-2. **RESOLVED - OVL does complete frames.** The second instrumented boot
-   (clear-first + IRQ logging) shows the OVL raising `FME_CPL`
-   continuously: `INTSTA=0x7fc003`, `INTEN=0x2`, `SRC_CON=0x101`, with no
-   `FME_UND`. Userspace (systemd) starts and no vblank/flip-done timeout
-   appears in the retained log. Clearing the stale `INTSTA` before start
-   appears to have been the fix for the boot hang. The OVL IRQ rate is
-   ~22.5 ms (~44 Hz), below the mode's 60 Hz (the driver already warns
+1. **Leftover bootloader pipeline (primary).** One boot ran the pipeline and
+   two boots of the same code hung, which looks like a race at takeover
+   rather than a missing register: a bootloader DSI still streaming at an
+   arbitrary phase while the OVL is restarted fits the OVL `ABNORMAL_SOF`
+   (a start of frame at the wrong moment) and the abnormal EOFs downstream.
+   Fixed faulting IOVAs that do not follow this boot's allocations also show
+   a stale master. Counterpoint: the old working port did *not* do a full
+   teardown either - it halted OVL in probe and restored cold-start
+   registers - but it ran with `CONFIG_MTK_CMDQ=y`, so its mutex path went
+   through GCE and is not comparable to the CPU path. The OVL probe halt is
+   only a partial mitigation (OVL only); DSI and the mutex are still live.
+2. **OVL frame completion (reopened).** One boot showed the OVL raising
+   `FME_CPL` continuously (`INTSTA=0x7fc003`, `INTEN=0x2`, `SRC_CON=0x101`,
+   no `FME_UND`) and reached userspace, but two boots of nearly identical
+   code hung with no OVL IRQ at all. One success against two failures
+   cannot tell the hang rate, or whether the IRQ print rate-limiting
+   matters. In the hung boots the OVL late dump has `ABNORMAL_SOF` only.
+   The ~44 Hz OVL IRQ rate in the working boot is below the mode's 60 Hz
+   and is a real timing signal, not noise (the driver already warns
    "HFP + HBP less than d-phy").
 3. **The vblank source may be wrong.** The OVL vblank callback is registered
    from the OVL IRQ; the vendor may use RDMA or the mutex SOF. Deprioritized:
@@ -217,82 +221,73 @@ no OVL IRQ at all, vblank timeout at 1.69 s, flip-done/commit timeout at
 (`ABNORMAL_SOF` only; layer 0 enabled, layer 1 still holds the bootloader
 address `0xfea41000` but is disabled in `SRC_CON`), RDMA `INTSTA=0xf`
 (`REG_UPDATE|FRAME_START|FRAME_END|EOF_ABNORMAL`), DSC `INTSTA=0x8`
-(abnormal EOF), DSI `INTSTA=0x80005790`
-(`BUSY|FRAME_DONE|BUFFER_UNDERRUN|INP_UNFINISH`), mutex still not granted.
-The DSI also storms CMD_DONE IRQs (`INTSTA=0x82`, 30+ in 2 ms) during panel
-init.
+(abnormal EOF), DSI `INTSTA=0x80005790`, mutex still not granted.
+
+The DSI value is the bootloader's `0x80005790` again
+(`BUSY|FRAME_DONE|BUFFER_UNDERRUN|INP_UNFINISH`). If the splash was lit at
+that point, that pattern - underrun and `INP_UNFINISH` included - is
+probably just what a streaming DSI normally reads, so it should not be
+counted as failure evidence. The panel-init burst is ~46 CMD_DONE IRQs
+(`INTSTA=0x82`) for ~21 DSI commands in the mainline panel driver, i.e.
+roughly one IRQ per command - also likely normal.
 
 Boot outcomes so far are not consistent: `9c59b34` (clear-first, per-frame
 IRQ logging) reached userspace with OVL `FME_CPL` firing, while `4ebed8b`
 (the same code with the IRQ print rate-limited) hung twice. Either the
 outcome is timing-dependent or the logging change matters; there is not
-enough data to tell. The register evidence points at a first-frame stall
-(OVL `ABNORMAL_SOF`, RDMA/DSC abnormal EOF, DSI underrun) rather than a
-disabled DSI.
+enough data to tell. The real discriminators in the hung boots are the OVL
+`ABNORMAL_SOF` and the two `EOF_ABNORMAL` flags (RDMA bit 3, DSC bit 3),
+which are consistent with a takeover race.
 
 ## Handoff notes
 
-The TEMP instrumentation patch is in `patches/mt6789-soc/0063` (debug
-only; drop it before submission). It clears OVL/RDMA/DSC/DSI `INTSTA`
-before start, dumps every block plus the mutex 1.8 s after enable, and logs
-OVL/RDMA/DSI IRQs (OVL every 64th). Candidate next experiments, in the
-order the evidence suggests:
-
-1. Retry the same image once more to settle whether the hang is random.
-2. Clear OVL `INTSTA` in the late dump (in addition to logging it) and see
-   whether the OVL IRQ resumes; `ABNORMAL_SOF` is the only latched bit at
-   the 2.1 s dump in the hung boots.
-3. Enable the OVL error interrupts (`ABNORMAL_SOF`, `FME_UND`, RDMA
-   `EOF_ABNORMAL`) as the vendor driver does, so the IRQ handler can clear
-   them instead of leaving them latched.
-4. Full DSI teardown at power-on (stop, poll `!BUSY`, `INTEN=0`,
-   `INTSTA=0`, engine + D-PHY reset) to make the takeover deterministic.
-5. If none of that explains it, compare against the old port's CMDQ path -
-   it worked on this board, and the CPU path applies plane config after the
-   first commit has already timed out.
+This file is the handoff artifact: read the instrumented boot results above
+before touching the display patches. The TEMP instrumentation patch is
+`patches/mt6789-soc/0063` (debug only; drop it before submission). It clears
+OVL/RDMA/DSC/DSI `INTSTA` before start, dumps every block plus the mutex
+1.8 s after enable, and logs OVL/RDMA/DSI IRQs (OVL every 64th). The local
+worktree (`/work/mainline/linux-display`, branch `display-redo-v2`) is at
+the same TEMP state.
 
 Conclusions:
 
 - `DSI_EN` (bit 1) is not a usable readback on MT6789: it is 0 even in the
-  bootloader's configured video state. Shadowing, enable/reset ordering and
-  the engine reset are all ruled out as explanations (writes land, bypass
-  works, reset clears the flags except `BUSY`).
-- `BUSY` is not an error indicator by itself: it is set while the bootloader
-  stream is configured and again after our reset; it likely means "stream
-  active".
+  bootloader's configured video state, and never reads 1 afterwards. Writes
+  to `CON_CTRL` do land (wait-fifo bit), the shadow bypass works, and the
+  engine reset clears the status flags except `BUSY`. The readback can
+  neither confirm nor refute the enable/reset ordering.
+- `BUSY` and DSI `INTSTA=0x80005790` are not discriminative: both appear in
+  the bootloader's streaming state and again after our start. They are not
+  failure evidence.
 - Mutex 0 is not held by the bootloader - `MUTEX` reads 0 and `EN` is ours -
-  it simply never gets a grant event, consistent with the DSI never reaching
-  EOF.
-- The RDMA `INTSTA=0x4c` = `FRAME_END` (bit 2) + `EOF_ABNORMAL` (bit 3) + bit
-  6; the DSC `INTSTA=0x9` = frame-complete (bit 0) + error bit 3. Not
-  cleared and read before any frame of this boot, so likely stale - do not
-  use them as evidence until they are cleared and re-read.
+  it never gets a grant event, which is consistent with the DSI not reaching
+  the EOF the mutex waits for.
+- RDMA `INTSTA=0xf` (`REG_UPDATE|FRAME_START|FRAME_END|EOF_ABNORMAL`) and DSC
+  `INTSTA=0x8` (abnormal EOF) are real post-clear values in the hung boots:
+  the first frame ends abnormally somewhere between the RDMA and the DSC,
+  but this does not show which block failed first.
+- OVL `ABNORMAL_SOF` (bit 13) is latched in the hung boots; the one working
+  boot had OVL `FME_CPL` at ~44 Hz.
 
 ## Next tests
 
-The next TEMP patch (in the worktree) implements items 1-3: all `INTSTA`
-registers (OVL, RDMA, DSC, DSI) are cleared right before start, each block
-dumps again 1.8 s after enable (at/after the vblank timeout), and every OVL,
-RDMA and DSI IRQ logs its status. That boot should be pure instrumentation:
+Ordered as I would run them:
 
-1. **Clear first, then dump late.** If RDMA `FRAME_END` (or any OVL/RDMA/DSI
-   IRQ) still appears after clearing, it is real evidence; if everything
-   reads 0, the pipeline produced nothing after start.
-2. **Watch which IRQs arrive.** RDMA `FRAME_END` arriving would mean the DDP
-   is producing frames and the missing OVL `FME_CPL` is the real anomaly
-   (or the wrong vblank source); nothing arriving means the pipeline is stuck
-   earlier.
-3. **Then chase any real RDMA `EOF_ABNORMAL` / DSC error bit** against
-   `mediatek_v2` (what conditions set them, what the vendor does on the IRQ).
-4. **Reorder the DSI enable in a separate boot** (enable after poweron, reset
-   only in idle paths, as the vendor does) so any behaviour change is
-   attributable to that one line.
-5. **Real teardown instead of the OVL-only halt**, if the above do not
-   explain it: stop the DSI, wait for `!BUSY`, clear `INTEN`/`INTSTA`, reset
-   the engine, clear mutex 0, then an mmsys reset. This needs the MT6789
-   mmsys reset offset (the mainline MT6789 mmsys data has no
-   `sw0_rst_offset`, so the DT has no DSI/mmsys reset today). Alternative:
-   skip display init in LK.
+1. **Boot each build 3-5 times** to get rates instead of anecdotes: one
+   success against two hangs cannot tell the hang rate or whether the IRQ
+   print rate-limiting matters.
+2. **Replace per-frame prints with first-occurrence timestamps** for each
+   error bit (OVL, RDMA, DSC, DSI): the cumulative flags in the hung dump
+   cannot show which block failed first, and this perturbs timing less.
+3. **Diff the bootloader's live DSI timing against the driver's**: dump
+   `HSA/HBP/HFP_WC`, the vertical porch/active registers and the PHY timing
+   registers pre-enable, then post-driver. The bootloader's values are a
+   known-good reference (like the DSC PPS check) and should explain the
+   44 Hz.
+4. **Promote the full teardown, or skip display init in LK.** If the hang
+   rate drops to zero over several boots, the race theory is settled. This
+   needs the MT6789 mmsys reset offset (the mainline MT6789 mmsys data has no
+   `sw0_rst_offset`, so the DT has no DSI/mmsys reset today).
 
 Process note: 0055-0061 have never been booted individually. If the next boot
 fails it will not be clear which patch caused it; bisecting that set, or
