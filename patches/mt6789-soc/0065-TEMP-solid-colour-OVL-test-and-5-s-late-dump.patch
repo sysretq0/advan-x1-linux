@@ -1,0 +1,62 @@
+From 584119a5f821edbf7584979faf7df4531d23536c Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 11 Dec 2026 16:21:57 +0700
+Subject: [PATCH 65/65] TEMP: solid-colour OVL test and 5 s late dump
+
+At the late dump, disable every OVL layer and force a green background
+through the relay path: any visible change proves the downstream
+RDMA/DSC/DSI/panel path works. Move the dump from 1.8 s to 5 s so
+successful boots keep it - systemd-pstore consumes the early pstore log
+at ~2.7 s on those boots.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_crtc.c     |  8 ++++++--
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 11 +++++++++++
+ 2 files changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index 85dcf5fe4..2acd0ee92 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -840,9 +840,13 @@ static void mtk_crtc_atomic_enable(struct drm_crtc *crtc,
+ 	drm_crtc_vblank_on(crtc);
+ 	mtk_crtc->enabled = true;
+ 
+-	/* DBG: capture the state at/after the first vblank timeout. */
++	/*
++	 * DBG: capture the state at/after the first vblank timeout (1.7 s) and
++	 * after systemd-pstore has consumed the early log on successful boots
++	 * (~2.7 s), so successful boots keep a register dump too.
++	 */
+ 	schedule_delayed_work(&mtk_crtc->dbg_dump_work,
+-			      msecs_to_jiffies(1800));
++			      msecs_to_jiffies(5000));
+ }
+ 
+ static void mtk_crtc_atomic_disable(struct drm_crtc *crtc,
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 752735e6f..3de452dd7 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -313,6 +313,17 @@ void mtk_ovl_dump_regs(struct device *dev)
+ 			readl(ovl->regs + DISP_REG_OVL_ADDR(ovl, i)),
+ 			readl(ovl->regs + DISP_REG_OVL_SRC_SIZE(i)),
+ 			readl(ovl->regs + DISP_REG_OVL_OFFSET(i)));
++
++	/*
++	 * DBG: solid-colour test - disable every layer and force the green
++	 * background through. Any visible change proves the downstream path
++	 * (RDMA/DSC/DSI/panel) works; a black screen means it does not.
++	 */
++	writel_relaxed(0xff00ff00, ovl->regs + DISP_REG_OVL_ROI_BGCLR);
++	writel_relaxed(DISP_OVL_FORCE_RELAY_MODE, ovl->regs + DISP_REG_OVL_SRC_CON);
++	dev_err(dev, "DBG OVL solid-colour test: SRC_CON=0x%x BGCLR=0x%x\n",
++		readl(ovl->regs + DISP_REG_OVL_SRC_CON),
++		readl(ovl->regs + DISP_REG_OVL_ROI_BGCLR));
+ }
+ 
+ void mtk_ovl_start(struct device *dev)
+-- 
+2.55.0
+

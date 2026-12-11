@@ -284,13 +284,28 @@ the DSI stops the bootloader stream, polls `!BUSY` (50 ms timeout, result
 logged), masks and clears `INTEN`/`INTSTA`, then resets the engine and the
 D-PHY before enabling. Booted 5x after this section was written.
 
+## Solid-colour test (`0065`)
+
+The DSC-vs-DSI mismatch (#0051) is stale: the live `DSC_CON=0x10001` is
+`DSC_UFOE_SEL|DSC_EN`, not `DSC_BYPASS` (bit 4), so the DSC is not bypassed.
+The old working port also used the same DSC-based DSI path.
+
+Successful boots only keep a ~7.7 KB pstore tail: systemd-pstore consumes
+the early log at ~2.7 s, and the rootfs pstore/journal archives contain no
+recent logs, so no working-case register dump was available. `0065` moves
+the late dump to 5 s (after that consumption) and, at the dump, disables
+all OVL layers and forces a green background through relay mode. A visible
+green screen proves the downstream RDMA/DSC/DSI/panel path works; a black
+screen means it does not. The plane scanout (address/format/alpha) is a
+separate question only if green appears.
+
 ## Handoff notes
 
 This file is the handoff artifact: read the instrumented boot results above
 before touching the display patches. The TEMP instrumentation patch is
 `patches/mt6789-soc/0063` (debug only; drop it before submission). It clears
 OVL/RDMA/DSC/DSI `INTSTA` before start, dumps every block plus the mutex
-1.8 s after enable, logs the first occurrence (with a ktime timestamp) of
+5 s after enable, logs the first occurrence (with a ktime timestamp) of
 each OVL/RDMA/DSI status bit and each DSC status bit seen in the late dump,
 and dumps the DSI timing/PHY registers both pre-enable (bootloader values,
 each read logged before it happens) and in the late dump (driver values).
