@@ -239,6 +239,51 @@ enough data to tell. The real discriminators in the hung boots are the OVL
 `ABNORMAL_SOF` and the two `EOF_ABNORMAL` flags (RDMA bit 3, DSC bit 3),
 which are consistent with a takeover race.
 
+## Baseline and DSI timing diff 2026-12-11 (`d306bce`)
+
+Five boots of the same flashed image (first-occurrence logging, timing dump):
+
+| Boot | Outcome |
+| :--- | :--- |
+| 1 | **hang**: no OVL IRQ, vblank timeout 1.69 s, commit timeout 12 s |
+| 2-5 | reached systemd (userspace), no timeout |
+
+So the hang rate is 1/5 (~20%, with a wide interval at this sample size).
+Successful boots keep systemd running, and systemd-pstore consumes the
+early pstore log at ~2.7 s: only a ~7.7 KB tail is left. Successful boots
+are therefore classified by "systemd-journald started", not by the absence
+of timeout lines. Hung boots keep the full log.
+
+DSI timing, bootloader (pre-enable) vs driver (late dump, boot 1):
+
+| Register | Bootloader | Driver |
+| :--- | :--- | :--- |
+| `HSA_WC` | `0x8` | `0x2` |
+| `HBP_WC` | `0x1c` | `0x1a` |
+| `HFP_WC` | `0x24` | `0x30` |
+| `VSA/VBP/VFP/VACT` | `4/0x20/0xa0c/0x99c` | identical |
+| `PHY_TIMECON0` | `0x90f0808` | `0x80a0706` |
+| `PHY_TIMECON1` | `0xf2d0d24` | `0xd180816` |
+| `PHY_TIMECON2` | `0x81f0103` | `0x6180100` |
+| `PHY_TIMECON3` | `0xe0f07` | `0xc0e06` |
+
+The vertical timing is identical, so the mode is right. The horizontal byte
+counts differ by a few bytes (the two sides are consistent with different
+formula paths) and the PHY timing is data-rate dependent (the driver's is
+faster). The porch warning is not a transcription error: with the driver
+values `HFP+HBP = 74` bytes vs `(lpx+hs_prep+hs_zero+hs_exit+3)*lanes+delta
+= 170`; with the bootloader's own values `HFP+HBP = 64` vs `210`. Even the
+known-good bootloader timing cannot satisfy the constraint, so matching it
+cannot fix the ~44 Hz. No timing change was made: it is inherent to this
+panel's very small porches at this DSI rate.
+
+## Deterministic DSI takeover (`0064`)
+
+The next one-change boot is `0064` (linux-display `ca03643ad`): at power-on
+the DSI stops the bootloader stream, polls `!BUSY` (50 ms timeout, result
+logged), masks and clears `INTEN`/`INTSTA`, then resets the engine and the
+D-PHY before enabling. Booted 5x after this section was written.
+
 ## Handoff notes
 
 This file is the handoff artifact: read the instrumented boot results above
@@ -249,8 +294,9 @@ OVL/RDMA/DSC/DSI `INTSTA` before start, dumps every block plus the mutex
 each OVL/RDMA/DSI status bit and each DSC status bit seen in the late dump,
 and dumps the DSI timing/PHY registers both pre-enable (bootloader values,
 each read logged before it happens) and in the late dump (driver values).
-The local worktree (`/work/mainline/linux-display`, branch
-`display-redo-v2`) is at the same TEMP state.
+`0064` adds the deterministic DSI takeover. The local worktree
+(`/work/mainline/linux-display`, branch `display-redo-v2`) is at the same
+state.
 
 Conclusions:
 
@@ -280,9 +326,11 @@ Run in order, one change per boot, with a stop point after step 4.
    DSI timing/PHY dump pre-enable, first-occurrence timestamps per status
    bit, theory 2 reopened above.
 2. **Baseline.** Boot that image 3-5 times and record how many hang. Without
-   a rate, later changes cannot be judged.
+   a rate, later changes cannot be judged. Done: 1 hang / 5 boots.
 3. **Fix the DSI timing.** Diff the driver's values against the bootloader's
-   and correct the mismatch behind the ~44 Hz. Boot a few times again.
+   and correct the mismatch behind the ~44 Hz. Boot a few times again. Done:
+   no mismatch to correct - even the bootloader's timing violates the porch
+   constraint, so no change was made (see the timing diff above).
 4. **Make the takeover deterministic.** Stop the DSI at power-on, wait for
    `!BUSY`, clear `INTEN`/`INTSTA`, then engine + D-PHY reset. Boot 3-5
    times; if possible also try skipping display init in LK (the cleanest

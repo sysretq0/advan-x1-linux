@@ -1,7 +1,7 @@
 From f704db9d1b9804eae3e8e7cc89e0bade77b35f50 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 04:41:13 +0700
-Subject: [PATCH 63/63] TEMP: dump mutex/OVL/DSI/RDMA/DSC registers at bring-up
+Subject: [PATCH 63/64] TEMP: dump mutex/OVL/DSI/RDMA/DSC registers at bring-up
  points
 
 Debug-only instrumentation to capture the bootloader DSI state, the

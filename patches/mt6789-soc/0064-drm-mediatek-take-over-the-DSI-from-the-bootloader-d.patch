@@ -1,0 +1,65 @@
+From ca03643ad884d1bb7bf13dfd13e314514b2a0bf6 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 11 Dec 2026 15:45:24 +0700
+Subject: [PATCH 64/64] drm/mediatek: take over the DSI from the bootloader
+ deterministically
+
+The bootloader leaves the DSI streaming in video mode. Restarting the
+OVL/DSI on top of a frame already in flight has been observed to hang
+the first commit intermittently. Stop the stream, wait for the engine
+to go idle, mask and clear the interrupts, then reset the engine and
+the D-PHY before enabling the DSI again.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 27 ++++++++++++++++++++++++++-
+ 1 file changed, 26 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index f12e5698f..8b70b2261 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -796,6 +796,31 @@ static u32 mtk_dsi_dbg_read(struct mtk_dsi *dsi, const char *name, u32 off)
+ 	return readl(dsi->regs + off);
+ }
+ 
++static void mtk_dsi_takeover(struct mtk_dsi *dsi)
++{
++	struct device *dev = dsi->host.dev;
++	u32 val;
++	int ret;
++
++	/*
++	 * The bootloader leaves the DSI streaming in video mode. Inheriting
++	 * that state makes the OVL/DSI restart race against a frame already in
++	 * flight, which has been observed to hang the first commit
++	 * intermittently. Stop the stream, wait for the engine to go idle,
++	 * mask and clear the interrupts, then reset the engine and the D-PHY.
++	 */
++	writel(0, dsi->regs + DSI_START);
++	mtk_dsi_disable(dsi);
++	ret = readl_poll_timeout(dsi->regs + DSI_INTSTA, val, !(val & DSI_BUSY),
++				10, 50000);
++	dev_err(dev, "DSI takeover: idle=%d INTSTA=%#x CON_CTRL=%#x\n",
++		ret, val, readl(dsi->regs + DSI_CON_CTRL));
++	mtk_dsi_mask(dsi, DSI_INTEN, ~0, 0);
++	writel(0, dsi->regs + DSI_INTSTA);
++	mtk_dsi_reset_engine(dsi);
++	mtk_dsi_reset_dphy(dsi);
++}
++
+ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ {
+ 	struct device *dev = dsi->host.dev;
+@@ -873,7 +898,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 			lccon, ld0con, tc0, tc1, tc2, tc3);
+ 	}
+ 
+-	writel(0, dsi->regs + DSI_INTSTA);
++	mtk_dsi_takeover(dsi);
+ 	mtk_dsi_enable(dsi);
+ 
+ 	/* DBG: temporary bring-up instrumentation, drop before submission. */
+-- 
+2.55.0
+
