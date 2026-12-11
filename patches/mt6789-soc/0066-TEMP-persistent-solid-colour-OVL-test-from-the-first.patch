@@ -1,0 +1,44 @@
+From a087df4b841a13f2cea890bccf8470ca0383042d Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 11 Dec 2026 17:09:22 +0700
+Subject: [PATCH 66/66] TEMP: persistent solid-colour OVL test from the first
+ commit
+
+Re-apply the green-background/relay-only override after layer 0 is enabled,
+so the screen stays green for the whole boot when the downstream path
+works, instead of the short window after the 5 s dump.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 3de452dd7..21b069c5c 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -680,6 +680,21 @@ void mtk_ovl_layer_config(struct device *dev, unsigned int idx,
+ 
+ 	mtk_ovl_set_bit_depth(dev, idx, fmt, cmdq_pkt);
+ 	mtk_ovl_layer_on(dev, idx, cmdq_pkt);
++
++	if (idx == 0) {
++		/*
++		 * DBG: solid-colour test - disable the layer again and force a
++		 * green background through relay mode, from the first commit
++		 * on, so the screen is green for the whole boot if the
++		 * downstream RDMA/DSC/DSI/panel path works.
++		 */
++		writel_relaxed(0xff00ff00, ovl->regs + DISP_REG_OVL_ROI_BGCLR);
++		writel_relaxed(DISP_OVL_FORCE_RELAY_MODE,
++			       ovl->regs + DISP_REG_OVL_SRC_CON);
++		dev_err(dev, "DBG OVL solid-colour test: SRC_CON=0x%x BGCLR=0x%x\n",
++			readl(ovl->regs + DISP_REG_OVL_SRC_CON),
++			readl(ovl->regs + DISP_REG_OVL_ROI_BGCLR));
++	}
+ }
+ 
+ void mtk_ovl_bgclr_in_on(struct device *dev)
+-- 
+2.55.0
+
