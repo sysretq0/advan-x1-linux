@@ -223,13 +223,14 @@ address `0xfea41000` but is disabled in `SRC_CON`), RDMA `INTSTA=0xf`
 (`REG_UPDATE|FRAME_START|FRAME_END|EOF_ABNORMAL`), DSC `INTSTA=0x8`
 (abnormal EOF), DSI `INTSTA=0x80005790`, mutex still not granted.
 
-The DSI value is the bootloader's `0x80005790` again
-(`BUSY|FRAME_DONE|BUFFER_UNDERRUN|INP_UNFINISH`). If the splash was lit at
-that point, that pattern - underrun and `INP_UNFINISH` included - is
-probably just what a streaming DSI normally reads, so it should not be
-counted as failure evidence. The panel-init burst is ~46 CMD_DONE IRQs
-(`INTSTA=0x82`) for ~21 DSI commands in the mainline panel driver, i.e.
-roughly one IRQ per command - also likely normal.
+The DSI value is the bootloader's `0x80005790` again. It was initially
+dismissed as normal streaming state, but the working-case reference below
+(`0x80000790`) disproves that: bit 12 is `BUFFER_UNDERRUN` and bit 14 is
+`INP_UNFINISH` (vendor names), and the working boot clears both while the
+hung boot has both. The bootloader shows them too, so they mean "the DSI
+input is not keeping up", not "the DSI is disabled". The panel-init burst
+is ~46 CMD_DONE IRQs (`INTSTA=0x82`) for ~21 DSI commands in the mainline
+panel driver, i.e. roughly one IRQ per command - likely normal.
 
 Boot outcomes so far are not consistent: `9c59b34` (clear-first, per-frame
 IRQ logging) reached userspace with OVL `FME_CPL` firing, while `4ebed8b`
@@ -297,7 +298,29 @@ the late dump to 5 s (after that consumption) and, at the dump, disables
 all OVL layers and forces a green background through relay mode. A visible
 green screen proves the downstream RDMA/DSC/DSI/panel path works; a black
 screen means it does not. The plane scanout (address/format/alpha) is a
-separate question only if green appears.
+separate question only if green appears. `0066` re-applies the override
+after every layer-0 enable so the green covers the whole boot instead of
+the window after the 5 s dump.
+
+## Working-case reference (successful boot, 5 s dump of `0065`)
+
+The first successful boot whose register dump survived systemd-pstore:
+
+| Block | Value at ~5.35 s |
+| :--- | :--- |
+| OVL | `EN=0x400001 INTEN=0x2 INTSTA=0x7fc001 SRC_CON=0x101 DATAPATH=0x7000001 ROI=0x99c0438` |
+| OVL layer0 | `CON=0x8030ff ADDR=0xfe000000 SIZE=0x99c0438` |
+| OVL layer1 | `CON=0x21ff ADDR=0xfea41000` (bootloader address, disabled) |
+| RDMA | `GLOBAL_CON=0x109 INTSTA=0x27 INTEN=0x0 FIFO_CON=0x8bf6085f` |
+| DSC | `CON=0x10001 INTSTA=0x1` (`DSC_DONE`) `INTEN=0x0 MODE=0x10101` |
+| DSI | `CON_CTRL=0x9000000 START=0x1 MODE=0x3 INTSTA=0x80000790 INTEN=0xb PSCTRL=0x50438 SIZE=0x99c0168 DEBUG_SEL=0x600 SHADOW=0x3` |
+| Mutex | `EN=0x1 MUTEX=0x0 MOD0=0x167b7 SOF0=0x41 GINTEN=0x0 GINTSTA=0x10001 CFG=0x0` |
+
+So in the working case the DSC completes (`DSC_DONE`), the DSI has no
+underrun/input-unfinished bits, and the mutex still never grants. The OVL
+layer-0 address is `0xfe000000` here; it must be compared against the
+same boot's framebuffer address (the plane commit log line) before
+concluding anything - they were `0xfe300000` in another boot.
 
 ## Handoff notes
 
