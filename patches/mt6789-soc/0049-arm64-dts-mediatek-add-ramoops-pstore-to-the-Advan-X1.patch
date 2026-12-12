@@ -21,13 +21,14 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 25 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 316c9c8c2..8b9217ef0 100644
+index 4a15d0acf..a48368425 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -22,6 +22,31 @@ chosen {
+@@ -20,6 +20,31 @@ memory@40000000 {
+ 	chosen {
  		stdout-path = "serial0";
  	};
- 
++
 +	reserved-memory {
 +		#address-cells = <2>;
 +		#size-cells = <2>;
@@ -52,7 +53,9 @@ index 316c9c8c2..8b9217ef0 100644
 +			no-map;
 +		};
 +	};
-+
- 	backlight_lcd: backlight-lcd {
- 		compatible = "pwm-backlight";
- 		pwms = <&disp_pwm0 0 39385>;
+ };
+ 
+ &pwrap {
+-- 
+2.55.0
+

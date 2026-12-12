@@ -23,10 +23,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 2 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 4e1d5f765..efcece5a2 100644
+index a6390b7c5..770cbcf82 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -397,6 +397,8 @@ ufs: ufs@11270000 {
+@@ -244,6 +244,8 @@ ufs: ufs@11270000 {
  				 <&topckgen CLK_TOP_UFS_SEL>;
  			clock-names = "ufs", "ufs_mp", "unipro_tick", "unipro_sys",
  				      "ufs_aes", "ufsfde_ck", "ufs_ck";
