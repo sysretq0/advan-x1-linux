@@ -1,6 +1,6 @@
-From 748a74368e18348d5e207e0980f89f38d98fc30b Mon Sep 17 00:00:00 2001
+From 1ab9bfc4c2d9d7399f0018db1055e81e42339e95 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:22:13 +0700
+Date: Sat, 12 Dec 2026 22:50:18 +0700
 Subject: [PATCH 0/1] ufs: mediatek: add the MT6789 host binding
 
 Add the MT6789 UFS host binding.
@@ -26,4 +26,3 @@ Diky Vinus (1):
 2.55.0
 
 base-commit: c189fca927b9daba4e8520239454e925e27c1b85
-

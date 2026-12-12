@@ -1,4 +1,4 @@
-From 748a74368e18348d5e207e0980f89f38d98fc30b Mon Sep 17 00:00:00 2001
+From 1ab9bfc4c2d9d7399f0018db1055e81e42339e95 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 20:27:30 +0700
 Subject: [PATCH 1/1] dt-bindings: ufs: mediatek: describe the MT6789 host

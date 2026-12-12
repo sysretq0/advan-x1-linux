@@ -1,4 +1,4 @@
-From c098e781904acc9a1f294fe1350be9562d8bf8f7 Mon Sep 17 00:00:00 2001
+From f199c7c56756a8284ce752bef2cfe8476e40bc02 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 12 Dec 2026 21:32:43 +0700
 Subject: [PATCH 2/3] dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
