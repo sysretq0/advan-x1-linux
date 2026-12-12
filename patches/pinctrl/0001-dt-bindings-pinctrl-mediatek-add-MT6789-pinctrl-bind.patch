@@ -1,4 +1,4 @@
-From f39a4462a2e2e8738b29e0c7dc3307c722a07a11 Mon Sep 17 00:00:00 2001
+From d36c6ad36c914d1447c90c4fafe0fd3c567dacf9 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 18:14:32 +0700
 Subject: [PATCH 1/2] dt-bindings: pinctrl: mediatek: add MT6789 pinctrl
@@ -7,24 +7,27 @@ Subject: [PATCH 1/2] dt-bindings: pinctrl: mediatek: add MT6789 pinctrl
 Add the device tree schema for the MT6789 pin controller and the pin
 function definitions used by the board device trees.
 
-The controller provides 188 GPIOs, seven IO configuration bases and a
-160-line EINT controller. The register windows and the EINT interrupt
+The controller provides 188 physical GPIOs, 34 EINT-only lines, seven IO
+configuration bases and a 160-line EINT controller. The EINT-only lines
+are exposed as virtual GPIOs so gpiochip_lock_as_irq() can back EINTs
+126..159; they have no pin configuration registers, so gpio-ranges only
+covers the 188 physical pins. The register windows and the EINT interrupt
 number are taken from the running board device tree.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../pinctrl/mediatek,mt6789-pinctrl.yaml      | 182 ++++
+ .../pinctrl/mediatek,mt6789-pinctrl.yaml      | 192 ++++
  .../pinctrl/mediatek,mt6789-pinfunc.h         | 949 ++++++++++++++++++
- 2 files changed, 1131 insertions(+)
+ 2 files changed, 1141 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
  create mode 100644 include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
 
 diff --git a/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
 new file mode 100644
-index 000000000..64f4c3893
+index 000000000..d24f8e448
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,192 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -39,6 +42,11 @@ index 000000000..64f4c3893
 +description:
 +  The MediaTek MT6789 pin controller is used to control SoC pins, GPIOs and
 +  external interrupts (EINT).
++
++  The controller has 188 physical GPIOs and 34 EINT-only lines (pins
++  188..221). The EINT-only lines are registered as virtual GPIOs so that
++  gpiochip_lock_as_irq() can back EINTs 126..159; they have no pin
++  configuration registers and are not covered by gpio-ranges.
 +
 +properties:
 +  compatible:
@@ -77,6 +85,9 @@ index 000000000..64f4c3893
 +
 +  gpio-ranges:
 +    maxItems: 1
++    description:
++      Maps the 188 physical GPIOs to the pin controller. The EINT-only
++      virtual pins have no pin configuration registers and are not mapped.
 +
 +  gpio-line-names:
 +    maxItems: 188
@@ -118,7 +129,9 @@ index 000000000..64f4c3893
 +          drive-strength:
 +            enum: [0, 1, 2, 3, 4, 5, 6, 7]
 +            description:
-+              Raw drive strength code written to the pin drive register.
++              MT6789-specific raw drive strength code written to the pin
++              drive register. Unlike the generic property this is not a
++              current in mA.
 +
 +          bias-pull-down:
 +            oneOf:

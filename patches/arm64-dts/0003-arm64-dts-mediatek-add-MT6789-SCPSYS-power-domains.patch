@@ -1,0 +1,133 @@
+From b2d947f72d84b22226c9623e07bbe0edac450439 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 12 Dec 2026 21:38:56 +0700
+Subject: [PATCH 3/8] arm64: dts: mediatek: add MT6789 SCPSYS power domains
+
+Describe the MT6789 system power manager and its fifteen power domains.
+The register layout, status bits and domain hierarchy were checked
+against the live SCPSYS state and match the pmdomain driver data.
+
+The node gives the MT6789 pmdomain driver a consumer; device nodes that
+need a power domain can reference &scpsys with the IDs from
+<dt-bindings/power/mediatek,mt6789-power.h>. The multimedia domains are
+described but have no consumers yet; bus protection and power sequencing
+data are added with the consumers that need them.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 92 ++++++++++++++++++++++++
+ 1 file changed, 92 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 743c754a0..617696261 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -6,6 +6,7 @@
+ #include <dt-bindings/clock/mt6789-clk.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/power/mediatek,mt6789-power.h>
+ 
+ / {
+ 	compatible = "mediatek,mt6789";
+@@ -210,6 +211,97 @@ pio: pinctrl@10005000 {
+ 			#interrupt-cells = <2>;
+ 		};
+ 
++		scpsys: syscon@10006000 {
++			compatible = "mediatek,mt6789-scpsys", "syscon", "simple-mfd";
++			reg = <0 0x10006000 0 0x1000>;
++
++			spm: power-controller {
++				compatible = "mediatek,mt6789-power-controller";
++				#address-cells = <1>;
++				#size-cells = <0>;
++				#power-domain-cells = <1>;
++
++				power-domain@MT6789_POWER_DOMAIN_MD {
++					reg = <MT6789_POWER_DOMAIN_MD>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CONN {
++					reg = <MT6789_POWER_DOMAIN_CONN>;
++					#power-domain-cells = <0>;
++				};
++
++				mfg0: power-domain@MT6789_POWER_DOMAIN_MFG0 {
++					reg = <MT6789_POWER_DOMAIN_MFG0>;
++					#address-cells = <1>;
++					#size-cells = <0>;
++					#power-domain-cells = <1>;
++
++					power-domain@MT6789_POWER_DOMAIN_MFG1 {
++						reg = <MT6789_POWER_DOMAIN_MFG1>;
++						#address-cells = <1>;
++						#size-cells = <0>;
++						#power-domain-cells = <1>;
++
++						power-domain@MT6789_POWER_DOMAIN_MFG2 {
++							reg = <MT6789_POWER_DOMAIN_MFG2>;
++							#power-domain-cells = <0>;
++						};
++
++						power-domain@MT6789_POWER_DOMAIN_MFG3 {
++							reg = <MT6789_POWER_DOMAIN_MFG3>;
++							#power-domain-cells = <0>;
++						};
++					};
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_ISP {
++					reg = <MT6789_POWER_DOMAIN_ISP>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_IPE {
++					reg = <MT6789_POWER_DOMAIN_IPE>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_VDEC {
++					reg = <MT6789_POWER_DOMAIN_VDEC>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_VENC {
++					reg = <MT6789_POWER_DOMAIN_VENC>;
++					#power-domain-cells = <0>;
++				};
++
++				disp_pd: power-domain@MT6789_POWER_DOMAIN_DISP {
++					reg = <MT6789_POWER_DOMAIN_DISP>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_AUDIO {
++					reg = <MT6789_POWER_DOMAIN_AUDIO>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CAM {
++					reg = <MT6789_POWER_DOMAIN_CAM>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CAM_RAWA {
++					reg = <MT6789_POWER_DOMAIN_CAM_RAWA>;
++					#power-domain-cells = <0>;
++				};
++
++				power-domain@MT6789_POWER_DOMAIN_CAM_RAWB {
++					reg = <MT6789_POWER_DOMAIN_CAM_RAWB>;
++					#power-domain-cells = <0>;
++				};
++			};
++		};
++
+ 		uart0: serial@11002000 {
+ 			compatible = "mediatek,mt6577-uart";
+ 			reg = <0 0x11002000 0 0x1000>;
+-- 
+2.55.0
+

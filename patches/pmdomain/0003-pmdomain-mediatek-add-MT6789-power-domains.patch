@@ -1,7 +1,7 @@
-From f985ad5599dd0bddeb401057d7897bd7e0a69d41 Mon Sep 17 00:00:00 2001
+From 2233ceb291345a0eccc79a06283c1fe159e68e82 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 20:07:11 +0700
-Subject: [PATCH 2/2] pmdomain: mediatek: add MT6789 power domains
+Subject: [PATCH 3/3] pmdomain: mediatek: add MT6789 power domains
 
 Add the MT6789 SCPSYS power domain data to the MediaTek pmdomain
 driver. The SoC has fifteen power domains: the modem and connectivity
