@@ -1,0 +1,155 @@
+From cddd2283a97de276fbb6d3f5abb9e5935a7a8761 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 13 Dec 2026 01:04:22 +0700
+Subject: [PATCH 00/48] drm/mediatek: add MT6789 display support
+
+Add display support for the MediaTek MT6789 SoC used on the Advan X1.
+
+The series adds the mmsys clock driver, the mmsys and display mutex
+SoC support, the DRM/KMS main path (OVL, RDMA, COLOR, CCORR, GAMMA,
+AAL, DITHER, POSTMASK and the hardware DSC encoder), DSI host data
+with DSC stream support, the Chipone ICNL9922C panel, the MIPI-TX
+DSI PHY, I2C6, the display PWM, and the MT6789 SMI and display IOMMU
+support, followed by the SoC and board device tree nodes: the
+ICNL9922C panel on DSI0, its TPS65132 bias regulators and the PWM
+backlight.
+
+The MT6789-specific programming follows the vendor driver's models,
+checked against the values the bootloader programs: the N6 D-PHY
+timing calculation, the RDMA GMC golden settings, the DSC blanking
+word counts, ULPS sleepout through the PHY lane-isolation submodes,
+and shadow-register bypass for the display blocks (the mainline
+driver has no CMDQ for this path, so shadowed registers would only
+latch at EOF). The DSI is taken over deterministically from the
+bootloader's streaming state before it is reprogrammed.
+
+This series depends on the preceding MT6789 clk, pinctrl, pwrap,
+pmdomain, UFS and arm64-dts series (the SCPSYS power domains and the
+ramoops window they describe) and should be applied after them.
+
+Testing: checkpatch --strict is clean (0 errors, 0 warnings), the
+board DTB builds and passes CHECK_DTBS, dt_binding_check is clean
+for the display bindings, the MediaTek DRM/PHY/clock/SMI/IOMMU
+subsystems build cleanly, and the board config fragment survives
+defconfig+merge with every display symbol enabled. The on-device
+boot test of this exact series is still pending; do not send until
+the panel is verified on hardware and the result is quoted here.
+
+Based on v7.4-rc6.
+
+Diky Vinus (48):
+  clk: mediatek: add MT6789 mmsys clock driver
+  dt-bindings: soc: mediatek: mmsys: add MT6789 compatible
+  soc: mediatek: mmsys: add MT6789 support
+  dt-bindings: soc: mediatek: mutex: add MT6789 compatible
+  soc: mediatek: mutex: add MT6789 display mutex support
+  drm/mediatek: add MT6789 mmsys and DDP main path
+  drm/mediatek: add MT6789 support to ovl
+  drm/mediatek: add MT6789 support to rdma
+  drm/mediatek: add MT6789 support to color
+  drm/mediatek: add MT6789 support to ccorr
+  drm/mediatek: add MT6789 support to gamma
+  drm/mediatek: add MT6789 support to aal
+  dt-bindings: display: mediatek: add MT6789 DDP compatibles
+  dt-bindings: display: mediatek: dsi: add MT6789 compatible
+  drm/mediatek: add MT6789 DSI driver data
+  drm/mediatek: add DSC stream support to the DSI host
+  dt-bindings: display: panel: add Chipone ICNL9922C
+  drm/panel: add Chipone ICNL9922C panel driver
+  dt-bindings: phy: mediatek: dsi-phy: add MT6789 compatible
+  phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
+  dt-bindings: i2c: mediatek: add MT6789 compatible
+  i2c: mt65xx: add MT6789 support
+  dt-bindings: pwm: mediatek: add MT6789 compatible
+  pwm: mtk-disp: add MT6789 support
+  dt-bindings: memory: mediatek: smi: add MT6789
+  memory: mtk-smi: add MT6789 support
+  dt-bindings: iommu: mediatek: add MT6789 display IOMMU
+  iommu: mediatek: add MT6789 display IOMMU support
+  arm64: dts: mediatek: add display to MT6789 and the Advan X1
+  drm/mediatek: start the DSI in command mode after reset
+  phy: mediatek: mipi-dsi: do not sleep in the MT6789 PLL enable
+  drm/mediatek: use the shadow register path on MT6789
+  drm/mediatek: hand the panel DSC config to the DSC component
+  drm/mediatek: program the hardware DSC encoder
+  drm/mediatek: keep the head component on its internal background
+    colour
+  drm/mediatek: force the MT6789 overlay into relay mode
+  drm/mediatek: feed the MT6789 RDMA in 10-bit RGB
+  drm/mediatek: wait for the FIFO on the MT6789 DSI
+  drm/mediatek: start the MT6789 colour engine in bypass
+  drm/mediatek: bypass the DSI shadow registers on MT6789
+  drm/mediatek: take over the DSI from the bootloader deterministically
+  phy: mediatek: mipi-dsi: add MT6789 lane isolation submodes
+  drm/mediatek: dsi: add MT6789 D-PHY timing calculation
+  drm/mediatek: dsi: honour panel hs_rate and DSC blanking on MT6789
+  drm/mediatek: dsi: MT6789 ULPS sleepout and idle polling
+  drm/mediatek: rdma: add MT6789 shadow bypass and golden settings
+  drm/mediatek: dither/postmask: MT6789 shadow bypass and DRAM mode
+  drm/mediatek: add MT6789 shadow bypass to relay components
+
+ .../bindings/arm/mediatek/mediatek,mmsys.yaml |   1 +
+ .../display/mediatek/mediatek,aal.yaml        |   1 +
+ .../display/mediatek/mediatek,ccorr.yaml      |   1 +
+ .../display/mediatek/mediatek,color.yaml      |   1 +
+ .../display/mediatek/mediatek,dither.yaml     |   1 +
+ .../display/mediatek/mediatek,dsc.yaml        |   1 +
+ .../display/mediatek/mediatek,dsi.yaml        |   1 +
+ .../display/mediatek/mediatek,gamma.yaml      |   1 +
+ .../display/mediatek/mediatek,ovl.yaml        |   1 +
+ .../display/mediatek/mediatek,postmask.yaml   |   4 +
+ .../display/mediatek/mediatek,rdma.yaml       |   1 +
+ .../display/panel/chipone,icnl9922c.yaml      |  72 +++
+ .../devicetree/bindings/i2c/i2c-mt65xx.yaml   |   1 +
+ .../bindings/iommu/mediatek,iommu.yaml        |   1 +
+ .../mediatek,smi-common.yaml                  |   3 +
+ .../memory-controllers/mediatek,smi-larb.yaml |   2 +
+ .../bindings/phy/mediatek,dsi-phy.yaml        |   1 +
+ .../bindings/pwm/mediatek,pwm-disp.yaml       |   1 +
+ .../bindings/soc/mediatek/mediatek,mutex.yaml |   1 +
+ MAINTAINERS                                   |  13 +
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     |  67 ++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 252 ++++++++
+ drivers/clk/mediatek/Kconfig                  |  10 +
+ drivers/clk/mediatek/Makefile                 |   1 +
+ drivers/clk/mediatek/clk-mt6789-mm.c          |  89 +++
+ drivers/gpu/drm/mediatek/mtk_crtc.c           |  25 +-
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.c       | 261 +++++++-
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.h       |  19 +
+ drivers/gpu/drm/mediatek/mtk_disp_aal.c       |  17 +
+ drivers/gpu/drm/mediatek/mtk_disp_ccorr.c     |  32 +-
+ drivers/gpu/drm/mediatek/mtk_disp_color.c     |  32 +-
+ drivers/gpu/drm/mediatek/mtk_disp_drv.h       |   1 +
+ drivers/gpu/drm/mediatek/mtk_disp_gamma.c     |  15 +
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c       |  97 ++-
+ drivers/gpu/drm/mediatek/mtk_disp_rdma.c      | 127 +++-
+ drivers/gpu/drm/mediatek/mtk_drm_drv.c        |  46 ++
+ drivers/gpu/drm/mediatek/mtk_dsi.c            | 516 ++++++++++++++--
+ drivers/gpu/drm/panel/Kconfig                 |  10 +
+ drivers/gpu/drm/panel/Makefile                |   1 +
+ .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 580 ++++++++++++++++++
+ drivers/i2c/busses/i2c-mt65xx.c               |  14 +
+ drivers/iommu/mtk_iommu.c                     |  30 +
+ drivers/memory/mtk-smi.c                      |  22 +
+ drivers/phy/mediatek/Makefile                 |   1 +
+ .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 310 ++++++++++
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.c       |  14 +
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.h       |   3 +
+ drivers/pwm/pwm-mtk-disp.c                    |  11 +
+ drivers/soc/mediatek/mt6789-mmsys.h           | 157 +++++
+ drivers/soc/mediatek/mtk-mmsys.c              |   8 +
+ drivers/soc/mediatek/mtk-mutex.c              |  50 ++
+ include/dt-bindings/memory/mt6789-larb-port.h |  34 +
+ 52 files changed, 2884 insertions(+), 77 deletions(-)
+ create mode 100644 Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
+ create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
+ create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ create mode 100644 drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ create mode 100644 drivers/soc/mediatek/mt6789-mmsys.h
+ create mode 100644 include/dt-bindings/memory/mt6789-larb-port.h
+
+-- 
+2.55.0
+
+base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+

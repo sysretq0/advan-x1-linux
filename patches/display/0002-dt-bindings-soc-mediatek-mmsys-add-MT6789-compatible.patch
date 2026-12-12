@@ -1,0 +1,29 @@
+From ed6d97f3b91c76230ed331618d636cb346b2e3b5 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:21 +0700
+Subject: [PATCH 02/48] dt-bindings: soc: mediatek: mmsys: add MT6789
+ compatible
+
+Document the MT6789 multi-media subsystem, which is routed by the
+same mmsys block as the other MediaTek SoCs.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml         | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml b/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml
+index 3f4262e93..c8d268b92 100644
+--- a/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml
++++ b/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml
+@@ -25,6 +25,7 @@ properties:
+               - mediatek,mt2712-mmsys
+               - mediatek,mt6765-mmsys
+               - mediatek,mt6779-mmsys
++              - mediatek,mt6789-mmsys
+               - mediatek,mt6795-mmsys
+               - mediatek,mt6797-mmsys
+               - mediatek,mt8167-mmsys
+-- 
+2.55.0
+
