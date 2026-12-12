@@ -58,27 +58,34 @@ jobs:
         timeout-minutes: 5
         run: |
           cd "$KSRC"
-          for p in "$GITHUB_WORKSPACE"/patches/mt6789-soc/*.patch; do
-            echo "-> $(basename "$p")"
-            git apply --whitespace=nowarn "$p"
-          done
+          while IFS= read -r p; do
+            case "$p" in
+            ''|'#'*) continue ;;
+            esac
+            echo "-> $p"
+            git apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/$p"
+          done < "$GITHUB_WORKSPACE/patches/series"
 
       - name: checkpatch --strict
         timeout-minutes: 10
         run: |
           cd "$KSRC"
           fail=0
-          for p in "$GITHUB_WORKSPACE"/patches/mt6789-soc/*.patch; do
+          while IFS= read -r p; do
+            case "$p" in
+            ''|'#'*) continue ;;
+            esac
+            patch="$GITHUB_WORKSPACE/patches/$p"
             # FILE_PATH_CHANGES only asks whether MAINTAINERS needs an
             # entry; these new files sit under existing maintainers.
             out=$(./scripts/checkpatch.pl --strict --no-tree \
-              --ignore FILE_PATH_CHANGES "$p" 2>&1) || true
+              --ignore FILE_PATH_CHANGES "$patch" 2>&1) || true
             printf '%s\n' "$out"
             if grep -qE '^(ERROR|WARNING):' <<<"$out"; then
-              echo "::error file=$(basename "$p")::checkpatch reported problems"
+              echo "::error file=$p::checkpatch reported problems"
               fail=1
             fi
-          done
+          done < "$GITHUB_WORKSPACE/patches/series"
           exit $fail
 
       - name: dtbs_check MediaTek boards

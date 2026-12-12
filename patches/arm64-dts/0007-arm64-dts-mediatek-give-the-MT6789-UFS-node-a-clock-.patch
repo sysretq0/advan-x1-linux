@@ -1,7 +1,7 @@
-From be411817fabeb0b586a46b5b8cf79cbb8a8517f2 Mon Sep 17 00:00:00 2001
+From c8bfb6db26d9d932a6daade9912ee93102f811ec Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 17:17:45 +0700
-Subject: [PATCH 51/51] arm64: dts: mediatek: give the MT6789 UFS node a clock
+Subject: [PATCH 7/7] arm64: dts: mediatek: give the MT6789 UFS node a clock
  frequency table
 
 ufshcd_pltfrm only builds its clock list from "clock-names" when

@@ -1,8 +1,8 @@
-From afc5865d7dfb35818ad7563c6b782ac9177fafc3 Mon Sep 17 00:00:00 2001
+From 107e21dd5f30f89e25e0da35193e528cdb434513 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 01/18] dt-bindings: clock: mediatek: add MT6789 clock and
- reset IDs
+Subject: [PATCH 1/6] dt-bindings: clock: mediatek: add MT6789 clock and reset
+ IDs
 
 Add the clock and reset identifier definitions for the MediaTek MT6789
 SoC. The clock IDs cover the topckgen, apmixedsys, infracfg_ao and

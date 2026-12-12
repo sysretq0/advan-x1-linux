@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Create the patched Linux tree used by build-kernel.sh:
-# shallow kernel.org clone at LINUX_REF + the LKML series in patches/mt6789-soc.
+# shallow kernel.org clone at LINUX_REF + the series listed in patches/series.
 #
 #   build/prepare-kernel.sh
 #
@@ -21,10 +21,13 @@ mkdir -p "$(dirname "$KSRC")"
 echo "== cloning $LINUX_URL ($LINUX_REF, depth 1) =="
 git clone --depth 1 --single-branch --branch "$LINUX_REF" "$LINUX_URL" "$KSRC"
 
-echo "== applying patches/mt6789-soc =="
+echo "== applying patches from patches/series =="
 cd "$KSRC"
-for p in "$REPO"/patches/mt6789-soc/*.patch; do
-    echo "  -> $(basename "$p")"
-    git apply --whitespace=nowarn "$p"
-done
+while IFS= read -r p; do
+    case "$p" in
+    ''|'#'*) continue ;;
+    esac
+    echo "  -> $p"
+    git apply --whitespace=nowarn "$REPO/patches/$p"
+done < "$REPO/patches/series"
 echo "kernel tree ready: $KSRC ($(git log -1 --format='%h %s'))"

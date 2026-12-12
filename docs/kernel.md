@@ -6,7 +6,8 @@ developed and apply-tested on. Bumping the base means re-running
 
 ## Patch series
 
-`patches/mt6789-soc/`, applied in numeric order by `build/prepare-kernel.sh`:
+`patches/`, applied in the order listed in `patches/series` by
+`build/prepare-kernel.sh`:
 
 | Patch | Subject |
 | :--- | :--- |

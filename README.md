@@ -6,8 +6,8 @@ on upstream Linux, with a distro-neutral build/deploy layer.
 
 This repository is the distro-facing layer:
 
-- `patches/mt6789-soc/` - the upstream-oriented MT6789 series (clocks, pinctrl,
-  pwrap/MT6366, power domains, UFS, device tree).
+- `patches/` - per-subsystem MT6789 series (clk, pinctrl, pwrap, pmdomain,
+  UFS, arm64 DTS), applied in the order listed in `patches/series`.
 - `config/` - kernel fragments: one scoped to the series, one for generic
   mobile tuning.
 - `build/` - prepare/configure/build/pack/deploy scripts.
