@@ -1,0 +1,47 @@
+From 1e85b438f9883feb4402bc956c0cb202c39e327c Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 12 Dec 2026 22:22:13 +0700
+Subject: [PATCH 0/8] arm64: dts: mediatek: add MT6789 and Advan X1
+
+Add MT6789 SoC and Advan X1 board support.
+
+This is the integration series: the board binding and vendor prefix,
+the base SoC/board DTS, the SCPSYS consumer node, the MT6366 PMIC, the
+UFS host with the MCQ and clock-frequency-table fixes, and the ramoops
+pstore window.
+
+The SoC description covers eight CPUs, PSCI, GICv3, the arch timer, the
+clock controllers, pinctrl (188 GPIO + 160 EINT) and UART0. The board
+adds 8 GiB of DRAM and selects UART0 as the console.
+
+This series depends on the preceding MT6789 clk, pinctrl, pwrap,
+pmdomain and UFS binding series and should be applied after they are
+accepted.
+
+Based on v7.4-rc6.
+
+Diky Vinus (8):
+  dt-bindings: arm: mediatek: add the Advan X1
+  arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
+  arm64: dts: mediatek: add MT6789 SCPSYS power domains
+  arm64: dts: mediatek: add PMIC support to MT6789 and the Advan X1
+  arm64: dts: mediatek: add UFS to MT6789 and the Advan X1
+  arm64: dts: mediatek: add ramoops pstore to the Advan X1
+  arm64: dts: mediatek: disable MCQ on the MT6789 UFS host
+  arm64: dts: mediatek: add a clock frequency table to the MT6789 UFS
+    node
+
+ .../devicetree/bindings/arm/mediatek.yaml     |   4 +
+ .../devicetree/bindings/vendor-prefixes.yaml  |   2 +
+ arch/arm64/boot/dts/mediatek/Makefile         |   1 +
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 255 +++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 349 ++++++++++++++++++
+ 5 files changed, 611 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+ create mode 100644 arch/arm64/boot/dts/mediatek/mt6789.dtsi
+
+-- 
+2.55.0
+
+base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+

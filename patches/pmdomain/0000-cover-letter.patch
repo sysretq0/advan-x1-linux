@@ -1,0 +1,37 @@
+From 2233ceb291345a0eccc79a06283c1fe159e68e82 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 12 Dec 2026 22:22:13 +0700
+Subject: [PATCH 0/3] pmdomain: mediatek: add MT6789 power domains
+
+Add MT6789 SCPSYS power-domain support: the power-domain IDs, the
+SCPSYS MFD compatible and the pmdomain driver data for the fifteen
+domains.
+
+The status bits, control offsets and domain hierarchy were checked
+against live SCPSYS state. The arm64 DTS series adds the syscon +
+power-controller node, so the driver has a consumer.
+
+Bus protection and power sequencing are intentionally left out until
+consumers need them.
+
+Based on v7.4-rc6.
+
+Diky Vinus (3):
+  dt-bindings: power: mediatek: add MT6789 power domain IDs
+  dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
+  pmdomain: mediatek: add MT6789 power domains
+
+ .../bindings/mfd/mediatek,mt8195-scpsys.yaml  |   1 +
+ .../power/mediatek,power-controller.yaml      |   2 +
+ drivers/pmdomain/mediatek/mt6789-pm-domains.h | 168 ++++++++++++++++++
+ drivers/pmdomain/mediatek/mtk-pm-domains.c    |   5 +
+ .../dt-bindings/power/mediatek,mt6789-power.h |  23 +++
+ 5 files changed, 199 insertions(+)
+ create mode 100644 drivers/pmdomain/mediatek/mt6789-pm-domains.h
+ create mode 100644 include/dt-bindings/power/mediatek,mt6789-power.h
+
+-- 
+2.55.0
+
+base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+
