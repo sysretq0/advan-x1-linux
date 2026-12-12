@@ -19,17 +19,17 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 1 insertion(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index e78778690..4e1d5f765 100644
+index 87e01f431..a6390b7c5 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -401,6 +401,7 @@ ufs: ufs@11270000 {
+@@ -248,6 +248,7 @@ ufs: ufs@11270000 {
  				 <&infracfg_ao MT6789_INFRA_UFS_UNIPRO_SWRST>,
  				 <&infracfg_ao MT6789_INFRA_UFS_AES_SWRST>;
  			reset-names = "hci_rst", "unipro_rst", "crypto_rst";
 +			mediatek,ufs-disable-mcq;
  			status = "disabled";
  		};
- 
+ 	};
 -- 
 2.55.0
 
