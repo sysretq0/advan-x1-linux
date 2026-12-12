@@ -1,6 +1,6 @@
-From dd047610929401613a84e8f7a420d9e7c1e93094 Mon Sep 17 00:00:00 2001
+From 318a1702700f496167b6cbc2c542e53fd94a13e6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:22:13 +0700
+Date: Sat, 12 Dec 2026 22:50:17 +0700
 Subject: [PATCH 0/3] soc: mediatek: add MT6789 pwrap and MT6366 support
 
 Add MT6789 PMIC wrapper and MT6366 PMIC support.
@@ -29,4 +29,3 @@ Diky Vinus (3):
 2.55.0
 
 base-commit: c189fca927b9daba4e8520239454e925e27c1b85
-

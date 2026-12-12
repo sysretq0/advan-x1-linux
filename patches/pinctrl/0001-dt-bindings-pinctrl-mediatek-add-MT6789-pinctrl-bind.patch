@@ -1,4 +1,4 @@
-From d36c6ad36c914d1447c90c4fafe0fd3c567dacf9 Mon Sep 17 00:00:00 2001
+From 8eb93bcb15dc03d695f7efc565020fb4e497f7f0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 18:14:32 +0700
 Subject: [PATCH 1/2] dt-bindings: pinctrl: mediatek: add MT6789 pinctrl

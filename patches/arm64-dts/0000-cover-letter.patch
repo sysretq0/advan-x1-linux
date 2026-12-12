@@ -1,6 +1,6 @@
-From 1e85b438f9883feb4402bc956c0cb202c39e327c Mon Sep 17 00:00:00 2001
+From c2ec3862a9a1a180cbb4185b4c361e34e8bf42b8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:22:13 +0700
+Date: Sat, 12 Dec 2026 22:50:18 +0700
 Subject: [PATCH 0/8] arm64: dts: mediatek: add MT6789 and Advan X1
 
 Add MT6789 SoC and Advan X1 board support.
@@ -44,4 +44,3 @@ Diky Vinus (8):
 2.55.0
 
 base-commit: c189fca927b9daba4e8520239454e925e27c1b85
-

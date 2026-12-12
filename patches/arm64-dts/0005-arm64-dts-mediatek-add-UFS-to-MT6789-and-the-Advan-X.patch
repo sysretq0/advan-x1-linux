@@ -1,4 +1,4 @@
-From 3acd3bc10568bb21e5c6233a883478e16fbc1111 Mon Sep 17 00:00:00 2001
+From 2bfe9daae71a4d26ddcbe1a69991a003c57e2fa9 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:33:00 +0700
 Subject: [PATCH 5/8] arm64: dts: mediatek: add UFS to MT6789 and the Advan X1

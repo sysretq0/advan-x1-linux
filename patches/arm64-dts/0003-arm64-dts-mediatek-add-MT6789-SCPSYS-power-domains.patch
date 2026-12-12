@@ -1,4 +1,4 @@
-From b2d947f72d84b22226c9623e07bbe0edac450439 Mon Sep 17 00:00:00 2001
+From 8d857631bb9a51d433da1678cf29f695cc4e6094 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 12 Dec 2026 21:38:56 +0700
 Subject: [PATCH 3/8] arm64: dts: mediatek: add MT6789 SCPSYS power domains

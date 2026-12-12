@@ -1,4 +1,4 @@
-From 1e85b438f9883feb4402bc956c0cb202c39e327c Mon Sep 17 00:00:00 2001
+From c2ec3862a9a1a180cbb4185b4c361e34e8bf42b8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 17:17:45 +0700
 Subject: [PATCH 8/8] arm64: dts: mediatek: add a clock frequency table to the
