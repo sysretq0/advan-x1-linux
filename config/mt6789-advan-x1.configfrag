@@ -2,10 +2,11 @@
 # MT6789 / Advan X1 boot-critical fragment.
 # Base: arm64 defconfig, merged by build/build-kernel.sh via merge_config.sh.
 #
-# Scope: only what the LKML series in patches/mt6789-soc actually drives -
+# Scope: only what the LKML series in patches/ actually drives -
 # clocks, pinctrl, UART console, pwrap + MT6366 PMIC (regulators/RTC),
-# SCPSYS power domains and UFS - plus the generic options a headless
-# bring-up image needs. A driver is added here only once it is in the series.
+# SCPSYS power domains, UFS and the display pipeline - plus the
+# generic options a headless bring-up image needs. A driver is added
+# here only once it is in the series.
 
 # --- bring-up build speed / debuggability --------------------------------
 # Derived from the old advan-x1 bringup fragment: no debug info, no
@@ -88,6 +89,22 @@ CONFIG_MTK_SCPSYS_PM_DOMAINS=y
 # --- UFS 2.x storage -----------------------------------------------------
 CONFIG_SCSI_UFS_MEDIATEK=y
 CONFIG_PHY_MTK_UFS=y
+
+# --- display (DRM/KMS main path, DSI panel, MIPI-TX PHY) ------------------
+CONFIG_COMMON_CLK_MT6789_MMSYS=y
+CONFIG_MTK_CMDQ=n
+CONFIG_MTK_MMSYS=y
+CONFIG_MTK_SMI=y
+CONFIG_MTK_IOMMU=y
+CONFIG_DRM=y
+CONFIG_BACKLIGHT_CLASS_DEVICE=y
+CONFIG_DRM_MEDIATEK=y
+CONFIG_DRM_PANEL_CHIPONE_ICNL9922C=y
+CONFIG_PHY_MTK_MIPI_DSI=y
+CONFIG_I2C_MT65XX=y
+CONFIG_PWM_MTK_DISP=y
+CONFIG_REGULATOR_TPS65132=y
+CONFIG_BACKLIGHT_PWM=y
 
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y

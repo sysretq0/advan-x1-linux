@@ -7,7 +7,7 @@ on upstream Linux, with a distro-neutral build/deploy layer.
 This repository is the distro-facing layer:
 
 - `patches/` - per-subsystem MT6789 series (clk, pinctrl, pwrap, pmdomain,
-  UFS, arm64 DTS), applied in the order listed in `patches/series`.
+  UFS, arm64 DTS, display), applied in the order listed in `patches/series`.
 - `config/` - kernel fragments: one scoped to the series, one for generic
   mobile tuning.
 - `build/` - prepare/configure/build/pack/deploy scripts.
@@ -32,10 +32,10 @@ Boot-critical support in this series is silicon-verified:
 | pwrap + MT6366 PMIC | works | chip id 0x6610, 21 always-on regulators, RTC |
 | SCPSYS power domains | works | all 15 domains matched live |
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
+| Display (DRM/DSI/DSC panel) | in series, boot test pending | checkpatch, DTB/schema checks and subsystem builds clean locally; panel values matched against bootloader programming (see `docs/display-bringup.md`) |
 
-Deferred (documented, not in the series yet): display (reverted, bring-up log
-in [`docs/display-bringup.md`](docs/display-bringup.md)), GPU, touch, audio,
-sensors, modem, camera, MMC (no SD card owned), LVTS, PMIC keys.
+Deferred (documented, not in the series yet): GPU, touch, audio, sensors,
+modem, camera, MMC (no SD card owned), LVTS, PMIC keys.
 
 ## Quick start
 

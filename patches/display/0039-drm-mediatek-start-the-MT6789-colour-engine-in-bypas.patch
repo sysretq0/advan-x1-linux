@@ -1,0 +1,63 @@
+From befca9667c4647382ff02dcf5cec8c7c4cb3c49e Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 11 Dec 2026 03:10:38 +0700
+Subject: [PATCH 39/48] drm/mediatek: start the MT6789 colour engine in bypass
+
+The MT6789 colour block needs CM1 and CM2 disabled and the output
+selection set when it runs bypassed, as the vendor driver does.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_color.c | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_color.c b/drivers/gpu/drm/mediatek/mtk_disp_color.c
+index 98275aee7..6918f9532 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_color.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_color.c
+@@ -22,12 +22,18 @@
+ #define DISP_COLOR_START(comp)			((comp)->data->color_offset)
+ #define DISP_COLOR_WIDTH(comp)			(DISP_COLOR_START(comp) + 0x50)
+ #define DISP_COLOR_HEIGHT(comp)			(DISP_COLOR_START(comp) + 0x54)
++#define DISP_COLOR_CM1_EN(comp)			(DISP_COLOR_START(comp) + 0x60)
++#define DISP_COLOR_CM2_EN(comp)			(DISP_COLOR_START(comp) + 0xa0)
++
++#define COLOR_START				BIT(0)
++#define COLOR_OUT_SEL				BIT(1)
+ 
+ #define COLOR_BYPASS_ALL			BIT(7)
+ #define COLOR_SEQ_SEL				BIT(13)
+ 
+ struct mtk_disp_color_data {
+ 	unsigned int color_offset;
++	bool bypass_mode;
+ };
+ 
+ /*
+@@ -73,7 +79,14 @@ void mtk_color_start(struct device *dev)
+ 
+ 	writel(COLOR_BYPASS_ALL | COLOR_SEQ_SEL,
+ 	       color->regs + DISP_COLOR_CFG_MAIN);
+-	writel(0x1, color->regs + DISP_COLOR_START(color));
++	if (color->data->bypass_mode) {
++		writel(0x0, color->regs + DISP_COLOR_CM1_EN(color));
++		writel(0x0, color->regs + DISP_COLOR_CM2_EN(color));
++		writel(COLOR_START | COLOR_OUT_SEL,
++		       color->regs + DISP_COLOR_START(color));
++	} else {
++		writel(COLOR_START, color->regs + DISP_COLOR_START(color));
++	}
+ }
+ 
+ static int mtk_disp_color_bind(struct device *dev, struct device *master,
+@@ -146,6 +159,7 @@ static const struct mtk_disp_color_data mt8173_color_driver_data = {
+ 
+ static const struct mtk_disp_color_data mt6789_color_driver_data = {
+ 	.color_offset = 0x0c00,
++	.bypass_mode = true,
+ };
+ 
+ static const struct of_device_id mtk_disp_color_driver_dt_match[] = {
+-- 
+2.55.0
+

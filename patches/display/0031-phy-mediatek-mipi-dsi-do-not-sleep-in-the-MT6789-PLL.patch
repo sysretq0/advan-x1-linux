@@ -1,0 +1,49 @@
+From b5c1663d0a03bf51d56572883ae23e52ea6c76d7 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 20:35:31 +0700
+Subject: [PATCH 31/48] phy: mediatek: mipi-dsi: do not sleep in the MT6789 PLL
+ enable
+
+clk_ops.enable runs with the clock framework enable_lock spinlock
+held and IRQs disabled, so usleep_range() there schedules in atomic
+context. Busy-wait the PLL settling delays with udelay() instead.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+index c4e6a46a9..907e7d638 100644
+--- a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
++++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+@@ -101,7 +101,7 @@ static int mtk_mipi_tx_pll_enable(struct clk_hw *hw)
+ 	/* Power the bandgap: core + low-pass filter, then core only */
+ 	writel(RG_DSI_LANE_CON_RESERVED | RG_DSI_BG_LPF_EN |
+ 	       RG_DSI_BG_CORE_EN, base + MIPITX_LANE_CON);
+-	usleep_range(500, 600);
++	udelay(600);
+ 	writel(RG_DSI_LANE_CON_RESERVED | RG_DSI_BG_CORE_EN,
+ 	       base + MIPITX_LANE_CON);
+ 
+@@ -114,7 +114,7 @@ static int mtk_mipi_tx_pll_enable(struct clk_hw *hw)
+ 
+ 	/* Enable the SDM and deassert its isolation */
+ 	mtk_phy_set_bits(base + MIPITX_PLL_PWR, AD_DSI_PLL_SDM_PWR_ON);
+-	usleep_range(30, 100);
++	udelay(100);
+ 	mtk_phy_clear_bits(base + MIPITX_PLL_PWR, AD_DSI_PLL_SDM_ISO_EN);
+ 
+ 	pcw = div_u64((u64)mipi_tx->data_rate * txdiv << 24,
+@@ -124,7 +124,7 @@ static int mtk_mipi_tx_pll_enable(struct clk_hw *hw)
+ 			     txdiv0);
+ 	mtk_phy_set_bits(base + MIPITX_PLL_CON1, RG_DSI_PLL_EN);
+ 
+-	usleep_range(50, 100);
++	udelay(100);
+ 
+ 	mtk_phy_set_bits(base + MIPITX_SW_CTRL_CON4, BIT(0));
+ 
+-- 
+2.55.0
+
