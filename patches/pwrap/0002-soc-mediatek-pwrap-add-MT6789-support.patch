@@ -1,4 +1,4 @@
-From 04320c9fcbc87ca1c286e1c2092a4c0d17ddfe7d Mon Sep 17 00:00:00 2001
+From 3b7e1729815f1db7a05d4f65480de70ba357e2d5 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 19:41:08 +0700
 Subject: [PATCH 2/3] soc: mediatek: pwrap: add MT6789 support

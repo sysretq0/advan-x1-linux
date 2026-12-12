@@ -1,6 +1,6 @@
-From 2233ceb291345a0eccc79a06283c1fe159e68e82 Mon Sep 17 00:00:00 2001
+From 6b503b2007fdfa7e777dca939fa02f2490e7f95f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:22:13 +0700
+Date: Sat, 12 Dec 2026 22:50:17 +0700
 Subject: [PATCH 0/3] pmdomain: mediatek: add MT6789 power domains
 
 Add MT6789 SCPSYS power-domain support: the power-domain IDs, the
@@ -34,4 +34,3 @@ Diky Vinus (3):
 2.55.0
 
 base-commit: c189fca927b9daba4e8520239454e925e27c1b85
-

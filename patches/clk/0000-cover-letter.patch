@@ -1,6 +1,6 @@
-From c3f3bae328c3181616bd329be43337a323b57f6b Mon Sep 17 00:00:00 2001
+From cf457f2a8d4d0bad7df57aaf75e95adfe0a827ff Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:22:12 +0700
+Date: Sat, 12 Dec 2026 22:50:17 +0700
 Subject: [PATCH 0/6] clk: mediatek: add MT6789 clock support
 
 Add clock and reset support for the MediaTek MT6789 SoC used on the
@@ -50,4 +50,3 @@ Diky Vinus (6):
 2.55.0
 
 base-commit: c189fca927b9daba4e8520239454e925e27c1b85
-
