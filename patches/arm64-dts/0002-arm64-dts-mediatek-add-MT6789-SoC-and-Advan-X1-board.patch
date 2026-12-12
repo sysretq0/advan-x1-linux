@@ -1,7 +1,7 @@
-From 87d90ab0a7cff1bf70398c208a13e1fd7982f419 Mon Sep 17 00:00:00 2001
+From b42646a966b7afae95d7ff44bfef1a9b530c4155 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:04:38 +0700
-Subject: [PATCH 2/7] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
+Subject: [PATCH 2/8] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
 
 Add the base MT6789 SoC description and the Advan X1 board that uses
 it.
@@ -13,9 +13,9 @@ with its 188 GPIOs and 160 EINT lines, and the UART0 console. The board
 adds the 8 GiB of DRAM at 0x40000000 and selects UART0 as the console.
 
 The CPU topology, timer frequency, interrupt numbers and register
-bases are the values verified against the running device. The PMIC,
-UFS, MMC, I2C and thermal nodes are added by later patches together
-with their drivers.
+bases are the values verified against the running device. The PMIC and
+UFS nodes are added by later patches together with their drivers; MMC,
+I2C and thermal are not part of this series yet.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---

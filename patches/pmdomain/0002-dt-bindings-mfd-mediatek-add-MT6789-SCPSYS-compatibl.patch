@@ -1,0 +1,28 @@
+From c098e781904acc9a1f294fe1350be9562d8bf8f7 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 12 Dec 2026 21:32:43 +0700
+Subject: [PATCH 2/3] dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
+
+Document the MT6789 system power manager wrapper, which provides the
+SCPSYS register block for the MT6789 power domains.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml          | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml b/Documentation/devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml
+index 9f073d0c2..3f080cdba 100644
+--- a/Documentation/devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml
++++ b/Documentation/devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml
+@@ -19,6 +19,7 @@ properties:
+   compatible:
+     items:
+       - enum:
++          - mediatek,mt6789-scpsys
+           - mediatek,mt6795-scpsys
+           - mediatek,mt6893-scpsys
+           - mediatek,mt8167-scpsys
+-- 
+2.55.0
+

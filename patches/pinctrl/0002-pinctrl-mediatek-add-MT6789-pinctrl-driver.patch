@@ -1,4 +1,4 @@
-From cbd2df0dc4804051c9152faae547a2807de35c0a Mon Sep 17 00:00:00 2001
+From 0e669c6c598e4bb13285a59fcc852a99bec824f6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 18:14:33 +0700
 Subject: [PATCH 2/2] pinctrl: mediatek: add MT6789 pinctrl driver
@@ -26,8 +26,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  drivers/pinctrl/mediatek/Kconfig              |   10 +
  drivers/pinctrl/mediatek/Makefile             |    1 +
  drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1357 +++++++++++
- drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h | 2096 +++++++++++++++++
- 4 files changed, 3464 insertions(+)
+ drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h | 2101 +++++++++++++++++
+ 4 files changed, 3469 insertions(+)
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mt6789.c
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
 
@@ -1429,10 +1429,10 @@ index 000000000..ecf01d9bb
 +MODULE_LICENSE("GPL");
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h b/drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
 new file mode 100644
-index 000000000..c3c454510
+index 000000000..76edb5a28
 --- /dev/null
 +++ b/drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
-@@ -0,0 +1,2096 @@
+@@ -0,0 +1,2101 @@
 +/* SPDX-License-Identifier: GPL-2.0 */
 +/*
 + * Copyright (C) 2021 MediaTek Inc.
@@ -3329,6 +3329,11 @@ index 000000000..c3c454510
 +		MTK_FUNCTION(0, "GPIO187"),
 +		MTK_FUNCTION(1, "SPMI_SDA")
 +	),
++	/*
++	 * EINT-only lines. These have no pin configuration registers; they
++	 * are exposed as virtual GPIOs so gpiochip_lock_as_irq() can back
++	 * EINTs 126..159. They are not part of the DT gpio-ranges.
++	 */
 +	MTK_PIN_VEINT(188, 126),
 +	MTK_PIN_VEINT(189, 127),
 +	MTK_PIN_VEINT(190, 128),
