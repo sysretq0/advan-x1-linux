@@ -1,8 +1,8 @@
-From 4d2b5b82b34659773be74f749340ac3d4ee526a0 Mon Sep 17 00:00:00 2001
+From 82ebe5f5d713e2b82406983d0c0e6db9d1673f16 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:17:19 +0700
-Subject: [PATCH 17/18] arm64: dts: mediatek: add PMIC support to MT6789 and
- the Advan X1
+Subject: [PATCH 3/7] arm64: dts: mediatek: add PMIC support to MT6789 and the
+ Advan X1
 
 Add the PMIC wrapper to the MT6789 SoC and the MT6366 PMIC to the Advan
 X1 board.
