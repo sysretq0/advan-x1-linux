@@ -1,0 +1,240 @@
+From a228906af07e990d5b7254582396d9c3e00fc415 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 13 Dec 2026 00:22:07 +0700
+Subject: [PATCH 42/48] phy: mediatek: mipi-dsi: add MT6789 lane isolation
+ submodes
+
+The MT6789 MIPI-TX PHY holds its lanes under software control
+(SW_CTL_EN) while the PLL is configured.  Releasing the lanes to the
+DSI controller and re-isolating them for ULPS entry is a PHY-owned
+sequence that the vendor DSI driver performs through the lane
+registers; expose it through the standard phy_set_mode_ext() channel
+instead of open-coding PHY register access in the DSI driver.
+
+Add an optional .mipi_tx_set_mode callback to the MediaTek MIPI-TX
+driver data, forwarded by a generic ->set_mode phy op, and implement
+the three MT6789 submodes used by the DSI ULPS transitions: enable
+the LP TX pre-drivers while isolated, release SW_CTL_EN to the DSI,
+and re-isolate the lanes on ULPS entry.
+
+Also keep an already-locked PLL at the requested rate undisturbed,
+matching the vendor mtk_is_mipi_tx_enable() handover behaviour: the
+bootloader leaves the PLL locked for the panel it initialized, and
+reprogramming it during the DSI handover can glitch the link.  A PLL
+locked at a different rate is reprogrammed as before.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 112 ++++++++++++++++++
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.c       |  13 ++
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.h       |   2 +
+ 3 files changed, 127 insertions(+)
+
+diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+index 907e7d638..dd3b1f249 100644
+--- a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
++++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+@@ -5,6 +5,8 @@
+  * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
+  */
+ 
++#include <linux/bitfield.h>
++
+ #include "phy-mtk-io.h"
+ #include "phy-mtk-mipi-dsi.h"
+ 
+@@ -54,10 +56,22 @@
+ #define MIPITX_SW_CTRL_CON4		0x0060
+ 
+ #define MIPITX_D2_SW_CTL_EN		0x0144
++#define MIPITX_D2_SW_LPTX_PRE_OE	0x0148
++#define MIPITX_D2C_SW_LPTX_PRE_OE	0x0168
+ #define MIPITX_D0_SW_CTL_EN		0x0244
++#define MIPITX_D0_SW_LPTX_PRE_OE	0x0248
++#define MIPITX_D0C_SW_LPTX_PRE_OE	0x0268
++#define MIPITX_CK_CKMODE_EN		0x0328
++#define DSI_CK_CKMODE_EN		BIT(0)
+ #define MIPITX_CK_SW_CTL_EN		0x0344
++#define MIPITX_CK_SW_LPTX_PRE_OE	0x0348
++#define MIPITX_CKC_SW_LPTX_PRE_OE	0x0368
+ #define MIPITX_D1_SW_CTL_EN		0x0444
++#define MIPITX_D1_SW_LPTX_PRE_OE	0x0448
++#define MIPITX_D1C_SW_LPTX_PRE_OE	0x0468
+ #define MIPITX_D3_SW_CTL_EN		0x0544
++#define MIPITX_D3_SW_LPTX_PRE_OE	0x0548
++#define MIPITX_D3C_SW_LPTX_PRE_OE	0x0568
+ #define DSI_SW_CTL_EN				BIT(0)
+ 
+ #define MIPITX_DSI_TOP_CON		0x0040
+@@ -67,6 +81,29 @@
+ #define DSI_PHY_PLL_MIN_RATE_HZ		125000000
+ #define DSI_PHY_PLL_MAX_RATE_HZ		2000000000
+ 
++/*
++ * The bootloader (LK) already programs and locks this PLL for the panel
++ * it initialized. The vendor driver keeps a locked PLL at the requested
++ * rate undisturbed (mtk_is_mipi_tx_enable()); reprogramming it while
++ * the lanes carry an active handover state can glitch the link.
++ */
++static bool mtk_mipi_tx_pll_already_locked(struct mtk_mipi_tx *mipi_tx)
++{
++	void __iomem *base = mipi_tx->regs;
++	u32 pcw, posdiv;
++	u64 rate;
++
++	if (!(readl(base + MIPITX_PLL_CON1) & RG_DSI_PLL_EN))
++		return false;
++
++	pcw = readl(base + MIPITX_PLL_CON0);
++	posdiv = FIELD_GET(RG_DSI_PLL_POSDIV, readl(base + MIPITX_PLL_CON1));
++	rate = div_u64((u64)pcw * DSI_PHY_XTAL_CLK_HZ,
++		       (u64)(1 << posdiv) << 24);
++
++	return rate / 100 == mipi_tx->data_rate / 100;
++}
++
+ static int mtk_mipi_tx_pll_enable(struct clk_hw *hw)
+ {
+ 	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
+@@ -76,6 +113,12 @@ static int mtk_mipi_tx_pll_enable(struct clk_hw *hw)
+ 
+ 	dev_dbg(mipi_tx->dev, "enable: %u bps\n", mipi_tx->data_rate);
+ 
++	if (mtk_mipi_tx_pll_already_locked(mipi_tx)) {
++		dev_dbg(mipi_tx->dev, "pll already locked at %u bps\n",
++			mipi_tx->data_rate);
++		return 0;
++	}
++
+ 	if (mipi_tx->data_rate >= DSI_PHY_PLL_MAX_RATE_HZ) {
+ 		txdiv = 1;
+ 		txdiv0 = 0;
+@@ -175,6 +218,7 @@ static void mtk_mipi_tx_power_on_signal(struct phy *phy)
+ 		mtk_phy_set_bits(base + reg, RG_DSI_LNTx_LDOOUT_EN);
+ 
+ 	mtk_phy_clear_bits(base + MIPITX_DSI_TOP_CON, RG_DSI_PAD_TIE_LOW_EN);
++	mtk_phy_set_bits(base + MIPITX_CK_CKMODE_EN, DSI_CK_CKMODE_EN);
+ }
+ 
+ static void mtk_mipi_tx_power_off_signal(struct phy *phy)
+@@ -190,9 +234,77 @@ static void mtk_mipi_tx_power_off_signal(struct phy *phy)
+ 	mtk_phy_set_bits(base + MIPITX_DSI_TOP_CON, RG_DSI_PAD_TIE_LOW_EN);
+ }
+ 
++/*
++ * Lane-isolation submodes for the DSI ULPS transitions, driven through
++ * phy_set_mode_ext(phy, PHY_MODE_MIPI_DPHY, submode). The values must
++ * match the MT6789_DPHY_SUBMODE_* defines in mtk_dsi.c.
++ *
++ * On MT6789 the lanes stay isolated under SW_CTL_EN while the PLL is
++ * (re)configured. The DSI sleepout sequence first enables the LP TX
++ * pre-drivers, then releases SW_CTL_EN so the DSI owns the lanes; ULPS
++ * entry reverses this by disabling the pre-drivers and re-isolating
++ * the lanes under software control.
++ */
++#define MT6789_DPHY_SUBMODE_PRE_OE_EN		1
++#define MT6789_DPHY_SUBMODE_SW_CTL_RELEASE	2
++#define MT6789_DPHY_SUBMODE_ULPS_ISOLATE		3
++
++static const unsigned int mt6789_lane_pre_oe_regs[] = {
++	MIPITX_D2_SW_LPTX_PRE_OE, MIPITX_D2C_SW_LPTX_PRE_OE,
++	MIPITX_D0_SW_LPTX_PRE_OE, MIPITX_D0C_SW_LPTX_PRE_OE,
++	MIPITX_CK_SW_LPTX_PRE_OE, MIPITX_CKC_SW_LPTX_PRE_OE,
++	MIPITX_D1_SW_LPTX_PRE_OE, MIPITX_D1C_SW_LPTX_PRE_OE,
++	MIPITX_D3_SW_LPTX_PRE_OE, MIPITX_D3C_SW_LPTX_PRE_OE,
++};
++
++static const unsigned int mt6789_lane_sw_ctl_regs[] = {
++	MIPITX_D0_SW_CTL_EN, MIPITX_D1_SW_CTL_EN, MIPITX_D2_SW_CTL_EN,
++	MIPITX_D3_SW_CTL_EN, MIPITX_CK_SW_CTL_EN,
++};
++
++static int mtk_mipi_tx_set_mode_mt6789(struct phy *phy, enum phy_mode mode,
++				       int submode)
++{
++	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
++	void __iomem *base = mipi_tx->regs;
++	unsigned int i;
++
++	if (mode != PHY_MODE_MIPI_DPHY)
++		return 0;
++
++	switch (submode) {
++	case MT6789_DPHY_SUBMODE_PRE_OE_EN:
++		/* Only meaningful while lanes are held under SW control. */
++		if (!(readl(base + MIPITX_D0_SW_CTL_EN) & DSI_SW_CTL_EN))
++			break;
++		for (i = 0; i < ARRAY_SIZE(mt6789_lane_pre_oe_regs); i++)
++			mtk_phy_set_bits(base + mt6789_lane_pre_oe_regs[i],
++					 BIT(0));
++		break;
++	case MT6789_DPHY_SUBMODE_SW_CTL_RELEASE:
++		for (i = 0; i < ARRAY_SIZE(mt6789_lane_sw_ctl_regs); i++)
++			mtk_phy_clear_bits(base + mt6789_lane_sw_ctl_regs[i],
++					   DSI_SW_CTL_EN);
++		break;
++	case MT6789_DPHY_SUBMODE_ULPS_ISOLATE:
++		for (i = 0; i < ARRAY_SIZE(mt6789_lane_pre_oe_regs); i++)
++			mtk_phy_clear_bits(base + mt6789_lane_pre_oe_regs[i],
++					   BIT(0));
++		for (i = 0; i < ARRAY_SIZE(mt6789_lane_sw_ctl_regs); i++)
++			mtk_phy_set_bits(base + mt6789_lane_sw_ctl_regs[i],
++					 DSI_SW_CTL_EN);
++		break;
++	default:
++		break;
++	}
++
++	return 0;
++}
++
+ const struct mtk_mipitx_data mt6789_mipitx_data = {
+ 	.mppll_preserve = 0,
+ 	.mipi_tx_clk_ops = &mtk_mipi_tx_pll_ops,
+ 	.mipi_tx_enable_signal = mtk_mipi_tx_power_on_signal,
+ 	.mipi_tx_disable_signal = mtk_mipi_tx_power_off_signal,
++	.mipi_tx_set_mode = mtk_mipi_tx_set_mode_mt6789,
+ };
+diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi.c
+index 7cf67ead3..a894e6040 100644
+--- a/drivers/phy/mediatek/phy-mtk-mipi-dsi.c
++++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi.c
+@@ -58,9 +58,22 @@ static int mtk_mipi_tx_power_off(struct phy *phy)
+ 	return 0;
+ }
+ 
++static int mtk_mipi_tx_set_mode(struct phy *phy, enum phy_mode mode,
++				int submode)
++{
++	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
++
++	if (mipi_tx->driver_data->mipi_tx_set_mode)
++		return mipi_tx->driver_data->mipi_tx_set_mode(phy, mode,
++							      submode);
++
++	return 0;
++}
++
+ static const struct phy_ops mtk_mipi_tx_ops = {
+ 	.power_on = mtk_mipi_tx_power_on,
+ 	.power_off = mtk_mipi_tx_power_off,
++	.set_mode = mtk_mipi_tx_set_mode,
+ 	.owner = THIS_MODULE,
+ };
+ 
+diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi.h b/drivers/phy/mediatek/phy-mtk-mipi-dsi.h
+index e03a08515..13d63e41a 100644
+--- a/drivers/phy/mediatek/phy-mtk-mipi-dsi.h
++++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi.h
+@@ -21,6 +21,8 @@ struct mtk_mipitx_data {
+ 	const struct clk_ops *mipi_tx_clk_ops;
+ 	void (*mipi_tx_enable_signal)(struct phy *phy);
+ 	void (*mipi_tx_disable_signal)(struct phy *phy);
++	int (*mipi_tx_set_mode)(struct phy *phy, enum phy_mode mode,
++				int submode);
+ };
+ 
+ struct mtk_mipi_tx {
+-- 
+2.55.0
+

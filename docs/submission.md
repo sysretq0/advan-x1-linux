@@ -1,6 +1,6 @@
 # Upstream submission
 
-The MT6789 work is split into six independent series under `patches/`.
+The MT6789 work is split into seven series under `patches/`.
 Each directory is a standalone series with its own cover letter
 (`0000-cover-letter.patch`) and `base-commit: v7.4-rc6`. Cover letters are
 documentation only and are not listed in `patches/series`.
@@ -15,10 +15,13 @@ documentation only and are not listed in `patches/series`.
 | 4 | `pmdomain/` | 3 | SCPSYS power domains |
 | 5 | `ufs/` | 1 | UFS host binding |
 | 6 | `arm64-dts/` | 8 | board/SoC device trees |
+| 7 | `display/` | 48 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 
 `arm64-dts` uses the bindings and drivers of the first five series, so send
-it only after they are accepted (or at least reviewed). The other series are
-independent of each other.
+it only after they are accepted (or at least reviewed). `display` uses the
+bindings and drivers of all preceding series (including the SCPSYS power
+domains and ramoops window from `arm64-dts`), so send it last. The first
+five series are independent of each other.
 
 ## Recipients
 
@@ -125,6 +128,35 @@ Cc:
 - Krzysztof Kozlowski `<krzk+dt@kernel.org>`
 - Conor Dooley `<conor+dt@kernel.org>`
 - `devicetree@vger.kernel.org`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+### display
+
+To:
+- Chun-Kuang Hu `<chunkuang.hu@kernel.org>`
+- Philipp Zabel `<p.zabel@pengutronix.de>`
+- Matthias Brugger `<matthias.bgg@gmail.com>`
+
+Cc:
+- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
+- Jitao Shi `<jitao.shi@mediatek.com>` (MIPI-TX PHY)
+- Neil Armstrong `<neil.armstrong@linaro.org>` (panel)
+- Qii Wang `<qii.wang@mediatek.com>` (I2C)
+- Yong Wu `<yong.wu@mediatek.com>` (IOMMU)
+- Uwe Kleine-König `<ukleinek@kernel.org>` (PWM)
+- Stephen Boyd `<sboyd@kernel.org>` (mmsys clock)
+- Rob Herring `<robh@kernel.org>`
+- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
+- Conor Dooley `<conor+dt@kernel.org>`
+- `devicetree@vger.kernel.org` (binding patches)
+- `dri-devel@lists.freedesktop.org`
+- `linux-clk@vger.kernel.org`
+- `linux-i2c@vger.kernel.org`
+- `linux-phy@lists.infradead.org`
+- `linux-pwm@vger.kernel.org`
+- `iommu@lists.linux.dev`
 - `linux-mediatek@lists.infradead.org`
 - `linux-arm-kernel@lists.infradead.org`
 - `linux-kernel@vger.kernel.org`
