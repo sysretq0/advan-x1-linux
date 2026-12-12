@@ -1,0 +1,176 @@
+From 78ae51a9c61910822ef4e532321162f6356605f7 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 13 Dec 2026 00:24:15 +0700
+Subject: [PATCH 44/48] drm/mediatek: dsi: honour panel hs_rate and DSC
+ blanking on MT6789
+
+Three MT6789-specific programming quirks, all gated by the existing
+mt6789_dphy_timing flag:
+
+* Honour the panel's hs_rate as a lower bound for the HS byte clock.
+  The compressed-link rate derived from the DSC-adjusted pixel clock
+  lands at ~708 Mbps on the ICNL9922C panel, below the 852 Mbps the
+  panel advertises and the bootloader uses; the resulting PHY timing
+  and line time no longer match the mode the panel expects.
+
+* For DSC, derive the HSA/HBP/HFP word counts from the uncompressed
+  pixel counts, aligned to 4 bytes with the vendor packet overheads
+  subtracted.  The blanking intervals carry uncompressed packets;
+  the per-line LP redistribution assumes the uncompressed active
+  size and inflates the total line time past the horizontal total
+  on this panel's small porches, which also explains the observed
+  ~44 Hz frame rate at a 60 Hz mode.  The result reproduces the
+  bootloader's HSA/HBP/HFP word counts (8/28/36) for the panel mode.
+
+* Program the remaining MT6789 controller quirks as the vendor
+  driver does: DSI_WMEM_CONTI in the TX/RX control, no DIS_EOT for
+  video transfers (the vendor only toggles it around HS commands),
+  clock-lane word count of BIT(16) with DSC, and shadow bypass with
+  READ_WORKING instead of FORCE_COMMIT.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 80 +++++++++++++++++++++++++++---
+ 1 file changed, 73 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index 3b830a79d..08f532be5 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -243,6 +243,7 @@ struct mtk_dsi {
+ 	struct clk *hs_clk;
+ 
+ 	u32 data_rate;
++	unsigned long hs_rate;
+ 	unsigned long link_pixelclock;
+ 
+ 	unsigned long mode_flags;
+@@ -492,10 +493,19 @@ static void mtk_dsi_rxtx_control(struct mtk_dsi *dsi)
+ 	if (dsi->mode_flags & MIPI_DSI_CLOCK_NON_CONTINUOUS)
+ 		regval |= HSTX_CKLP_EN;
+ 
+-	if (dsi->mode_flags & MIPI_DSI_MODE_NO_EOT_PACKET)
++	/*
++	 * The vendor driver never sets DIS_EOT for video transfers on
++	 * MT6789 (it only toggles the bit around HS command packets), so
++	 * the generic NO_EOT_PACKET handling must not assert it here.
++	 */
++	if ((dsi->mode_flags & MIPI_DSI_MODE_NO_EOT_PACKET) &&
++	    !dsi->driver_data->mt6789_dphy_timing)
+ 		regval |= DIS_EOT;
+ 
+ 	writel(regval, dsi->regs + DSI_TXRX_CTRL);
++
++	if (dsi->driver_data->mt6789_dphy_timing)
++		writel(DSI_WMEM_CONTI, dsi->regs + DSI_MEM_CONTI);
+ }
+ 
+ static void mtk_dsi_ps_control(struct mtk_dsi *dsi, bool config_vact)
+@@ -543,7 +553,16 @@ static void mtk_dsi_ps_control(struct mtk_dsi *dsi, bool config_vact)
+ 	if (config_vact) {
+ 		vact_nl = FIELD_PREP(VACT_NL, dsi->vm.vactive);
+ 		writel(vact_nl, dsi->regs + DSI_VACT_NL);
+-		writel(ps_wc, dsi->regs + DSI_HSTX_CKL_WC);
++
++		/*
++		 * On MT6789 with DSC the bootloader programs only bit 16
++		 * of the clock-lane word-count register; reproduce that
++		 * instead of writing the pixel stream word count.
++		 */
++		if (dsi->dsc && dsi->driver_data->mt6789_dphy_timing)
++			writel(BIT(16), dsi->regs + DSI_HSTX_CKL_WC);
++		else
++			writel(ps_wc, dsi->regs + DSI_HSTX_CKL_WC);
+ 	}
+ 	writel(ps_val, dsi->regs + DSI_PSCTRL);
+ }
+@@ -706,10 +725,38 @@ static void mtk_dsi_config_vdo_timing(struct mtk_dsi *dsi)
+ 		       dsi->regs + DSI_SIZE_CON);
+ 	}
+ 
+-	if (dsi->driver_data->support_per_frame_lp)
++	if (dsi->dsc && dsi->driver_data->mt6789_dphy_timing) {
++		u32 hsa_byte, hbp_byte, hfp_byte;
++		u32 buf_bpp = dsi->format == MIPI_DSI_FMT_RGB565 ? 2 : 3;
++
++		/*
++		 * With DSC the blanking intervals carry uncompressed
++		 * packets, so their word counts derive from the pixel
++		 * counts at the uncompressed bytes-per-pixel, aligned
++		 * to the 4-byte packet granularity and reduced by the
++		 * packet overheads, as in the vendor calculation.  The
++		 * per-line LP redistribution assumes the uncompressed
++		 * active size and overstates the total line time on
++		 * DSC panels with small porches.
++		 */
++		if (dsi->mode_flags & MIPI_DSI_MODE_VIDEO_SYNC_PULSE) {
++			hsa_byte = ALIGN(vm->hsync_len * buf_bpp - 10, 4);
++			hbp_byte = ALIGN(vm->hback_porch * buf_bpp - 10, 4);
++		} else {
++			hsa_byte = ALIGN(vm->hsync_len * buf_bpp - 4, 4);
++			hbp_byte = ALIGN((vm->hback_porch + vm->hsync_len) *
++					 buf_bpp - 10, 4);
++		}
++		hfp_byte = ALIGN(vm->hfront_porch * buf_bpp - 12, 4);
++
++		writel(hsa_byte, dsi->regs + DSI_HSA_WC);
++		writel(hbp_byte, dsi->regs + DSI_HBP_WC);
++		writel(hfp_byte, dsi->regs + DSI_HFP_WC);
++	} else if (dsi->driver_data->support_per_frame_lp) {
+ 		mtk_dsi_config_vdo_timing_per_frame_lp(dsi);
+-	else
++	} else {
+ 		mtk_dsi_config_vdo_timing_per_line_lp(dsi);
++	}
+ 
+ 	mtk_dsi_ps_control(dsi, false);
+ }
+@@ -882,6 +929,15 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	dsi->data_rate = DIV_ROUND_UP_ULL(dsi->link_pixelclock * bit_per_pixel,
+ 					  dsi->lanes);
+ 
++	/*
++	 * The panel advertises the HS byte clock it expects in hs_rate.
++	 * With a DSC panel with very small porches the compressed-link
++	 * calculation can land below that rate; never run the link
++	 * slower than the panel requires.
++	 */
++	if (dsi->hs_rate > dsi->data_rate)
++		dsi->data_rate = dsi->hs_rate;
++
+ 	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Failed to set data rate: %d\n", ret);
+@@ -905,9 +961,18 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	mtk_dsi_takeover(dsi);
+ 	mtk_dsi_enable(dsi);
+ 
+-	if (dsi->driver_data->has_shadow_ctl)
+-		writel(FORCE_COMMIT | BYPASS_SHADOW,
+-		       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
++	if (dsi->driver_data->has_shadow_ctl) {
++		u32 shadow = FORCE_COMMIT | BYPASS_SHADOW;
++
++		/*
++		 * MT6789 bypasses the shadow registers and reads back the
++		 * working set instead of force-committing, matching the
++		 * vendor driver's shadow programming for this SoC.
++		 */
++		if (dsi->driver_data->mt6789_dphy_timing)
++			shadow = BYPASS_SHADOW | READ_WORKING;
++		writel(shadow, dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
++	}
+ 
+ 	mtk_dsi_reset_engine(dsi);
+ 	mtk_dsi_set_cmd_mode(dsi);
+@@ -1186,6 +1251,7 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
+ 	dsi->format = device->format;
+ 	dsi->mode_flags = device->mode_flags;
+ 	dsi->dsc = device->dsc;
++	dsi->hs_rate = device->hs_rate;
+ 	dsi->next_bridge = devm_drm_of_get_bridge(dev, dev->of_node, 1, 0);
+ 	if (IS_ERR(dsi->next_bridge)) {
+ 		ret = PTR_ERR(dsi->next_bridge);
+-- 
+2.55.0
+

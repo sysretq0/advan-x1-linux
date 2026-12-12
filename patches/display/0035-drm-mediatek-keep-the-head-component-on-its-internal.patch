@@ -1,0 +1,42 @@
+From 3406cc164f70e4b7b166c89b485ecbd61f88ddc1 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 11 Dec 2026 02:26:17 +0700
+Subject: [PATCH 35/48] drm/mediatek: keep the head component on its internal
+ background colour
+
+The bootloader can leave OVL_BGCLR_SEL_IN set on the head overlay, which
+makes it fetch the background colour from an upstream block that is
+clock gated at that point and stalls the overlay frame. Deselect the
+external background colour on the head component before configuring it.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_crtc.c | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index 6cad9420b..003341a80 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -422,7 +422,17 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
+ 
+ 		mtk_ddp_comp_set_dsc(comp, dsc);
+ 
+-		if (i == 1)
++		/*
++		 * The head component has no upstream block to take its
++		 * background colour from, but the bootloader may leave the
++		 * external background colour input selected; a gated
++		 * upstream block then stalls the overlay. Force the
++		 * internal background colour on the head and only select
++		 * the input for the second component.
++		 */
++		if (i == 0)
++			mtk_ddp_comp_bgclr_in_off(comp);
++		else if (i == 1)
+ 			mtk_ddp_comp_bgclr_in_on(comp);
+ 
+ 		mtk_ddp_comp_config(comp, width, height, vrefresh, bpc, NULL);
+-- 
+2.55.0
+

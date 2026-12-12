@@ -1,0 +1,122 @@
+From 52502e28824a385286936544f5f94221be4c6ca6 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 13 Dec 2026 00:28:47 +0700
+Subject: [PATCH 47/48] drm/mediatek: dither/postmask: MT6789 shadow bypass and
+ DRAM mode
+
+The MT6789 vendor platform data marks both DITHER and POSTMASK with
+support_shadow=false; the DITHER needs its shadow registers bypassed
+(need_bypass_shadow) or its relay configuration only latches at EOF.
+
+POSTMASK on MT6789 additionally runs in the vendor's DRAM mode:
+with no round-corner DRAM buffers available in mainline this is the
+forced-relay variant -- constant-alpha blend config, ROI/mask
+background colours, and CFG with DRAM_MODE, BGCLR_IN_SEL, GCLAST_EN
+and STALL_CG_ON on top of relay mode.  Without the extended config
+the block neither signals last-in-group nor stalls clock gating
+correctly for the downstream DSC/DSI.
+
+Gate both behaviours on the MT6789 compatibles, following the
+existing need_obuf_sw pattern in this driver.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.c | 46 +++++++++++++++++++++++++
+ 1 file changed, 46 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+index c1a3a5bef..76bb85807 100644
+--- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
++++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+@@ -29,6 +29,8 @@
+ #define DITHER_ENGINE_EN			BIT(1)
+ #define DISP_DITHERING				BIT(2)
+ #define DISP_REG_DITHER_SIZE			0x0030
++#define DISP_REG_DITHER_SHADOW			0x0100
++#define DITHER_BYPASS_SHADOW			BIT(0)
+ #define DISP_REG_DITHER_5			0x0114
+ #define DISP_REG_DITHER_7			0x011c
+ #define DISP_REG_DITHER_15			0x013c
+@@ -88,7 +90,15 @@
+ #define POSTMASK_EN					BIT(0)
+ #define DISP_REG_POSTMASK_CFG			0x0020
+ #define POSTMASK_RELAY_MODE				BIT(0)
++#define POSTMASK_DRAM_MODE				BIT(1)
++#define POSTMASK_BGCLR_IN_SEL				BIT(2)
++#define POSTMASK_GCLAST_EN				BIT(6)
++#define POSTMASK_STALL_CG_ON				BIT(8)
+ #define DISP_REG_POSTMASK_SIZE			0x0030
++#define DISP_REG_POSTMASK_BLEND_CFG		0x0050
++#define POSTMASK_BLEND_A_EN				BIT(0)
++#define DISP_REG_POSTMASK_ROI_BGCLR		0x0054
++#define DISP_REG_POSTMASK_MASK_CLR		0x0058
+ 
+ #define DISP_REG_UFO_START			0x0000
+ #define UFO_BYPASS				BIT(2)
+@@ -99,6 +109,8 @@ struct mtk_ddp_comp_dev {
+ 	struct cmdq_client_reg cmdq_reg;
+ 	const struct drm_dsc_config *dsc;
+ 	bool need_obuf_sw;
++	bool dither_bypass_shadow;
++	bool postmask_dram_mode;
+ };
+ 
+ void mtk_ddp_write(struct cmdq_pkt *cmdq_pkt, unsigned int value,
+@@ -192,6 +204,12 @@ static void mtk_dither_config(struct device *dev, unsigned int w,
+ {
+ 	struct mtk_ddp_comp_dev *priv = dev_get_drvdata(dev);
+ 
++	if (priv->dither_bypass_shadow)
++		mtk_ddp_write_mask(cmdq_pkt, DITHER_BYPASS_SHADOW,
++				   &priv->cmdq_reg, priv->regs,
++				   DISP_REG_DITHER_SHADOW,
++				   DITHER_BYPASS_SHADOW);
++
+ 	mtk_ddp_write(cmdq_pkt, w << 16 | h, &priv->cmdq_reg, priv->regs, DISP_REG_DITHER_SIZE);
+ 	mtk_ddp_write(cmdq_pkt, DITHER_RELAY_MODE, &priv->cmdq_reg, priv->regs,
+ 		      DISP_REG_DITHER_CFG);
+@@ -434,6 +452,32 @@ static void mtk_postmask_config(struct device *dev, unsigned int w,
+ {
+ 	struct mtk_ddp_comp_dev *priv = dev_get_drvdata(dev);
+ 
++	if (priv->postmask_dram_mode) {
++		/*
++		 * DRAM mode with forced relay (no round-corner DRAM
++		 * buffers in mainline): constant-alpha blending against
++		 * the internal background colour, last-in-group signalling
++		 * and clock gating stalled while the group is in flight,
++		 * matching the vendor POSTMASK_DRAM_MODE configuration.
++		 */
++		mtk_ddp_write_relaxed(cmdq_pkt, POSTMASK_BLEND_A_EN,
++				      &priv->cmdq_reg, priv->regs,
++				      DISP_REG_POSTMASK_BLEND_CFG);
++		mtk_ddp_write_relaxed(cmdq_pkt, 0xff000000, &priv->cmdq_reg,
++				      priv->regs, DISP_REG_POSTMASK_ROI_BGCLR);
++		mtk_ddp_write_relaxed(cmdq_pkt, 0xff000000, &priv->cmdq_reg,
++				      priv->regs, DISP_REG_POSTMASK_MASK_CLR);
++		mtk_ddp_write(cmdq_pkt, w << 16 | h, &priv->cmdq_reg,
++			      priv->regs, DISP_REG_POSTMASK_SIZE);
++		mtk_ddp_write(cmdq_pkt,
++			      POSTMASK_RELAY_MODE | POSTMASK_DRAM_MODE |
++			      POSTMASK_BGCLR_IN_SEL | POSTMASK_GCLAST_EN |
++			      POSTMASK_STALL_CG_ON,
++			      &priv->cmdq_reg, priv->regs,
++			      DISP_REG_POSTMASK_CFG);
++		return;
++	}
++
+ 	mtk_ddp_write(cmdq_pkt, w << 16 | h, &priv->cmdq_reg, priv->regs,
+ 		      DISP_REG_POSTMASK_SIZE);
+ 	mtk_ddp_write(cmdq_pkt, POSTMASK_RELAY_MODE, &priv->cmdq_reg,
+@@ -894,6 +938,8 @@ int mtk_ddp_comp_init(struct device *dev, struct device_node *node, struct mtk_d
+ 	 * the encoded picture is narrower than 1440 pixels.
+ 	 */
+ 	priv->need_obuf_sw = of_device_is_compatible(node, "mediatek,mt6789-disp-dsc");
++	priv->dither_bypass_shadow = of_device_is_compatible(node, "mediatek,mt6789-disp-dither");
++	priv->postmask_dram_mode = of_device_is_compatible(node, "mediatek,mt6789-disp-postmask");
+ 
+ 	ret = devm_add_action_or_reset(dev, mtk_ddp_comp_clk_put, priv->clk);
+ 	if (ret)
+-- 
+2.55.0
+
