@@ -1,0 +1,189 @@
+# Upstream submission
+
+The MT6789 work is split into six independent series under `patches/`.
+Each directory is a standalone series with its own cover letter
+(`0000-cover-letter.patch`) and `base-commit: v7.4-rc6`. Cover letters are
+documentation only and are not listed in `patches/series`.
+
+## Order and dependencies
+
+| Order | Series | Patches | Subsystem |
+| :--- | :--- | :--- | :--- |
+| 1 | `clk/` | 6 | clock providers |
+| 2 | `pinctrl/` | 2 | pin controller |
+| 3 | `pwrap/` | 3 | PMIC wrapper + MT6366 |
+| 4 | `pmdomain/` | 3 | SCPSYS power domains |
+| 5 | `ufs/` | 1 | UFS host binding |
+| 6 | `arm64-dts/` | 8 | board/SoC device trees |
+
+`arm64-dts` uses the bindings and drivers of the first five series, so send
+it only after they are accepted (or at least reviewed). The other series are
+independent of each other.
+
+## Recipients
+
+Generated from `scripts/get_maintainer.pl` on the applied tree. Re-run it
+before sending, the lists change:
+
+```sh
+cd <applied-tree>
+scripts/get_maintainer.pl --git --no-rolestats <files-of-the-series>
+```
+
+### clk
+
+To:
+- Stephen Boyd `<sboyd@kernel.org>`
+- Matthias Brugger `<matthias.bgg@gmail.com>`
+
+Cc:
+- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
+- Brian Masney `<bmasney+clk@redhat.com>`
+- Jerome Brunet `<jbrunet+clk@baylibre.com>`
+- `devicetree@vger.kernel.org` (binding patches)
+- `linux-clk@vger.kernel.org`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+### pinctrl
+
+To:
+- Linus Walleij `<linusw@kernel.org>`
+- Sean Wang `<sean.wang@kernel.org>`
+
+Cc:
+- Matthias Brugger `<matthias.bgg@gmail.com>`
+- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
+- `devicetree@vger.kernel.org` (binding patch)
+- `linux-gpio@vger.kernel.org`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+### pwrap
+
+To:
+- Matthias Brugger `<matthias.bgg@gmail.com>`
+- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
+
+Cc:
+- Rob Herring `<robh@kernel.org>`
+- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
+- Conor Dooley `<conor+dt@kernel.org>`
+- `devicetree@vger.kernel.org`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+### pmdomain
+
+To:
+- Ulf Hansson `<ulfh@kernel.org>`
+- Lee Jones `<lee@kernel.org>` (the SCPSYS MFD binding)
+
+Cc:
+- Matthias Brugger `<matthias.bgg@gmail.com>`
+- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
+- Rob Herring `<robh@kernel.org>`
+- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
+- Conor Dooley `<conor+dt@kernel.org>`
+- `devicetree@vger.kernel.org`
+- `linux-pm@vger.kernel.org`
+- `mfd@lists.linux.dev`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+### ufs
+
+To:
+- Peter Wang `<peter.wang@mediatek.com>`
+- Chaotian Jing `<chaotian.jing@mediatek.com>`
+
+Cc:
+- Alim Akhtar `<alim.akhtar@samsung.com>`
+- Bart Van Assche `<bvanassche@acm.org>`
+- Bean Huo `<beanhuo@micron.com>`
+- Rob Herring `<robh@kernel.org>`
+- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
+- Conor Dooley `<conor+dt@kernel.org>`
+- `devicetree@vger.kernel.org`
+- `linux-scsi@vger.kernel.org`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+### arm64-dts
+
+To:
+- Matthias Brugger `<matthias.bgg@gmail.com>`
+
+Cc:
+- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
+- Rob Herring `<robh@kernel.org>`
+- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
+- Conor Dooley `<conor+dt@kernel.org>`
+- `devicetree@vger.kernel.org`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+## git send-email setup
+
+Nothing is configured in this container yet. The identity must match the
+`Signed-off-by` address; the patches use `dikyvinus@gmail.com` while the
+global git identity is `sysretq0@proton.me` - pick one before sending.
+
+Gmail (needs an app password, not the account password):
+
+```sh
+git config --global sendemail.smtpserver smtp.gmail.com
+git config --global sendemail.smtpserverport 587
+git config --global sendemail.smtpencryption tls
+git config --global sendemail.smtpuser dikyvinus@gmail.com
+git config --global sendemail.from "Diky Vinus <dikyvinus@gmail.com>"
+git config --global sendemail.confirm auto
+git config --global sendemail.chainreplyto false
+git config --global sendemail.thread true
+```
+
+Proton (via Proton Bridge, which must run locally):
+
+```sh
+git config --global sendemail.smtpserver 127.0.0.1
+git config --global sendemail.smtpserverport 1025
+git config --global sendemail.smtpencryption none
+git config --global sendemail.smtpuser sysretq0@proton.me
+```
+
+Send a series (dry run first - it prints the mails without sending):
+
+```sh
+cd /work/mainline/advan-x1-linux
+git send-email --dry-run \
+  --to='Stephen Boyd <sboyd@kernel.org>' \
+  --to='Matthias Brugger <matthias.bgg@gmail.com>' \
+  --cc='AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>' \
+  --cc='linux-clk@vger.kernel.org' \
+  --cc='linux-mediatek@lists.infradead.org' \
+  --cc='linux-arm-kernel@lists.infradead.org' \
+  --cc='linux-kernel@vger.kernel.org' \
+  patches/clk/0000-cover-letter.patch patches/clk/00[0-9][1-9]-*.patch
+```
+
+`git send-email` asks for the SMTP password unless it is in a credential
+store. Use `--smtp-server` to test against a local MTA instead.
+
+## Pre-send checklist
+
+- [ ] `patches/series` applies cleanly to `v7.4-rc6`.
+- [ ] `checkpatch --strict` is clean (the pinctrl pin table has the same
+      `MTK_PIN(` CHECKs as every upstream MediaTek pinctrl header).
+- [ ] `dt_binding_check` and `dtbs_check` are clean.
+- [ ] The board boots from a healthy rootfs and the result is quoted in the
+      cover letter ("Tested-by" only if someone else ran it).
+- [ ] Provenance of the MediaTek-copyright files is resolved (permission
+      and `Co-developed-by:` / sign-offs from the original authors).
+- [ ] Each cover letter has a real subject, a summary and `base-commit`.
+- [ ] `git send-email --dry-run` shows the expected To/Cc and threading.
