@@ -1,0 +1,23 @@
+# MT6789 patch application order.
+# Paths are relative to this directory. Cover letters are not applied.
+clk/0001-dt-bindings-clock-mediatek-add-MT6789-clock-and-rese.patch
+clk/0002-dt-bindings-clock-mediatek-add-MT6789-clock-controll.patch
+clk/0003-clk-mediatek-add-MT6789-apmixedsys-clock-driver.patch
+clk/0004-clk-mediatek-add-MT6789-topckgen-clock-driver.patch
+clk/0005-clk-mediatek-add-MT6789-infracfg_ao-clock-driver.patch
+clk/0006-clk-mediatek-add-MT6789-imp_iic_wrap-clock-driver.patch
+pinctrl/0001-dt-bindings-pinctrl-mediatek-add-MT6789-pinctrl-bind.patch
+pinctrl/0002-pinctrl-mediatek-add-MT6789-pinctrl-driver.patch
+pwrap/0001-dt-bindings-soc-mediatek-pwrap-add-MT6789-compatible.patch
+pwrap/0002-soc-mediatek-pwrap-add-MT6789-support.patch
+pwrap/0003-soc-mediatek-pwrap-add-MT6366-PMIC-support.patch
+pmdomain/0001-dt-bindings-power-mediatek-add-MT6789-power-domain-I.patch
+pmdomain/0002-pmdomain-mediatek-add-MT6789-power-domains.patch
+ufs/0001-dt-bindings-ufs-mediatek-describe-the-MT6789-host.patch
+arm64-dts/0001-dt-bindings-arm-mediatek-add-the-Advan-X1.patch
+arm64-dts/0002-arm64-dts-mediatek-add-MT6789-SoC-and-Advan-X1-board.patch
+arm64-dts/0003-arm64-dts-mediatek-add-PMIC-support-to-MT6789-and-th.patch
+arm64-dts/0004-arm64-dts-mediatek-add-UFS-to-MT6789-and-the-Advan-X.patch
+arm64-dts/0005-arm64-dts-mediatek-add-ramoops-pstore-to-the-Advan-X.patch
+arm64-dts/0006-arm64-dts-mediatek-disable-MCQ-on-the-MT6789-UFS-hos.patch
+arm64-dts/0007-arm64-dts-mediatek-give-the-MT6789-UFS-node-a-clock-.patch

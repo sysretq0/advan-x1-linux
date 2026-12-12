@@ -1,7 +1,7 @@
-From a5e339d7d0cdc5e33e023c756bba5438b60eef3c Mon Sep 17 00:00:00 2001
+From 2051f5a7475d2ff767fdfb1764611804d505bfb0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:22:05 +0700
-Subject: [PATCH 02/18] dt-bindings: clock: mediatek: add MT6789 clock
+Subject: [PATCH 2/6] dt-bindings: clock: mediatek: add MT6789 clock
  controllers
 
 Document the MT6789 system clock controllers (topckgen, apmixedsys and
