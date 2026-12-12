@@ -1,0 +1,32 @@
+From dd047610929401613a84e8f7a420d9e7c1e93094 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 12 Dec 2026 22:22:13 +0700
+Subject: [PATCH 0/3] soc: mediatek: add MT6789 pwrap and MT6366 support
+
+Add MT6789 PMIC wrapper and MT6366 PMIC support.
+
+The MT6789 wrapper uses the WACS2 register layout at 0x880..0x8a8 with
+the interrupt enable at 0x450 and the four-clock DT layout (spi, wrap,
+ulposc, ulposc_osc). The MT6366 uses the MT6358 register map with the
+wrapper registers at 0x040c; the read/write test registers and chip ID
+0x6610 were checked on a live device.
+
+The binding keeps the existing clock-name sets and only requires four
+clocks for the MT6789 compatible.
+
+Based on v7.4-rc6.
+
+Diky Vinus (3):
+  dt-bindings: soc: mediatek: pwrap: add MT6789 compatible
+  soc: mediatek: pwrap: add MT6789 support
+  soc: mediatek: pwrap: add MT6366 PMIC support
+
+ .../bindings/soc/mediatek/mediatek,pwrap.yaml | 22 ++++++--
+ drivers/soc/mediatek/mtk-pmic-wrap.c          | 51 +++++++++++++++++++
+ 2 files changed, 69 insertions(+), 4 deletions(-)
+
+-- 
+2.55.0
+
+base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+
