@@ -1,20 +1,20 @@
-From c8bfb6db26d9d932a6daade9912ee93102f811ec Mon Sep 17 00:00:00 2001
+From 1e85b438f9883feb4402bc956c0cb202c39e327c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 17:17:45 +0700
-Subject: [PATCH 7/7] arm64: dts: mediatek: give the MT6789 UFS node a clock
- frequency table
+Subject: [PATCH 8/8] arm64: dts: mediatek: add a clock frequency table to the
+ MT6789 UFS node
 
 ufshcd_pltfrm only builds its clock list from "clock-names" when
 "freq-table-hz" is present; without it the list stays empty and
-ufshcd_setup_clocks() never enables the UFS clocks.  The host then
-runs on whatever the bootloader left enabled, and clk_disable_unused
-turns those gates off at late_initcall_sync while the controller IRQ
-is still live: the next ufshcd_intr read of REG_INTERRUPT_STATUS takes
-a synchronous external abort and panics the Advan X1.
+ufshcd_setup_clocks() never enables the UFS clocks. The host then runs
+on whatever the bootloader left enabled, and clk_disable_unused turns
+those gates off at late_initcall_sync while the controller IRQ is still
+live: the next ufshcd_intr read of REG_INTERRUPT_STATUS takes a
+synchronous external abort and panics the Advan X1.
 
 Describe the seven clocks with an all-zero table: no rate is forced at
 init (0 means parent or fixed-rate), but the driver now owns the clocks
-and gates them itself with the IRQ disabled first.  The vendor device
+and gates them itself with the IRQ disabled first. The vendor device
 tree uses the same property with all-zero entries, and mt8195 does too.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
@@ -23,10 +23,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 2 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index a6390b7c5..770cbcf82 100644
+index c6ea1e07a..86dd9ae69 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -244,6 +244,8 @@ ufs: ufs@11270000 {
+@@ -336,6 +336,8 @@ ufs: ufs@11270000 {
  				 <&topckgen CLK_TOP_UFS_SEL>;
  			clock-names = "ufs", "ufs_mp", "unipro_tick", "unipro_sys",
  				      "ufs_aes", "ufsfde_ck", "ufs_ck";
