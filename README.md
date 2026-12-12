@@ -13,6 +13,8 @@ This repository is the distro-facing layer:
 - `build/` - prepare/configure/build/pack/deploy scripts.
 - `initramfs/` - minimal initramfs (static C PID 1 + BusyBox rescue).
 - `.github/workflows/` - cached CI (kernel build + patch checks).
+- `docs/` - bring-up log (`display-bringup.md`) and upstream submission
+  notes (`submission.md`).
 
 The boot chain is Loki-U-Boot: a FIT image (`advan-x1.itb`) with the kernel,
 board DTB and initramfs, plus `boot.scr`/`uEnv.txt`, is read from the boot
