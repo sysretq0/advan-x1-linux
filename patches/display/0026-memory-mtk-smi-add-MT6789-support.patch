@@ -1,4 +1,4 @@
-From e817bed99a4860c9a91e7185622fcda1df417f5f Mon Sep 17 00:00:00 2001
+From ec38a0b0cb725dab833135826c14937168c1e0af Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:41 +0700
 Subject: [PATCH 26/55] memory: mtk-smi: add MT6789 support

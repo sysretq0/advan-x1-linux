@@ -1,4 +1,4 @@
-From 8a0a4cd879f021d9a950021ae67b57dce6e24b96 Mon Sep 17 00:00:00 2001
+From 2360c70d4d5b0b2211fc4d5cef92b1c21f76585c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:30 +0700
 Subject: [PATCH 13/55] dt-bindings: display: mediatek: add MT6789 DDP

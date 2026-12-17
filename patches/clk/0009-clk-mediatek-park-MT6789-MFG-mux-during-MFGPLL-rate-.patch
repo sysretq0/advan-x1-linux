@@ -1,4 +1,4 @@
-From 642c3b82c8e332043944db50efbd32da9c620933 Mon Sep 17 00:00:00 2001
+From dc72ed1071af7511ef26a92f8964ef361a974cdc Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:56 +0000
 Subject: [PATCH 9/9] clk: mediatek: park MT6789 MFG mux during MFGPLL rate
@@ -16,7 +16,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 142 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/clk/mediatek/clk-mt6789-topckgen.c b/drivers/clk/mediatek/clk-mt6789-topckgen.c
-index 57e1edda0..b4f6640c4 100644
+index 6936c4a6d..291942f54 100644
 --- a/drivers/clk/mediatek/clk-mt6789-topckgen.c
 +++ b/drivers/clk/mediatek/clk-mt6789-topckgen.c
 @@ -4,7 +4,10 @@
@@ -31,7 +31,7 @@ index 57e1edda0..b4f6640c4 100644
  
  #include "clk-gate.h"
 @@ -1201,25 +1204,153 @@ static const struct mtk_composite top_composites[] = {
- 		 16/* lsb */),
+ 		 16),
  };
  
 -static const struct mtk_clk_desc topck_desc = {
@@ -129,8 +129,8 @@ index 57e1edda0..b4f6640c4 100644
 +		goto unregister_factors;
 +
 +	r = mtk_clk_register_composites(&pdev->dev, top_composites,
-+					 ARRAY_SIZE(top_composites), base,
-+					 &mt6789_clk_lock, top_clk_data);
++					ARRAY_SIZE(top_composites), base,
++					&mt6789_clk_lock, top_clk_data);
 +	if (r)
 +		goto unregister_muxes;
 +

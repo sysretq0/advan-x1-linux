@@ -1,4 +1,4 @@
-From f7814ed988a8d94b0d5b2277187b6eff2cf83ed6 Mon Sep 17 00:00:00 2001
+From 4c2576096bdfd828743f3259099c96a8f937209a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:55 +0000
 Subject: [PATCH 8/9] clk: mediatek: add MT6789 MFGCFG clock driver
@@ -21,7 +21,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  create mode 100644 drivers/clk/mediatek/clk-mt6789-mfgcfg.c
 
 diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
-index 254ce6209..9c715fa71 100644
+index b419200d3..4241c301b 100644
 --- a/drivers/clk/mediatek/Kconfig
 +++ b/drivers/clk/mediatek/Kconfig
 @@ -314,6 +314,16 @@ config COMMON_CLK_MT6789
@@ -42,16 +42,17 @@ index 254ce6209..9c715fa71 100644
  	tristate "Clock driver for MediaTek MT6789 imp_iic_wrap"
  	depends on COMMON_CLK_MT6789
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
-index dda960f9d..00b1745b9 100644
+index d432dcadf..3e69b5b41 100644
 --- a/drivers/clk/mediatek/Makefile
 +++ b/drivers/clk/mediatek/Makefile
-@@ -26,5 +26,6 @@ obj-$(CONFIG_COMMON_CLK_MT6779_AUDSYS) += clk-mt6779-aud.o
+@@ -26,6 +26,7 @@ obj-$(CONFIG_COMMON_CLK_MT6779_AUDSYS) += clk-mt6779-aud.o
  obj-$(CONFIG_COMMON_CLK_MT6789) += clk-mt6789-apmixedsys.o \
  				   clk-mt6789-topckgen.o \
  				   clk-mt6789-infracfg_ao.o
 +obj-$(CONFIG_COMMON_CLK_MT6789_MFGCFG) += clk-mt6789-mfgcfg.o
  obj-$(CONFIG_COMMON_CLK_MT6789_IMP_IIC_WRAP) += clk-mt6789-imp_iic_wrap.o
  obj-$(CONFIG_COMMON_CLK_MT6795) += clk-mt6795-apmixedsys.o clk-mt6795-infracfg.o \
+ 				   clk-mt6795-pericfg.o clk-mt6795-topckgen.o
 diff --git a/drivers/clk/mediatek/clk-mt6789-mfgcfg.c b/drivers/clk/mediatek/clk-mt6789-mfgcfg.c
 new file mode 100644
 index 000000000..fd6865fca

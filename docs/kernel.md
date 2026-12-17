@@ -9,32 +9,20 @@ developed and apply-tested on. Bumping the base means re-running
 `patches/`, applied in the order listed in `patches/series` by
 `build/prepare-kernel.sh`:
 
-| Patch | Subject |
-| :--- | :--- |
-| 0001-0002 | dt-bindings: clock: MT6789 clock and reset IDs, controllers |
-| 0003 | clk: mediatek: MT6789 apmixedsys |
-| 0004 | clk: mediatek: MT6789 topckgen |
-| 0005 | clk: mediatek: MT6789 infracfg_ao |
-| 0006 | clk: mediatek: MT6789 imp_iic_wrap |
-| 0007-0008 | pinctrl: MT6789 binding and driver (222 pins, 160 EINT) |
-| 0009-0012 | pwrap: arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC |
-| 0013-0015 | power domains: MT6789 binding and driver (15 domains) |
-| 0016 | dt-bindings: UFS host for MT6789 |
-| 0017 | dt-bindings: Advan X1 board compatible |
-| 0018 | arm64: dts: MT6789 SoC + Advan X1 board (stage 1) |
-| 0019 | arm64: dts: MT6789 SCPSYS power domains |
-| 0020 | arm64: dts: PMIC, regulators and RTC |
-| 0021 | arm64: dts: UFS and VEMC regulator |
-| 0022 | arm64: dts: ramoops pstore window |
-| 0023 | arm64: dts: disable MCQ on the MT6789 UFS host |
-| 0024 | arm64: dts: UFS clock frequency table |
-| 0025 | arm64: dts: fix MT6789 32 kHz oscillator frequency |
-| 0026 | arm64: dts: add MT6789 imp_iic_wrap clock controller nodes |
-| 0027 | arm64: dts: add UART0 pinctrl state on the Advan X1 |
+| Series | Patches | Subject |
+| :--- | :--- | :--- |
+| clk | 0001-0009 | MT6789 clock/reset IDs, clock controllers, apmixedsys, topckgen, infracfg_ao, imp_iic_wrap, MFGCFG, MFG mux park fix |
+| pinctrl | 0001-0002 | MT6789 pinctrl binding and driver (222 pins, 160 EINT) |
+| pwrap | 0001-0004 | arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC |
+| pmdomain | 0001-0005 | MT6789 power domains, MFG supplies, regulator coupler |
+| ufs | 0001 | MT6789 UFS host binding |
+| gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
+| watchdog | 0001 | MTK watchdog MT6789 compatible |
+| arm64-dts | 0001-0013 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl |
+| display | 0001-0055 | MT6789 display pipeline (mmsys, mutex, DRM/KMS DDP/DSI/DSC, panel, PHY, I2C6, PWM, SMI/IOMMU, GCE, DTS wiring) |
 
-The display series and its bring-up fixups were reverted from `main`; display
-development lives on the `display-v2` branch. The register work, boot logs and
-conclusions are kept in [`docs/display-bringup.md`](display-bringup.md).
+The display fixups are included in the `display-v2` branch; the register work,
+boot logs and conclusions are kept in [`docs/display-bringup.md`](display-bringup.md).
 
 Notes:
 

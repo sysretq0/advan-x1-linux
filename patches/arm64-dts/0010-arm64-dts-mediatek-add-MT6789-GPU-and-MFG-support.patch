@@ -1,7 +1,7 @@
-From 8a009518a9edfdeaa88525dbce8bce4fac2e3062 Mon Sep 17 00:00:00 2001
+From 3189bc0c7b355d5729580756fb0b4b96e20cbbf4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:57 +0000
-Subject: [PATCH 10/10] arm64: dts: mediatek: add MT6789 GPU and MFG support
+Subject: [PATCH 10/13] arm64: dts: mediatek: add MT6789 GPU and MFG support
 
 Describe the Mali-G57 MC2 GPU, the MFGCFG clock controller and the
 GPU OPP table on MT6789, add the MFG clock/supply references to the
@@ -15,10 +15,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 111 insertions(+), 3 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 2e58b40ea..9668bcbfb 100644
+index a48368425..35b159992 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -106,6 +106,19 @@ vproc12 {
+@@ -97,6 +97,19 @@ vproc12 {
  				regulator-always-on;
  			};
  
@@ -38,7 +38,7 @@ index 2e58b40ea..9668bcbfb 100644
  			vs2 {
  				regulator-name = "vs2";
  				regulator-min-microvolt = <500000>;
-@@ -179,6 +192,17 @@ vcn28 {
+@@ -170,6 +183,17 @@ vcn28 {
  				regulator-always-on;
  			};
  
@@ -56,7 +56,7 @@ index 2e58b40ea..9668bcbfb 100644
  			vsram-others {
  				regulator-name = "vsram_others";
  				regulator-min-microvolt = <500000>;
-@@ -258,6 +282,19 @@ rtc {
+@@ -249,6 +273,19 @@ rtc {
  	};
  };
  
@@ -77,10 +77,10 @@ index 2e58b40ea..9668bcbfb 100644
  	vcc-supply = <&mt6366_vemc_reg>;
  	status = "okay";
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 665608ccd..3931b74ea 100644
+index 53c2339ae..4e4e45785 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -144,6 +144,50 @@ ulposc: oscillator-ulp {
+@@ -141,6 +141,50 @@ ulposc: oscillator-ulp {
  		clock-output-names = "ulposc";
  	};
  
@@ -131,7 +131,7 @@ index 665608ccd..3931b74ea 100644
  	psci {
  		compatible = "arm,psci-1.0";
  		method = "smc";
-@@ -287,22 +331,26 @@ power-domain@MT6789_POWER_DOMAIN_CONN {
+@@ -252,22 +296,26 @@ power-domain@MT6789_POWER_DOMAIN_CONN {
  
  				mfg0: power-domain@MT6789_POWER_DOMAIN_MFG0 {
  					reg = <MT6789_POWER_DOMAIN_MFG0>;
@@ -161,7 +161,7 @@ index 665608ccd..3931b74ea 100644
  							reg = <MT6789_POWER_DOMAIN_MFG3>;
  							#power-domain-cells = <0>;
  						};
-@@ -356,6 +404,29 @@ power-domain@MT6789_POWER_DOMAIN_CAM_RAWB {
+@@ -321,6 +369,29 @@ power-domain@MT6789_POWER_DOMAIN_CAM_RAWB {
  			};
  		};
  

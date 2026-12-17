@@ -1,4 +1,4 @@
-From 71fde9679e81ee6cf18d3c29c0edee830b36a9d0 Mon Sep 17 00:00:00 2001
+From eeeacb94b9e27cba981031390e98a52eb4f036c7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 10:49:11 +0000
 Subject: [PATCH 52/55] arm64: dts: mediatek: wire the MT6789 display pipeline
@@ -10,17 +10,16 @@ from the board file, following the MT8188/MT8195 layout. The DSI input
 is port 0 and the panel output is port 1.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
-
 ---
  .../boot/dts/mediatek/mt6789-advan-x1.dts     |  66 +++++++-
  arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 151 +++++++++++++++++-
  2 files changed, 209 insertions(+), 8 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 8b9217ef0..2e58b40ea 100644
+index acce74434..32ed93e85 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -291,6 +291,50 @@ outn: outn {
+@@ -344,6 +344,50 @@ outn: outn {
  	};
  };
  
@@ -71,7 +70,7 @@ index 8b9217ef0..2e58b40ea 100644
  &mipi_tx0 {
  	status = "okay";
  };
-@@ -298,6 +342,25 @@ &mipi_tx0 {
+@@ -351,6 +395,25 @@ &mipi_tx0 {
  &dsi0 {
  	status = "okay";
  
@@ -97,7 +96,7 @@ index 8b9217ef0..2e58b40ea 100644
  	panel@0 {
  		compatible = "chipone,icnl9922c";
  		reg = <0>;
-@@ -317,6 +380,3 @@ panel_in: endpoint {
+@@ -370,6 +433,3 @@ panel_in: endpoint {
  	};
  };
  
@@ -105,10 +104,10 @@ index 8b9217ef0..2e58b40ea 100644
 -	remote-endpoint = <&panel_in>;
 -};
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 3c66e2156..665608ccd 100644
+index 762ab333e..f129f3de5 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -495,6 +495,22 @@ ovl0: ovl@14005000 {
+@@ -584,6 +584,22 @@ ovl0: ovl@14005000 {
  			iommus = <&disp_iommu M4U_PORT_L0_OVL_RDMA0_HDR>,
  				 <&disp_iommu M4U_PORT_L0_OVL_RDMA0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -131,7 +130,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		rdma0: rdma@14007000 {
-@@ -505,6 +521,24 @@ rdma0: rdma@14007000 {
+@@ -594,6 +610,24 @@ rdma0: rdma@14007000 {
  			interrupts = <GIC_SPI 289 IRQ_TYPE_LEVEL_HIGH 0>;
  			iommus = <&disp_iommu M4U_PORT_L1_DISP_RDMA0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -156,7 +155,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		color0: color@14009000 {
-@@ -514,6 +548,24 @@ color0: color@14009000 {
+@@ -603,6 +637,24 @@ color0: color@14009000 {
  			clocks = <&mmsys CLK_MM_DISP_COLOR0>;
  			interrupts = <GIC_SPI 291 IRQ_TYPE_LEVEL_HIGH 0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -181,7 +180,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		ccorr0: ccorr@1400b000 {
-@@ -523,6 +575,24 @@ ccorr0: ccorr@1400b000 {
+@@ -612,6 +664,24 @@ ccorr0: ccorr@1400b000 {
  			clocks = <&mmsys CLK_MM_DISP_CCORR0>;
  			interrupts = <GIC_SPI 292 IRQ_TYPE_LEVEL_HIGH 0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -206,7 +205,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		aal0: aal@1400c000 {
-@@ -532,6 +602,24 @@ aal0: aal@1400c000 {
+@@ -621,6 +691,24 @@ aal0: aal@1400c000 {
  			clocks = <&mmsys CLK_MM_DISP_AAL0>;
  			interrupts = <GIC_SPI 294 IRQ_TYPE_LEVEL_HIGH 0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -231,7 +230,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		gamma0: gamma@1400d000 {
-@@ -541,6 +629,22 @@ gamma0: gamma@1400d000 {
+@@ -630,6 +718,22 @@ gamma0: gamma@1400d000 {
  			clocks = <&mmsys CLK_MM_DISP_GAMMA0>;
  			interrupts = <GIC_SPI 295 IRQ_TYPE_LEVEL_HIGH 0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -254,7 +253,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		postmask0: postmask@1400e000 {
-@@ -551,6 +655,20 @@ postmask0: postmask@1400e000 {
+@@ -640,6 +744,20 @@ postmask0: postmask@1400e000 {
  			interrupts = <GIC_SPI 296 IRQ_TYPE_LEVEL_HIGH 0>;
  			iommus = <&disp_iommu M4U_PORT_L0_DISP_POSTMASK0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -275,7 +274,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		dither0: dither@1400f000 {
-@@ -560,6 +678,20 @@ dither0: dither@1400f000 {
+@@ -649,6 +767,20 @@ dither0: dither@1400f000 {
  			clocks = <&mmsys CLK_MM_DISP_DITHER0>;
  			interrupts = <GIC_SPI 297 IRQ_TYPE_LEVEL_HIGH 0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -296,7 +295,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		dsc0: dsc@14012000 {
-@@ -569,6 +701,20 @@ dsc0: dsc@14012000 {
+@@ -658,6 +790,20 @@ dsc0: dsc@14012000 {
  			clocks = <&mmsys CLK_MM_DISP_DSC_WRAP0>;
  			interrupts = <GIC_SPI 300 IRQ_TYPE_LEVEL_HIGH 0>;
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
@@ -317,7 +316,7 @@ index 3c66e2156..665608ccd 100644
  		};
  
  		dsi0: dsi@14013000 {
-@@ -586,11 +732,6 @@ dsi0: dsi@14013000 {
+@@ -675,11 +821,6 @@ dsi0: dsi@14013000 {
  
  			#address-cells = <1>;
  			#size-cells = <0>;

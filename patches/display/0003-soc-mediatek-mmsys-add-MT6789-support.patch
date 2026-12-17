@@ -1,7 +1,7 @@
-From 1d6ea259b349b6d631c9969ccf4020071cccec10 Mon Sep 17 00:00:00 2001
+From 07c8321193d798f9edf30a5cdd91ac5a46deb6a0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:22 +0700
-Subject: [PATCH 3/55] soc: mediatek: mmsys: add MT6789 support
+Subject: [PATCH 03/55] soc: mediatek: mmsys: add MT6789 support
 
 Add the MT6789 routing table and driver data. The table describes
 the main display path OVL0 -> RDMA0 -> COLOR0 -> CCORR -> AAL0 ->
@@ -22,7 +22,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  create mode 100644 drivers/soc/mediatek/mt6789-mmsys.h
 
 diff --git a/MAINTAINERS b/MAINTAINERS
-index 5606e770f..13d563452 100644
+index efaa953af..0cce319b0 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
 @@ -3255,6 +3255,7 @@ L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)

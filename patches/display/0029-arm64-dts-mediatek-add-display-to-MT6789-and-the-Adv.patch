@@ -1,4 +1,4 @@
-From 5ffaab7590382b529bc893bb620c5d12b96f3266 Mon Sep 17 00:00:00 2001
+From 7dd73a21f51df17ba2414da5cd12b1e657931877 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:45 +0700
 Subject: [PATCH 29/55] arm64: dts: mediatek: add display to MT6789 and the
@@ -23,7 +23,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 319 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index a48368425..8b9217ef0 100644
+index 45f48c2bb..acce74434 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -4,6 +4,7 @@
@@ -32,9 +32,9 @@ index a48368425..8b9217ef0 100644
  /dts-v1/;
 +#include <dt-bindings/gpio/gpio.h>
  #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
  #include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
- #include "mt6789.dtsi"
-@@ -45,6 +46,14 @@ ramoops@48090000 {
+@@ -46,6 +47,14 @@ ramoops@48090000 {
  			no-map;
  		};
  	};
@@ -49,7 +49,7 @@ index a48368425..8b9217ef0 100644
  };
  
  &pwrap {
-@@ -253,3 +262,61 @@ &ufs {
+@@ -306,3 +315,61 @@ &ufs {
  	vcc-supply = <&mt6366_vemc_reg>;
  	status = "okay";
  };
@@ -112,7 +112,7 @@ index a48368425..8b9217ef0 100644
 +	remote-endpoint = <&panel_in>;
 +};
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 86dd9ae69..cc3f3505b 100644
+index c3c64c4dc..fdf54e757 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -6,6 +6,8 @@
@@ -124,7 +124,7 @@ index 86dd9ae69..cc3f3505b 100644
  #include <dt-bindings/power/mediatek,mt6789-power.h>
  #include <dt-bindings/reset/mt6789-resets.h>
  
-@@ -222,6 +224,30 @@ pio: pinctrl@10005000 {
+@@ -272,6 +274,30 @@ pio: pinctrl@10005000 {
  			gpio-ranges = <&pio 0 0 188>;
  			interrupt-controller;
  			#interrupt-cells = <2>;
@@ -155,7 +155,7 @@ index 86dd9ae69..cc3f3505b 100644
  		};
  
  		scpsys: syscon@10006000 {
-@@ -323,6 +349,41 @@ uart0: serial@11002000 {
+@@ -400,6 +426,41 @@ uart0: serial@11002000 {
  			clock-names = "baud", "bus";
  		};
  
@@ -188,8 +188,8 @@ index 86dd9ae69..cc3f3505b 100644
 +			status = "disabled";
 +		};
 +
-+		imp_iic_wrap_c: syscon@1101b000 {
-+			compatible = "mediatek,mt6789-imp_iic_wrap_c", "syscon";
++		imp_iic_wrap_c: clock-controller@1101b000 {
++			compatible = "mediatek,mt6789-imp_iic_wrap_c";
 +			reg = <0 0x1101b000 0 0x1000>;
 +			#clock-cells = <1>;
 +		};
@@ -197,9 +197,9 @@ index 86dd9ae69..cc3f3505b 100644
  		ufs: ufs@11270000 {
  			compatible = "mediatek,mt6789-ufshci", "mediatek,mt8183-ufshci";
  			reg = <0 0x11270000 0 0x2300>;
-@@ -345,5 +406,196 @@ ufs: ufs@11270000 {
- 			mediatek,ufs-disable-mcq;
- 			status = "disabled";
+@@ -440,5 +501,196 @@ imp_iic_wrap_n: clock-controller@11f01000 {
+ 			reg = <0 0x11f01000 0 0x1000>;
+ 			#clock-cells = <1>;
  		};
 +
 +		mipi_tx0: dsi-phy@11f60000 {

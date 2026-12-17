@@ -1,4 +1,4 @@
-From 721041ebeb1178381a74a02ef049f67809645712 Mon Sep 17 00:00:00 2001
+From af0147fbaf0fd9b4391c856ed30dcc6dd33bf9d2 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 10:49:12 +0000
 Subject: [PATCH 54/55] drm/mediatek: describe the MT6789 DDP quirks as match
@@ -9,7 +9,6 @@ dither and postmask blocks with an of_device_id match table carrying
 per-compatible quirk flags.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
-
 ---
  drivers/gpu/drm/mediatek/mtk_ddp_comp.c | 47 +++++++++++++++++++++----
  1 file changed, 40 insertions(+), 7 deletions(-)

@@ -1,7 +1,7 @@
-From 726a86d8dbad215d5f4bb31bd4c431afb31dc09a Mon Sep 17 00:00:00 2001
+From d0d0262fd588c187c06e86735ae5d3530ed5c070 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:23 +0700
-Subject: [PATCH 5/55] soc: mediatek: mutex: add MT6789 display mutex support
+Subject: [PATCH 05/55] soc: mediatek: mutex: add MT6789 display mutex support
 
 Add the MT6789 mutex data, with the module register at offset 0x30
 and the SOF register at 0x2c.

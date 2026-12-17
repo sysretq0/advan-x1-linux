@@ -1,4 +1,4 @@
-From 6ba6ea7e2c6b44c972255bed023d43ca638f7fdb Mon Sep 17 00:00:00 2001
+From 965e9385ae897af904272e3d0760ac506d0389ac Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:22:05 +0700
 Subject: [PATCH 2/9] dt-bindings: clock: mediatek: add MT6789 clock

@@ -1,4 +1,4 @@
-From 74168579de4843ebe4ca86c51686f00b6884a84b Mon Sep 17 00:00:00 2001
+From 1c6bcfefda64feb79f01d187af74f351b9abf479 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:56 +0000
 Subject: [PATCH 4/5] pmdomain: mediatek: add MT6789 MFG domain supplies and

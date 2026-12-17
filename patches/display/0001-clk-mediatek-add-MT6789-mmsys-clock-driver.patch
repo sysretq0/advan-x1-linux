@@ -1,7 +1,7 @@
-From 4f2e2733cc61c54dad459e2b74fcfa97231ec40c Mon Sep 17 00:00:00 2001
+From a607d96575ea0bd848e8abd0f8815ceb33a92fd7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:20 +0700
-Subject: [PATCH 1/55] clk: mediatek: add MT6789 mmsys clock driver
+Subject: [PATCH 01/55] clk: mediatek: add MT6789 mmsys clock driver
 
 Add the clock gates of the MT6789 multi-media subsystem. They are
 split in two banks fed by the DISP and DSI_OCC top clocks: MM0 at
@@ -23,7 +23,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
 
 diff --git a/MAINTAINERS b/MAINTAINERS
-index 2f49dfb82..5606e770f 100644
+index 68fc9f2c5..efaa953af 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
 @@ -3248,6 +3248,14 @@ N:	mtk
@@ -42,10 +42,10 @@ index 2f49dfb82..5606e770f 100644
  M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
  L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)
 diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
-index b419200d3..254ce6209 100644
+index 4241c301b..9c715fa71 100644
 --- a/drivers/clk/mediatek/Kconfig
 +++ b/drivers/clk/mediatek/Kconfig
-@@ -324,6 +324,16 @@ config COMMON_CLK_MT6789_IMP_IIC_WRAP
+@@ -334,6 +334,16 @@ config COMMON_CLK_MT6789_IMP_IIC_WRAP
  	  I2C controllers instantiated in the implementation wrap
  	  blocks.
  
@@ -63,11 +63,10 @@ index b419200d3..254ce6209 100644
  	tristate "Clock driver for MediaTek MT6795"
  	depends on ARCH_MEDIATEK || COMPILE_TEST
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
-index d432dcadf..dda960f9d 100644
+index 3e69b5b41..00b1745b9 100644
 --- a/drivers/clk/mediatek/Makefile
 +++ b/drivers/clk/mediatek/Makefile
-@@ -27,7 +27,8 @@ obj-$(CONFIG_COMMON_CLK_MT6789) += clk-mt6789-apmixedsys.o \
- 				   clk-mt6789-topckgen.o \
+@@ -28,6 +28,7 @@ obj-$(CONFIG_COMMON_CLK_MT6789) += clk-mt6789-apmixedsys.o \
  				   clk-mt6789-infracfg_ao.o
  obj-$(CONFIG_COMMON_CLK_MT6789_MFGCFG) += clk-mt6789-mfgcfg.o
  obj-$(CONFIG_COMMON_CLK_MT6789_IMP_IIC_WRAP) += clk-mt6789-imp_iic_wrap.o
