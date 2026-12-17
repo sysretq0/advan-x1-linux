@@ -1,7 +1,7 @@
 From 48bde61edb554ee4680a2da9ce2df82924fe6ec0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 03:03:21 +0700
-Subject: [PATCH 40/51] drm/mediatek: wait for the FIFO on the MT6789 DSI
+Subject: [PATCH 40/55] drm/mediatek: wait for the FIFO on the MT6789 DSI
 
 The MT6789 DSI needs the command FIFO to fill before sending
 (need_wait_fifo in the vendor data), so set DSI_CM_WAIT_FIFO_FULL_EN when

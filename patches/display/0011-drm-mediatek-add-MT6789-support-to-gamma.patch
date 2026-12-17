@@ -1,7 +1,7 @@
 From d582d7a37a35ed3c3aa45ed0843542f7aa9d5bd6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:28 +0700
-Subject: [PATCH 11/51] drm/mediatek: add MT6789 support to gamma
+Subject: [PATCH 11/55] drm/mediatek: add MT6789 support to gamma
 
 Add the MT6789 GAMMA data: 12-bit LUT values in two 256-entry
 banks, read back from the BANK register while the display was

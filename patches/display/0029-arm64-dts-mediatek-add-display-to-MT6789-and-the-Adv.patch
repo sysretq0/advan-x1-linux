@@ -1,7 +1,7 @@
 From 5ffaab7590382b529bc893bb620c5d12b96f3266 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:45 +0700
-Subject: [PATCH 29/51] arm64: dts: mediatek: add display to MT6789 and the
+Subject: [PATCH 29/55] arm64: dts: mediatek: add display to MT6789 and the
  Advan X1
 
 Describe the MT6789 mmsys, mutex, SMI, IOMMU, the display blocks of
