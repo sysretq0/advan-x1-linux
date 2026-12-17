@@ -116,7 +116,16 @@ CONFIG_DEVTMPFS_MOUNT=y
 CONFIG_BLK_DEV_LOOP=y
 CONFIG_EFI_PARTITION=y
 CONFIG_EXT4_FS=y
+# Root filesystem on f2fs (Gentoo rootfs uses f2fs transparent compression).
+# Built-in because f2fs is the root filesystem and the initramfs carries no
+# module manifest.
 CONFIG_F2FS_FS=y
+CONFIG_F2FS_FS_COMPRESSION=y
+CONFIG_F2FS_FS_ZSTD=y
+CONFIG_F2FS_FS_LZ4=y
+CONFIG_F2FS_FS_LZ4HC=y
+CONFIG_F2FS_FS_LZO=y
+CONFIG_EXFAT_FS=y
 CONFIG_CONFIGFS_FS=y
 
 # --- USB2 MUSB dual-role gadget (console=ttyGS0 rescue path) ------------
