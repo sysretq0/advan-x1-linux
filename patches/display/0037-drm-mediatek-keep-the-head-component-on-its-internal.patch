@@ -1,7 +1,7 @@
-From 3406cc164f70e4b7b166c89b485ecbd61f88ddc1 Mon Sep 17 00:00:00 2001
+From 4af8836eed96c19578e77dc2334b9db870b0217f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 02:26:17 +0700
-Subject: [PATCH 35/48] drm/mediatek: keep the head component on its internal
+Subject: [PATCH 37/51] drm/mediatek: keep the head component on its internal
  background colour
 
 The bootloader can leave OVL_BGCLR_SEL_IN set on the head overlay, which
@@ -38,5 +38,5 @@ index 6cad9420b..003341a80 100644
  
  		mtk_ddp_comp_config(comp, width, height, vrefresh, bpc, NULL);
 -- 
-2.55.0
+2.47.3
 

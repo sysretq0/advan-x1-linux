@@ -1,7 +1,7 @@
-From 788204e17e166babc00353b62b7d225b58696291 Mon Sep 17 00:00:00 2001
+From 96607464f164b31cab656a69a4a9781db10362f6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:29 +0700
-Subject: [PATCH 12/48] drm/mediatek: add MT6789 support to aal
+Subject: [PATCH 12/51] drm/mediatek: add MT6789 support to aal
 
 Add the MT6789 AAL compatible. The block uses the default
 programming, same as MT8173.
@@ -24,5 +24,5 @@ index 192c1a7d5..6790d747a 100644
  	{ .compatible = "mediatek,mt8183-disp-aal" },
  	{ /* sentinel */ }
 -- 
-2.55.0
+2.47.3
 

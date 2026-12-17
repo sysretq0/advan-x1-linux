@@ -1,7 +1,7 @@
-From 6607e93aab45096619a4d575fc57582ae4f6ca67 Mon Sep 17 00:00:00 2001
+From 105f410878d760057b6e33ab984f28c56fc6b455 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:26 +0700
-Subject: [PATCH 08/48] drm/mediatek: add MT6789 support to rdma
+Subject: [PATCH 08/51] drm/mediatek: add MT6789 support to rdma
 
 Add the MT6789 RDMA data. The FIFO size was measured from the
 FIFO_CON pseudo-size register, 0xbf6 * 16 = 48992 bytes, and the
@@ -34,5 +34,5 @@ index 67bd9e1ca..ba073cbdb 100644
  	  .data = &mt2701_rdma_driver_data},
  	{ .compatible = "mediatek,mt8173-disp-rdma",
 -- 
-2.55.0
+2.47.3
 
