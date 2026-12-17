@@ -15,6 +15,7 @@ pmdomain/0001-dt-bindings-power-mediatek-add-MT6789-power-domain-I.patch
 pmdomain/0002-dt-bindings-mfd-mediatek-add-MT6789-SCPSYS-compatibl.patch
 pmdomain/0003-pmdomain-mediatek-add-MT6789-power-domains.patch
 ufs/0001-dt-bindings-ufs-mediatek-describe-the-MT6789-host.patch
+watchdog/0001-dt-bindings-watchdog-mediatek-add-MT6789-compatible.patch
 arm64-dts/0001-dt-bindings-arm-mediatek-add-the-Advan-X1.patch
 arm64-dts/0002-arm64-dts-mediatek-add-MT6789-SoC-and-Advan-X1-board.patch
 arm64-dts/0003-arm64-dts-mediatek-add-MT6789-SCPSYS-power-domains.patch
@@ -23,6 +24,7 @@ arm64-dts/0005-arm64-dts-mediatek-add-UFS-to-MT6789-and-the-Advan-X.patch
 arm64-dts/0006-arm64-dts-mediatek-add-ramoops-pstore-to-the-Advan-X.patch
 arm64-dts/0007-arm64-dts-mediatek-disable-MCQ-on-the-MT6789-UFS-hos.patch
 arm64-dts/0008-arm64-dts-mediatek-add-a-clock-frequency-table-to-th.patch
+arm64-dts/0009-arm64-dts-mediatek-add-the-MT6789-watchdog-node.patch
 display/0001-clk-mediatek-add-MT6789-mmsys-clock-driver.patch
 display/0002-dt-bindings-soc-mediatek-mmsys-add-MT6789-compatible.patch
 display/0003-soc-mediatek-mmsys-add-MT6789-support.patch
