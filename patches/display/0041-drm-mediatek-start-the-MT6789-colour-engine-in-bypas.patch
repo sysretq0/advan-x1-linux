@@ -1,7 +1,7 @@
 From 0a039fcc64a8b17c789eb381f5b30925b42c7bfe Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 03:10:38 +0700
-Subject: [PATCH 41/56] drm/mediatek: start the MT6789 colour engine in bypass
+Subject: [PATCH 41/55] drm/mediatek: start the MT6789 colour engine in bypass
 
 The MT6789 colour block needs CM1 and CM2 disabled and the output
 selection set when it runs bypassed, as the vendor driver does.
