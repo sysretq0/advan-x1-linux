@@ -2,7 +2,8 @@
 
 The MT6789 work is split into six independent series under `patches/`.
 Each directory is a standalone series with its own cover letter
-(`0000-cover-letter.patch`) and `base-commit: v7.4-rc6`. Cover letters are
+(`0000-cover-letter.patch`) and `base-commit` set to commit
+`292ac9b693fa0ccb541abb54c60a8507507ce364` (v7.4-rc6). Cover letters are
 documentation only and are not listed in `patches/series`.
 
 ## Order and dependencies
@@ -11,10 +12,10 @@ documentation only and are not listed in `patches/series`.
 | :--- | :--- | :--- | :--- |
 | 1 | `clk/` | 6 | clock providers |
 | 2 | `pinctrl/` | 2 | pin controller |
-| 3 | `pwrap/` | 3 | PMIC wrapper + MT6366 |
+| 3 | `pwrap/` | 4 | PMIC wrapper arbiter fix + MT6789 + MT6366 |
 | 4 | `pmdomain/` | 3 | SCPSYS power domains |
 | 5 | `ufs/` | 1 | UFS host binding |
-| 6 | `arm64-dts/` | 8 | board/SoC device trees |
+| 6 | `arm64-dts/` | 11 | board/SoC device trees |
 
 `arm64-dts` uses the bindings and drivers of the first five series, so send
 it only after they are accepted (or at least reviewed). The other series are
@@ -68,6 +69,8 @@ To:
 - AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
 
 Cc:
+- Flora Fu `<flora.fu@mediatek.com>`
+- Alexandre Mergnat `<amergnat@baylibre.com>`
 - Rob Herring `<robh@kernel.org>`
 - Krzysztof Kozlowski `<krzk+dt@kernel.org>`
 - Conor Dooley `<conor+dt@kernel.org>`
@@ -121,6 +124,8 @@ To:
 
 Cc:
 - AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
+- Kees Cook `<kees@kernel.org>` (pstore/ramoops)
+- Guilherme G. Piccoli `<gpiccoli@igalia.com>` (pstore/ramoops)
 - Rob Herring `<robh@kernel.org>`
 - Krzysztof Kozlowski `<krzk+dt@kernel.org>`
 - Conor Dooley `<conor+dt@kernel.org>`
@@ -131,9 +136,11 @@ Cc:
 
 ## git send-email setup
 
-Nothing is configured in this container yet. The identity must match the
-`Signed-off-by` address; the patches use `dikyvinus@gmail.com` while the
-global git identity is `sysretq0@proton.me` - pick one before sending.
+Repository commits are authored and signed by the CoreShift GitHub identity
+(`324514544+sysretq0@users.noreply.github.com`, GPG key
+`DE4E3B3B7FD677F7ECC9D4EEC44820CEFB9BAF31`). The upstream patch series remain
+authored by Diky Vinus; configure `git send-email` with the patch author
+identity (`Diky Vinus <dikyvinus@gmail.com>`) before sending.
 
 Gmail (needs an app password, not the account password):
 
@@ -177,13 +184,15 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Pre-send checklist
 
-- [ ] `patches/series` applies cleanly to `v7.4-rc6`.
-- [ ] `checkpatch --strict` is clean (the pinctrl pin table has the same
-      `MTK_PIN(` CHECKs as every upstream MediaTek pinctrl header).
-- [ ] `dt_binding_check` and `dtbs_check` are clean.
+- [x] `patches/series` applies cleanly to `v7.4-rc6` / current mainline.
+- [x] `checkpatch --strict` reports no errors; the only warnings are the
+      expected new-file MAINTAINERS notes and the pinctrl pin table's
+      `MTK_PIN(` CHECKs (same as upstream MediaTek pinctrl headers).
+- [x] `dt_binding_check` and `dtbs_check` are clean.
 - [ ] The board boots from a healthy rootfs and the result is quoted in the
       cover letter ("Tested-by" only if someone else ran it).
 - [ ] Provenance of the MediaTek-copyright files is resolved (permission
       and `Co-developed-by:` / sign-offs from the original authors).
-- [ ] Each cover letter has a real subject, a summary and `base-commit`.
+- [x] Each cover letter has a real subject, a summary and `base-commit`
+      set to the v7.4-rc6 commit hash.
 - [ ] `git send-email --dry-run` shows the expected To/Cc and threading.
