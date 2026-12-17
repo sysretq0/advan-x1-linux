@@ -1,7 +1,7 @@
 From 01d1298a6f8c51ccf8cf4914f8ca5630e9855945 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:24 +0700
-Subject: [PATCH 6/56] drm/mediatek: add MT6789 mmsys and DDP main path
+Subject: [PATCH 6/55] drm/mediatek: add MT6789 mmsys and DDP main path
 
 Add the MT6789 display main path (OVL0, RDMA0, COLOR0, CCORR, AAL0,
 GAMMA, POSTMASK0, DITHER0, DSC0 and DSI0), and register the MT6789
