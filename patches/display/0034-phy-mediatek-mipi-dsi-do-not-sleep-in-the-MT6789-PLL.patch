@@ -1,7 +1,7 @@
-From b5c1663d0a03bf51d56572883ae23e52ea6c76d7 Mon Sep 17 00:00:00 2001
+From 433ec9d1c0b65c3a86f51176f56739fa290b83ae Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 20:35:31 +0700
-Subject: [PATCH 31/48] phy: mediatek: mipi-dsi: do not sleep in the MT6789 PLL
+Subject: [PATCH 34/51] phy: mediatek: mipi-dsi: do not sleep in the MT6789 PLL
  enable
 
 clk_ops.enable runs with the clock framework enable_lock spinlock
@@ -45,5 +45,5 @@ index c4e6a46a9..907e7d638 100644
  	mtk_phy_set_bits(base + MIPITX_SW_CTRL_CON4, BIT(0));
  
 -- 
-2.55.0
+2.47.3
 

@@ -1,43 +1,49 @@
-From cddd2283a97de276fbb6d3f5abb9e5935a7a8761 Mon Sep 17 00:00:00 2001
+From 9381cc68c6a5b908b61d1462c0c2178af33ce1d8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sun, 13 Dec 2026 01:04:22 +0700
-Subject: [PATCH 00/48] drm/mediatek: add MT6789 display support
+Date: Thu, 17 Dec 2026 09:34:55 +0000
+Subject: [PATCH 00/51] drm/mediatek: add MT6789 display support
 
 Add display support for the MediaTek MT6789 SoC used on the Advan X1.
 
-The series adds the mmsys clock driver, the mmsys and display mutex
-SoC support, the DRM/KMS main path (OVL, RDMA, COLOR, CCORR, GAMMA,
-AAL, DITHER, POSTMASK and the hardware DSC encoder), DSI host data
-with DSC stream support, the Chipone ICNL9922C panel, the MIPI-TX
-DSI PHY, I2C6, the display PWM, and the MT6789 SMI and display IOMMU
-support, followed by the SoC and board device tree nodes: the
-ICNL9922C panel on DSI0, its TPS65132 bias regulators and the PWM
-backlight.
+The series adds the MT6789 GCE mailbox binding and platform data, the
+mmsys clock driver, the mmsys and display mutex SoC support, the
+DRM/KMS main path (OVL, RDMA, COLOR, CCORR, GAMMA, AAL, DITHER,
+POSTMASK and the hardware DSC encoder), DSI host data with DSC stream
+support, the Chipone ICNL9922C panel, the MIPI-TX DSI PHY, I2C6, the
+display PWM, and the MT6789 SMI and display IOMMU support, followed by
+the SoC and board device tree nodes: the GCE and the display clients
+wired to it, the ICNL9922C panel on DSI0, its TPS65132 bias regulators
+and the PWM backlight.
 
-The MT6789-specific programming follows the vendor driver's models,
-checked against the values the bootloader programs: the N6 D-PHY
-timing calculation, the RDMA GMC golden settings, the DSC blanking
-word counts, ULPS sleepout through the PHY lane-isolation submodes,
-and shadow-register bypass for the display blocks (the mainline
-driver has no CMDQ for this path, so shadowed registers would only
-latch at EOF). The DSI is taken over deterministically from the
-bootloader's streaming state before it is reprogrammed.
+Display register updates go through the Global Command Engine, as on
+the other modern MediaTek SoCs: mmsys claims a GCE thread, every DDP
+component declares its client register window, and the display mutex
+supplies the stream-done event the command queue waits on before
+latching a frame. The MT6789 display blocks have no shadow registers
+(the vendor driver marks them need_bypass_shadow), so the driver
+programs the working registers directly; the DSI host holds its
+runtime PM reference across the powered lifetime because it belongs to
+the DISP power domain. The remaining MT6789-specific values follow the
+vendor driver and the bootloader state: the N6 D-PHY timing
+calculation, the RDMA GMC golden settings, the DSC blanking word
+counts, ULPS sleepout through the PHY lane-isolation submodes, and the
+deterministic DSI takeover from the bootloader.
 
 This series depends on the preceding MT6789 clk, pinctrl, pwrap,
 pmdomain, UFS and arm64-dts series (the SCPSYS power domains and the
 ramoops window they describe) and should be applied after them.
 
-Testing: checkpatch --strict is clean (0 errors, 0 warnings), the
-board DTB builds and passes CHECK_DTBS, dt_binding_check is clean
-for the display bindings, the MediaTek DRM/PHY/clock/SMI/IOMMU
-subsystems build cleanly, and the board config fragment survives
-defconfig+merge with every display symbol enabled. The on-device
-boot test of this exact series is still pending; do not send until
-the panel is verified on hardware and the result is quoted here.
+Testing: checkpatch --strict on the new patches is clean apart from the
+generic new-file MAINTAINERS note, the series applies on top of
+v7.4-rc6 with the base series, and the changed subsystems and the board
+DTB build with aarch64 gcc 13.3 against a defconfig+board fragment.
+CHECK_DTBS, dt_binding_check and the on-device boot test of this series
+are still pending; do not send until the panel is verified on hardware
+and the result is quoted here.
 
 Based on v7.4-rc6.
 
-Diky Vinus (48):
+Diky Vinus (51):
   clk: mediatek: add MT6789 mmsys clock driver
   dt-bindings: soc: mediatek: mmsys: add MT6789 compatible
   soc: mediatek: mmsys: add MT6789 support
@@ -67,9 +73,11 @@ Diky Vinus (48):
   dt-bindings: iommu: mediatek: add MT6789 display IOMMU
   iommu: mediatek: add MT6789 display IOMMU support
   arm64: dts: mediatek: add display to MT6789 and the Advan X1
+  dt-bindings: mailbox: mediatek: add MT6789 GCE
+  mailbox: mediatek: add MT6789 GCE platform data
+  arm64: dts: mediatek: wire the MT6789 display pipeline to the GCE
   drm/mediatek: start the DSI in command mode after reset
   phy: mediatek: mipi-dsi: do not sleep in the MT6789 PLL enable
-  drm/mediatek: use the shadow register path on MT6789
   drm/mediatek: hand the panel DSC config to the DSC component
   drm/mediatek: program the hardware DSC encoder
   drm/mediatek: keep the head component on its internal background
@@ -87,6 +95,7 @@ Diky Vinus (48):
   drm/mediatek: rdma: add MT6789 shadow bypass and golden settings
   drm/mediatek: dither/postmask: MT6789 shadow bypass and DRAM mode
   drm/mediatek: add MT6789 shadow bypass to relay components
+  drm/mediatek: dsi: keep the MT6789 DSI device runtime-active
 
  .../bindings/arm/mediatek/mediatek,mmsys.yaml |   1 +
  .../display/mediatek/mediatek,aal.yaml        |   1 +
@@ -102,6 +111,7 @@ Diky Vinus (48):
  .../display/panel/chipone,icnl9922c.yaml      |  72 +++
  .../devicetree/bindings/i2c/i2c-mt65xx.yaml   |   1 +
  .../bindings/iommu/mediatek,iommu.yaml        |   1 +
+ .../mailbox/mediatek,gce-mailbox.yaml         |   1 +
  .../mediatek,smi-common.yaml                  |   3 +
  .../memory-controllers/mediatek,smi-larb.yaml |   2 +
  .../bindings/phy/mediatek,dsi-phy.yaml        |   1 +
@@ -109,7 +119,7 @@ Diky Vinus (48):
  .../bindings/soc/mediatek/mediatek,mutex.yaml |   1 +
  MAINTAINERS                                   |  13 +
  .../boot/dts/mediatek/mt6789-advan-x1.dts     |  67 ++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 252 ++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 274 +++++++++
  drivers/clk/mediatek/Kconfig                  |  10 +
  drivers/clk/mediatek/Makefile                 |   1 +
  drivers/clk/mediatek/clk-mt6789-mm.c          |  89 +++
@@ -123,13 +133,14 @@ Diky Vinus (48):
  drivers/gpu/drm/mediatek/mtk_disp_gamma.c     |  15 +
  drivers/gpu/drm/mediatek/mtk_disp_ovl.c       |  97 ++-
  drivers/gpu/drm/mediatek/mtk_disp_rdma.c      | 127 +++-
- drivers/gpu/drm/mediatek/mtk_drm_drv.c        |  46 ++
- drivers/gpu/drm/mediatek/mtk_dsi.c            | 516 ++++++++++++++--
+ drivers/gpu/drm/mediatek/mtk_drm_drv.c        |  45 ++
+ drivers/gpu/drm/mediatek/mtk_dsi.c            | 530 ++++++++++++++--
  drivers/gpu/drm/panel/Kconfig                 |  10 +
  drivers/gpu/drm/panel/Makefile                |   1 +
  .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 580 ++++++++++++++++++
  drivers/i2c/busses/i2c-mt65xx.c               |  14 +
  drivers/iommu/mtk_iommu.c                     |  30 +
+ drivers/mailbox/mtk-cmdq-mailbox.c            |   8 +
  drivers/memory/mtk-smi.c                      |  22 +
  drivers/phy/mediatek/Makefile                 |   1 +
  .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 310 ++++++++++
@@ -139,17 +150,17 @@ Diky Vinus (48):
  drivers/soc/mediatek/mt6789-mmsys.h           | 157 +++++
  drivers/soc/mediatek/mtk-mmsys.c              |   8 +
  drivers/soc/mediatek/mtk-mutex.c              |  50 ++
+ include/dt-bindings/gce/mt6789-gce.h          | 121 ++++
  include/dt-bindings/memory/mt6789-larb-port.h |  34 +
- 52 files changed, 2884 insertions(+), 77 deletions(-)
+ 55 files changed, 3049 insertions(+), 77 deletions(-)
  create mode 100644 Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
  create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
  create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
  create mode 100644 drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
  create mode 100644 drivers/soc/mediatek/mt6789-mmsys.h
+ create mode 100644 include/dt-bindings/gce/mt6789-gce.h
  create mode 100644 include/dt-bindings/memory/mt6789-larb-port.h
 
 -- 
-2.55.0
-
-base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+2.47.3
 
