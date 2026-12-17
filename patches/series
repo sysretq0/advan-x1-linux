@@ -89,3 +89,4 @@ display/0052-arm64-dts-mediatek-wire-the-MT6789-display-pipeline-.patch
 display/0053-drm-mediatek-build-the-MT6789-display-pipeline-from-.patch
 display/0054-drm-mediatek-describe-the-MT6789-DDP-quirks-as-match.patch
 display/0055-drm-mediatek-clean-up-the-MT6789-DSI-takeover-and-la.patch
+display/0056-drm-mediatek-fix-MT6789-overlay-premultiplied-color-format.patch
