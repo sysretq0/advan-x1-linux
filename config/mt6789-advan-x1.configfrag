@@ -110,6 +110,10 @@ CONFIG_PWM_MTK_DISP=y
 CONFIG_REGULATOR_TPS65132=y
 CONFIG_BACKLIGHT_PWM=y
 
+# --- GPU (Mali-G57 MC2 via Panfrost) -------------------------------------
+CONFIG_COMMON_CLK_MT6789_MFGCFG=y
+CONFIG_DRM_PANFROST=y
+
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y

@@ -1,7 +1,7 @@
 From 6b503b2007fdfa7e777dca939fa02f2490e7f95f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 12 Dec 2026 22:50:17 +0700
-Subject: [PATCH 0/3] pmdomain: mediatek: add MT6789 power domains
+Subject: [PATCH 0/5] pmdomain: mediatek: add MT6789 power domains
 
 Add MT6789 SCPSYS power-domain support: the power-domain IDs, the
 SCPSYS MFD compatible and the pmdomain driver data for the fifteen
