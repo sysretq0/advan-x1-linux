@@ -1,7 +1,7 @@
 From 9381cc68c6a5b908b61d1462c0c2178af33ce1d8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 09:18:35 +0000
-Subject: [PATCH 51/51] drm/mediatek: dsi: keep the MT6789 DSI device
+Subject: [PATCH 51/55] drm/mediatek: dsi: keep the MT6789 DSI device
  runtime-active
 
 The DSI device sits in the DISP power domain, so once runtime PM is

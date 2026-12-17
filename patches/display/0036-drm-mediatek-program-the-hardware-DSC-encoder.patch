@@ -1,7 +1,7 @@
 From dd14f24fe6ef1ee64e602ed3e25efb644875fc90 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 02:25:45 +0700
-Subject: [PATCH 36/51] drm/mediatek: program the hardware DSC encoder
+Subject: [PATCH 36/55] drm/mediatek: program the hardware DSC encoder
 
 When a DSC configuration is present, program the MT6789 DSC encoder
 instead of leaving it in bypass: picture/slice geometry, chunk and

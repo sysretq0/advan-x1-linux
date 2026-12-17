@@ -1,7 +1,7 @@
 From 9587b30ae90a12af092f4fb9750e14160095acc4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:37 +0700
-Subject: [PATCH 21/51] dt-bindings: i2c: mediatek: add MT6789 compatible
+Subject: [PATCH 21/55] dt-bindings: i2c: mediatek: add MT6789 compatible
 
 Document the MT6789 I2C controller.
 

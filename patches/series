@@ -77,3 +77,7 @@ display/0048-drm-mediatek-rdma-add-MT6789-shadow-bypass-and-golde.patch
 display/0049-drm-mediatek-dither-postmask-MT6789-shadow-bypass-an.patch
 display/0050-drm-mediatek-add-MT6789-shadow-bypass-to-relay-compo.patch
 display/0051-drm-mediatek-dsi-keep-the-MT6789-DSI-device-runtime-.patch
+display/0052-arm64-dts-mediatek-wire-the-MT6789-display-pipeline-.patch
+display/0053-drm-mediatek-build-the-MT6789-display-pipeline-from-.patch
+display/0054-drm-mediatek-describe-the-MT6789-DDP-quirks-as-match.patch
+display/0055-drm-mediatek-clean-up-the-MT6789-DSI-takeover-and-la.patch
