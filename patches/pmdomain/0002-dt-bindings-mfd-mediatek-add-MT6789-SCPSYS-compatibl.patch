@@ -1,7 +1,7 @@
 From dc02cdd2d96611f456fb7c60550920af1f69c4e4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 12 Dec 2026 21:32:43 +0700
-Subject: [PATCH 2/3] dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
+Subject: [PATCH 2/5] dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
 
 Document the MT6789 system power manager wrapper, which provides the
 SCPSYS register block for the MT6789 power domains.

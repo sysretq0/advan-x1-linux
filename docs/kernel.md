@@ -71,7 +71,8 @@ Notes:
 - `mt6789-advan-x1.configfrag` - board/SoC: clk, pinctrl, 8250 console,
   watchdog, pstore, pwrap/MT6366, SCPSYS, UFS, rootfs basics (ext4/f2fs
   including f2fs compression codecs, exFAT), USB gadget, plus build-speed
-  settings (no debug info, no lockdep).
+  settings (no debug info, no lockdep), plus the Mali-G57 MC2 GPU
+  (Panfrost and the MT6789 MFGCFG gate clock).
 - `mobile-perf.configfrag` - distro policy: uclamp, PSI, MGLRU, built-in
   zram/zswap (lz4/zstd backends for systemd-zram-generator), compressed
   firmware and AF_ALG crypto, LSM/hardening baseline, BBR, nftables NAT,

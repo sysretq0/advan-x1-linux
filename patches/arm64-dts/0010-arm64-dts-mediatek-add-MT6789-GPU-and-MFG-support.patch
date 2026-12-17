@@ -1,0 +1,196 @@
+From 8a009518a9edfdeaa88525dbce8bce4fac2e3062 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 17 Dec 2026 11:15:57 +0000
+Subject: [PATCH 10/10] arm64: dts: mediatek: add MT6789 GPU and MFG support
+
+Describe the Mali-G57 MC2 GPU, the MFGCFG clock controller and the
+GPU OPP table on MT6789, add the MFG clock/supply references to the
+power domains, and supply the coupled vgpu/vsram-gpu regulators on
+the Advan X1.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 37 +++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 77 ++++++++++++++++++-
+ 2 files changed, 111 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 2e58b40ea..9668bcbfb 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -106,6 +106,19 @@ vproc12 {
+ 				regulator-always-on;
+ 			};
+ 
++			mt6366_vgpu_reg: vgpu {
++				regulator-name = "vgpu";
++				regulator-min-microvolt = <500000>;
++				regulator-max-microvolt = <950000>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <200>;
++				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
++							   MT6397_BUCK_MODE_FORCE_PWM>;
++				regulator-coupled-with = <&mt6366_vsram_gpu_reg>;
++				regulator-coupled-max-spread = <100000>;
++				regulator-boot-on;
++			};
++
+ 			vs2 {
+ 				regulator-name = "vs2";
+ 				regulator-min-microvolt = <500000>;
+@@ -179,6 +192,17 @@ vcn28 {
+ 				regulator-always-on;
+ 			};
+ 
++			mt6366_vsram_gpu_reg: vsram-gpu {
++				regulator-name = "vsram_gpu";
++				regulator-min-microvolt = <750000>;
++				regulator-max-microvolt = <1050000>;
++				regulator-ramp-delay = <6250>;
++				regulator-enable-ramp-delay = <240>;
++				regulator-coupled-with = <&mt6366_vgpu_reg>;
++				regulator-coupled-max-spread = <100000>;
++				regulator-boot-on;
++			};
++
+ 			vsram-others {
+ 				regulator-name = "vsram_others";
+ 				regulator-min-microvolt = <500000>;
+@@ -258,6 +282,19 @@ rtc {
+ 	};
+ };
+ 
++&gpu {
++	mali-supply = <&mt6366_vgpu_reg>;
++	status = "okay";
++};
++
++&mfg0 {
++	domain-supply = <&mt6366_vsram_gpu_reg>;
++};
++
++&mfg1 {
++	domain-supply = <&mt6366_vgpu_reg>;
++};
++
+ &ufs {
+ 	vcc-supply = <&mt6366_vemc_reg>;
+ 	status = "okay";
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 665608ccd..3931b74ea 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -144,6 +144,50 @@ ulposc: oscillator-ulp {
+ 		clock-output-names = "ulposc";
+ 	};
+ 
++	gpu_opp_table: opp-table-gpu {
++		compatible = "operating-points-v2";
++
++		opp-390000000 {
++			opp-hz = /bits/ 64 <390000000>;
++			opp-microvolt = <675000>;
++		};
++
++		opp-493000000 {
++			opp-hz = /bits/ 64 <493000000>;
++			opp-microvolt = <687500>;
++		};
++
++		opp-596000000 {
++			opp-hz = /bits/ 64 <596000000>;
++			opp-microvolt = <693750>;
++		};
++
++		opp-700000000 {
++			opp-hz = /bits/ 64 <700000000>;
++			opp-microvolt = <700000>;
++		};
++
++		opp-801000000 {
++			opp-hz = /bits/ 64 <801000000>;
++			opp-microvolt = <756250>;
++		};
++
++		opp-907000000 {
++			opp-hz = /bits/ 64 <907000000>;
++			opp-microvolt = <806250>;
++		};
++
++		opp-1003000000 {
++			opp-hz = /bits/ 64 <1003000000>;
++			opp-microvolt = <856250>;
++		};
++
++		opp-1100000000 {
++			opp-hz = /bits/ 64 <1100000000>;
++			opp-microvolt = <900000>;
++		};
++	};
++
+ 	psci {
+ 		compatible = "arm,psci-1.0";
+ 		method = "smc";
+@@ -287,22 +331,26 @@ power-domain@MT6789_POWER_DOMAIN_CONN {
+ 
+ 				mfg0: power-domain@MT6789_POWER_DOMAIN_MFG0 {
+ 					reg = <MT6789_POWER_DOMAIN_MFG0>;
++					clocks = <&topckgen CLK_TOP_MFG_PLL_SEL>,
++						 <&topckgen CLK_TOP_MFG_REF_SEL>;
++					clock-names = "mfg", "alt";
+ 					#address-cells = <1>;
+ 					#size-cells = <0>;
+ 					#power-domain-cells = <1>;
+ 
+-					power-domain@MT6789_POWER_DOMAIN_MFG1 {
++					mfg1: power-domain@MT6789_POWER_DOMAIN_MFG1 {
+ 						reg = <MT6789_POWER_DOMAIN_MFG1>;
++						mediatek,infracfg = <&infracfg_ao>;
+ 						#address-cells = <1>;
+ 						#size-cells = <0>;
+ 						#power-domain-cells = <1>;
+ 
+-						power-domain@MT6789_POWER_DOMAIN_MFG2 {
++						mfg2: power-domain@MT6789_POWER_DOMAIN_MFG2 {
+ 							reg = <MT6789_POWER_DOMAIN_MFG2>;
+ 							#power-domain-cells = <0>;
+ 						};
+ 
+-						power-domain@MT6789_POWER_DOMAIN_MFG3 {
++						mfg3: power-domain@MT6789_POWER_DOMAIN_MFG3 {
+ 							reg = <MT6789_POWER_DOMAIN_MFG3>;
+ 							#power-domain-cells = <0>;
+ 						};
+@@ -356,6 +404,29 @@ power-domain@MT6789_POWER_DOMAIN_CAM_RAWB {
+ 			};
+ 		};
+ 
++		gpu: gpu@13000000 {
++			compatible = "mediatek,mt6789-mali",
++				     "arm,mali-valhall-jm";
++			reg = <0 0x13000000 0 0x4000>;
++			interrupts = <GIC_SPI 398 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 397 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 396 IRQ_TYPE_LEVEL_HIGH 0>;
++			interrupt-names = "job", "mmu", "gpu";
++			clocks = <&mfgcfg CLK_MFGCFG_BG3D>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_MFG2>,
++					<&spm MT6789_POWER_DOMAIN_MFG3>;
++			power-domain-names = "core0", "core1";
++			operating-points-v2 = <&gpu_opp_table>;
++			#cooling-cells = <2>;
++			status = "disabled";
++		};
++
++		mfgcfg: clock-controller@13fbf000 {
++			compatible = "mediatek,mt6789-mfgcfg", "syscon";
++			reg = <0 0x13fbf000 0 0x1000>;
++			#clock-cells = <1>;
++		};
++
+ 		uart0: serial@11002000 {
+ 			compatible = "mediatek,mt6577-uart";
+ 			reg = <0 0x11002000 0 0x1000>;
+-- 
+2.47.3
+

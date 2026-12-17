@@ -1,7 +1,7 @@
 From bff64a11efc91b2c91f5798d49112eee4977d18a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:23:15 +0700
-Subject: [PATCH 5/6] clk: mediatek: add MT6789 infracfg_ao clock driver
+Subject: [PATCH 5/9] clk: mediatek: add MT6789 infracfg_ao clock driver
 
 Add the clock driver for the MT6789 infracfg_ao controller, which
 provides the peripheral infrastructure gates and the software reset
