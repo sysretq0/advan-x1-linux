@@ -1,7 +1,7 @@
 From 70af2b799e4ed9fbe854af636836003562c344f8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 13 Dec 2026 00:30:46 +0700
-Subject: [PATCH 50/55] drm/mediatek: add MT6789 shadow bypass to relay
+Subject: [PATCH 50/56] drm/mediatek: add MT6789 shadow bypass to relay
  components
 
 The MT6789 vendor platform data sets need_bypass_shadow for OVL,

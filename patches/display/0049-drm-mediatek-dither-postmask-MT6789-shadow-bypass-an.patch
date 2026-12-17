@@ -1,7 +1,7 @@
 From 82ea3187bd8fb101e9d2e12a1be9b971429c13ee Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 13 Dec 2026 00:28:47 +0700
-Subject: [PATCH 49/55] drm/mediatek: dither/postmask: MT6789 shadow bypass and
+Subject: [PATCH 49/56] drm/mediatek: dither/postmask: MT6789 shadow bypass and
  DRAM mode
 
 The MT6789 vendor platform data marks both DITHER and POSTMASK with

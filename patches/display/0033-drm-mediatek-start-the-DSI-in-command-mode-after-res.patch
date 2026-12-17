@@ -1,7 +1,7 @@
 From 947c06bcf03e086e18eb9ca7d57efa73b855dc77 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 20:35:31 +0700
-Subject: [PATCH 33/55] drm/mediatek: start the DSI in command mode after reset
+Subject: [PATCH 33/56] drm/mediatek: start the DSI in command mode after reset
 
 The engine reset does not clear the mode register on MT6789, so the
 first panel command can inherit a video mode left by the bootloader:

@@ -1,0 +1,77 @@
+From 4a9c0352d39f8bc262ff25ffe67f9e9d5cd6789a Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 17 Dec 2026 12:10:48 +0000
+Subject: [PATCH 56/56] drm/mediatek: fix the MT6789 overlay premultiplied color
+ format
+
+The MT6789 OVL block encodes the premultiplied pixel formats
+differently from the MT8195 table that mtk_ovl_fmt_convert() was
+written for.  The vendor driver maps premultiplied XRGB/ARGB buffers
+with both the byte and RGB swaps and premultiplied RGBA/RGBX buffers
+without swaps, the opposite of what the generic MT8195 mapping emits.
+
+Boot console text is unaffected because it is monochrome, but KWin
+commits its full-colour XRGB/ARGB buffer with the default premultiplied
+blend mode, so the wrong channel order turns the Plasma image into
+rainbow colours.  Match the vendor MT6789 encoding for premultiplied
+formats while leaving coverage-mode and non-8888 formats unchanged.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 19 +++++++++++++------
+ 1 file changed, 13 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 4de06e9c0..32c8c506c 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -159,6 +159,7 @@ struct mtk_disp_ovl_data {
+ 	bool supports_afbc;
+ 	bool force_relay_mode;
+ 	bool bypass_shadow;
++	bool vendor_premult_swap;
+ 	const u32 blend_modes;
+ 	const u32 *formats;
+ 	size_t num_formats;
+@@ -484,9 +485,11 @@ static unsigned int mtk_ovl_fmt_convert(struct mtk_disp_ovl *ovl,
+ 	case DRM_FORMAT_RGBA8888:
+ 	case DRM_FORMAT_RGBX1010102:
+ 	case DRM_FORMAT_RGBA1010102:
+-		return blend_mode == DRM_MODE_BLEND_COVERAGE ?
+-		       OVL_CON_CLRFMT_RGBA8888 :
+-		       OVL_CON_CLRFMT_PRGBA8888;
++		if (blend_mode == DRM_MODE_BLEND_COVERAGE)
++			return OVL_CON_CLRFMT_RGBA8888;
++		if (ovl->data->vendor_premult_swap)
++			return OVL_CON_CLRFMT_PARGB8888;
++		return OVL_CON_CLRFMT_PRGBA8888;
+ 	case DRM_FORMAT_BGRX8888:
+ 	case DRM_FORMAT_BGRA8888:
+ 	case DRM_FORMAT_BGRX1010102:
+@@ -498,9 +501,12 @@ static unsigned int mtk_ovl_fmt_convert(struct mtk_disp_ovl *ovl,
+ 	case DRM_FORMAT_ARGB8888:
+ 	case DRM_FORMAT_XRGB2101010:
+ 	case DRM_FORMAT_ARGB2101010:
+-		return blend_mode == DRM_MODE_BLEND_COVERAGE ?
+-		       OVL_CON_CLRFMT_ARGB8888 :
+-		       OVL_CON_CLRFMT_PARGB8888;
++		if (blend_mode == DRM_MODE_BLEND_COVERAGE)
++			return OVL_CON_CLRFMT_ARGB8888;
++		if (ovl->data->vendor_premult_swap)
++			return OVL_CON_CLRFMT_PARGB8888 |
++			       OVL_CON_BYTE_SWAP | OVL_CON_RGB_SWAP;
++		return OVL_CON_CLRFMT_PARGB8888;
+ 	case DRM_FORMAT_XBGR8888:
+ 	case DRM_FORMAT_ABGR8888:
+ 	case DRM_FORMAT_XBGR2101010:
+@@ -831,6 +837,7 @@ static const struct mtk_disp_ovl_data mt6789_ovl_driver_data = {
+ 	.smi_id_en = true,
+ 	.force_relay_mode = true,
+ 	.bypass_shadow = true,
++	.vendor_premult_swap = true,
+ 	.blend_modes = BIT(DRM_MODE_BLEND_PREMULTI) |
+ 		       BIT(DRM_MODE_BLEND_COVERAGE) |
+ 		       BIT(DRM_MODE_BLEND_PIXEL_NONE),
+-- 
+2.47.3
+
