@@ -82,7 +82,7 @@ CONFIG_NETFILTER_XTABLES_LEGACY=y
 
 # --- desktop / user convenience ----------------------------------------
 CONFIG_PROC_KCORE=y
-CONFIG_BINFMT_MISC=m
+CONFIG_BINFMT_MISC=y
 CONFIG_ISO9660_FS=m
 CONFIG_UDF_FS=m
 CONFIG_NTFS3_FS=m
