@@ -17,19 +17,23 @@ developed and apply-tested on. Bumping the base means re-running
 | 0005 | clk: mediatek: MT6789 infracfg_ao |
 | 0006 | clk: mediatek: MT6789 imp_iic_wrap |
 | 0007-0008 | pinctrl: MT6789 binding and driver (222 pins, 160 EINT) |
-| 0009-0011 | pwrap: MT6789 wrapper + MT6366 PMIC |
-| 0012-0013 | power domains: MT6789 binding and driver (15 domains) |
-| 0014 | dt-bindings: UFS host for MT6789 |
-| 0015 | dt-bindings: Advan X1 board compatible |
-| 0016 | arm64: dts: MT6789 SoC + Advan X1 board (stage 1) |
-| 0017 | arm64: dts: PMIC, regulators and RTC (stage 2) |
-| 0018 | arm64: dts: UFS and VEMC regulator (stage 3) |
-| 0049 | arm64: dts: ramoops pstore window (console log survives a normal reboot) |
-| 0050 | arm64: dts: disable MCQ on the MT6789 UFS host |
-| 0051 | arm64: dts: UFS clock frequency table (driver owns the UFS clocks) |
+| 0009-0012 | pwrap: arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC |
+| 0013-0015 | power domains: MT6789 binding and driver (15 domains) |
+| 0016 | dt-bindings: UFS host for MT6789 |
+| 0017 | dt-bindings: Advan X1 board compatible |
+| 0018 | arm64: dts: MT6789 SoC + Advan X1 board (stage 1) |
+| 0019 | arm64: dts: MT6789 SCPSYS power domains |
+| 0020 | arm64: dts: PMIC, regulators and RTC |
+| 0021 | arm64: dts: UFS and VEMC regulator |
+| 0022 | arm64: dts: ramoops pstore window |
+| 0023 | arm64: dts: disable MCQ on the MT6789 UFS host |
+| 0024 | arm64: dts: UFS clock frequency table |
+| 0025 | arm64: dts: fix MT6789 32 kHz oscillator frequency |
+| 0026 | arm64: dts: add MT6789 imp_iic_wrap clock controller nodes |
+| 0027 | arm64: dts: add UART0 pinctrl state on the Advan X1 |
 
-The display series and its bring-up fixups (patch files 0019-0048 and
-0052-0066) were reverted in one commit. The register work, boot logs and
+The display series and its bring-up fixups were reverted from `main`; display
+development lives on the `display-v2` branch. The register work, boot logs and
 conclusions are kept in [`docs/display-bringup.md`](display-bringup.md).
 
 Notes:
@@ -42,9 +46,9 @@ Notes:
   captures printk continuously, so after any reboot
   `/sys/fs/pstore/console-ramoops-0` holds the previous boot log even without
   a panic; `/dev/pmsg0` (`CONFIG_PSTORE_PMSG`) accepts userspace markers.
-- UFS keeps the `mediatek,mt8183-ufshci` fallback; the binding was extended
-  (variable clock list, optional `phys`/`resets`) rather than inventing a
-  `mt6789-ufshci` compatible. The host reports the legacy single doorbell as
+- UFS uses `mediatek,mt6789-ufshci` with the `mediatek,mt8183-ufshci`
+  fallback; the binding was extended (variable clock list, optional
+  `phys`/`resets`) for the MT6789 compatible. The host reports the legacy single doorbell as
   removed (capabilities bit 29) although it has no MCQ (bit 30), so
   `mediatek,ufs-disable-mcq` makes the driver apply
   `UFSHCD_QUIRK_BROKEN_LSDBS_CAP` and use the legacy doorbell.

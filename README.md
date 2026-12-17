@@ -62,4 +62,5 @@ set `LLVM=0` to use `aarch64-linux-gnu-gcc` instead. See
   hardware behavior.
 - The series is staged: each DTS change is built and schema-checked before the
   next one is added.
-- Nothing here is pushed anywhere; the repository is a local bootstrap.
+- Repository commits are signed by the CoreShift GitHub identity; the patch
+  series themselves remain authored by Diky Vinus.
