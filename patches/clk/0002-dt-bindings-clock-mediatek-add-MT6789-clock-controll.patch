@@ -1,4 +1,4 @@
-From 2051f5a7475d2ff767fdfb1764611804d505bfb0 Mon Sep 17 00:00:00 2001
+From 6ba6ea7e2c6b44c972255bed023d43ca638f7fdb Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:22:05 +0700
 Subject: [PATCH 2/6] dt-bindings: clock: mediatek: add MT6789 clock
@@ -13,18 +13,18 @@ so it can expose a reset provider in addition to the clock provider.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/clock/mediatek,mt6789-clock.yaml | 54 +++++++++++++
+ .../bindings/clock/mediatek,mt6789-clock.yaml | 52 +++++++++++++
  .../clock/mediatek,mt6789-sys-clock.yaml      | 75 +++++++++++++++++++
- 2 files changed, 129 insertions(+)
+ 2 files changed, 127 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml
  create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml
 
 diff --git a/Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml b/Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml
 new file mode 100644
-index 000000000..bce1885d9
+index 000000000..307758199
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,52 @@
 +# SPDX-License-Identifier: (GPL-2.0 OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -51,13 +51,11 @@ index 000000000..bce1885d9
 +
 +properties:
 +  compatible:
-+    items:
-+      - enum:
-+          - mediatek,mt6789-imp_iic_wrap_c
-+          - mediatek,mt6789-imp_iic_wrap_en
-+          - mediatek,mt6789-imp_iic_wrap_n
-+          - mediatek,mt6789-imp_iic_wrap_w
-+      - const: syscon
++    enum:
++      - mediatek,mt6789-imp_iic_wrap_c
++      - mediatek,mt6789-imp_iic_wrap_en
++      - mediatek,mt6789-imp_iic_wrap_n
++      - mediatek,mt6789-imp_iic_wrap_w
 +
 +  reg:
 +    maxItems: 1
@@ -74,8 +72,8 @@ index 000000000..bce1885d9
 +
 +examples:
 +  - |
-+    imp_iic_wrap_c: syscon@1101b000 {
-+        compatible = "mediatek,mt6789-imp_iic_wrap_c", "syscon";
++    clock-controller@1101b000 {
++        compatible = "mediatek,mt6789-imp_iic_wrap_c";
 +        reg = <0x1101b000 0x1000>;
 +        #clock-cells = <1>;
 +    };
@@ -161,5 +159,5 @@ index 000000000..33b4c1c52
 +        #clock-cells = <1>;
 +    };
 -- 
-2.55.0
+2.47.3
 

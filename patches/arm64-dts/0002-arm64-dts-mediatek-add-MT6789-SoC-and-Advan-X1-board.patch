@@ -1,7 +1,7 @@
-From 89e702612549163e66eea7c4cb603e91010f0be9 Mon Sep 17 00:00:00 2001
+From ab79d1a26ed6f0d85f19a51419a5ea800f188fcf Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:04:38 +0700
-Subject: [PATCH 2/8] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
+Subject: [PATCH 02/11] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
 
 Add the base MT6789 SoC description and the Advan X1 board that uses
 it.
@@ -293,5 +293,5 @@ index 000000000..743c754a0
 +	};
 +};
 -- 
-2.55.0
+2.47.3
 

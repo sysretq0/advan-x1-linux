@@ -19,10 +19,9 @@ Based on v7.4-rc6.
 Diky Vinus (1):
   dt-bindings: ufs: mediatek: describe the MT6789 host
 
- .../devicetree/bindings/ufs/mediatek,ufs.yaml | 94 ++++++++++++-------
- 1 file changed, 58 insertions(+), 36 deletions(-)
-
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml | 104 ++++++++++++++----
+ 1 file changed, 80 insertions(+), 24 deletions(-)
 -- 
 2.55.0
 
-base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

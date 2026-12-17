@@ -24,18 +24,18 @@ Diky Vinus (2):
   pinctrl: mediatek: add MT6789 pinctrl driver
 
  .../pinctrl/mediatek,mt6789-pinctrl.yaml      |  192 ++
+ MAINTAINERS                                   |    1 +
  drivers/pinctrl/mediatek/Kconfig              |   10 +
  drivers/pinctrl/mediatek/Makefile             |    1 +
- drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1357 +++++++++++
+ drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1391 +++++++++++
  drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h | 2101 +++++++++++++++++
  .../pinctrl/mediatek,mt6789-pinfunc.h         |  949 ++++++++
- 6 files changed, 4610 insertions(+)
+ 7 files changed, 4645 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mt6789.c
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
  create mode 100644 include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
-
 -- 
 2.55.0
 
-base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

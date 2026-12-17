@@ -26,7 +26,7 @@ Diky Vinus (6):
   clk: mediatek: add MT6789 infracfg_ao clock driver
   clk: mediatek: add MT6789 imp_iic_wrap clock driver
 
- .../bindings/clock/mediatek,mt6789-clock.yaml |   54 +
+ .../bindings/clock/mediatek,mt6789-clock.yaml |   52 +
  .../clock/mediatek,mt6789-sys-clock.yaml      |   75 +
  drivers/clk/mediatek/Kconfig                  |   21 +
  drivers/clk/mediatek/Makefile                 |    4 +
@@ -36,7 +36,7 @@ Diky Vinus (6):
  drivers/clk/mediatek/clk-mt6789-topckgen.c    | 1231 +++++++++++++++++
  include/dt-bindings/clock/mt6789-clk.h        |  425 ++++++
  include/dt-bindings/reset/mt6789-resets.h     |   15 +
- 10 files changed, 2455 insertions(+)
+ 10 files changed, 2453 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml
  create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml
  create mode 100644 drivers/clk/mediatek/clk-mt6789-apmixedsys.c
@@ -45,8 +45,7 @@ Diky Vinus (6):
  create mode 100644 drivers/clk/mediatek/clk-mt6789-topckgen.c
  create mode 100644 include/dt-bindings/clock/mt6789-clk.h
  create mode 100644 include/dt-bindings/reset/mt6789-resets.h
-
 -- 
 2.55.0
 
-base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
