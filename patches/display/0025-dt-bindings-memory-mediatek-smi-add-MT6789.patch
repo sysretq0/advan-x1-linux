@@ -1,7 +1,7 @@
-From 278505fabcbdcc7f39d8c86e7b5a04c0bf9e7921 Mon Sep 17 00:00:00 2001
+From 88a778dacfd75b8678e3f8af2435f78e4642a61d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:40 +0700
-Subject: [PATCH 25/48] dt-bindings: memory: mediatek: smi: add MT6789
+Subject: [PATCH 25/51] dt-bindings: memory: mediatek: smi: add MT6789
 
 Add the MT6789 SMI common, sub-common and larb compatibles. The
 sub-common form requires the mediatek,smi phandle and the apb, smi
@@ -56,5 +56,5 @@ index 9a5dafd7c..8bc23ccbf 100644
              - mediatek,mt8186-smi-larb
              - mediatek,mt8188-smi-larb
 -- 
-2.55.0
+2.47.3
 

@@ -1,7 +1,7 @@
-From 9515100fa3231adef99930c7680f4978b4e3ec68 Mon Sep 17 00:00:00 2001
+From e74260ed1ffda547667b4de7bc41838ec3beb813 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:27 +0700
-Subject: [PATCH 10/48] drm/mediatek: add MT6789 support to ccorr
+Subject: [PATCH 10/51] drm/mediatek: add MT6789 support to ccorr
 
 Add the MT6789 CCORR data. The matrix uses 11 fractional bits,
 verified by reading back the identity coefficient 0x800 = 1.0.
@@ -31,5 +31,5 @@ index 5f64a0a6e..08b9d9c8c 100644
  	  .data = &mt8183_ccorr_driver_data},
  	{ .compatible = "mediatek,mt8192-disp-ccorr",
 -- 
-2.55.0
+2.47.3
 

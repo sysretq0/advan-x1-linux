@@ -1,7 +1,7 @@
-From 5f7919a9489d80309e73fbac3c4a075d92e70c2b Mon Sep 17 00:00:00 2001
+From 60104bfd5a7c3debdd29cf8f776b63060513b603 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:33 +0700
-Subject: [PATCH 17/48] dt-bindings: display: panel: add Chipone ICNL9922C
+Subject: [PATCH 17/51] dt-bindings: display: panel: add Chipone ICNL9922C
 
 Document the Chipone ICNL9922C DDIC found on the BOE 6.78" 1080x2460
 panel of the Advan X1. Besides the DSI channel it needs the panel
@@ -105,5 +105,5 @@ index 13d563452..5afec9e71 100644
  F:	drivers/soc/mediatek/mt6789-mmsys.h
  
 -- 
-2.55.0
+2.47.3
 

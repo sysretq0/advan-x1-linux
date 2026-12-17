@@ -1,7 +1,7 @@
-From ad66d0c173a0e8cc8ba5ab8261f93eaacc3e4244 Mon Sep 17 00:00:00 2001
+From c1afe6ab72a76db6487f536553144011a580fbbc Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 13 Dec 2026 00:27:57 +0700
-Subject: [PATCH 46/48] drm/mediatek: rdma: add MT6789 shadow bypass and golden
+Subject: [PATCH 48/51] drm/mediatek: rdma: add MT6789 shadow bypass and golden
  settings
 
 The MT6789 RDMA has need_bypass_shadow in the vendor platform data:
@@ -193,5 +193,5 @@ index c01c115f7..8001364ee 100644
  	.num_formats = ARRAY_SIZE(mt8173_formats),
  };
 -- 
-2.55.0
+2.47.3
 

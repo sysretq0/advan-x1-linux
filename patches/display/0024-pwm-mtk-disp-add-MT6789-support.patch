@@ -1,7 +1,7 @@
-From a0176cf205a7cc9494a6b1bfc8065f8bad2c9003 Mon Sep 17 00:00:00 2001
+From 40a78ca3669e5c1d379153aee764be406b203d35 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:39 +0700
-Subject: [PATCH 24/48] pwm: mtk-disp: add MT6789 support
+Subject: [PATCH 24/51] pwm: mtk-disp: add MT6789 support
 
 Add the MT6789 display PWM data: enable bit 0, the period and high
 width registers at 0x18 and 0x1c, and the commit register at 0xc.
@@ -39,5 +39,5 @@ index 56d10cde5..823db996f 100644
  	{ .compatible = "mediatek,mt8183-disp-pwm", .data = &mt8183_pwm_data },
  	{ }
 -- 
-2.55.0
+2.47.3
 

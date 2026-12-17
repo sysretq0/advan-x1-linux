@@ -1,7 +1,7 @@
-From 3ec8dbc945f5044b191dd2eacf3b686f1be04e0b Mon Sep 17 00:00:00 2001
+From b05e6aaaf4488e08de1e46c25b85b4134801223c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 13 Dec 2026 00:23:13 +0700
-Subject: [PATCH 43/48] drm/mediatek: dsi: add MT6789 D-PHY timing calculation
+Subject: [PATCH 45/51] drm/mediatek: dsi: add MT6789 D-PHY timing calculation
 
 The MT6789 (N6) D-PHY uses a different timing derivation than the
 generic formula shared by the older controllers.  Following the
@@ -208,5 +208,5 @@ index a00d08e16..3b830a79d 100644
  
  static const struct mtk_dsi_driver_data mt8186_dsi_driver_data = {
 -- 
-2.55.0
+2.47.3
 

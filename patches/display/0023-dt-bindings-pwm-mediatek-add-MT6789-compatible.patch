@@ -1,7 +1,7 @@
-From e4100211e7838b47b0cfc625c0652e76056210de Mon Sep 17 00:00:00 2001
+From ddf21820e2a22d1447f992dd09f16e29959f837c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:39 +0700
-Subject: [PATCH 23/48] dt-bindings: pwm: mediatek: add MT6789 compatible
+Subject: [PATCH 23/51] dt-bindings: pwm: mediatek: add MT6789 compatible
 
 Document the MT6789 display PWM.
 
@@ -23,5 +23,5 @@ index 68ef30414..9222895db 100644
            - mediatek,mt8183-disp-pwm
        - items:
 -- 
-2.55.0
+2.47.3
 

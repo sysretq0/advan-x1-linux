@@ -1,7 +1,7 @@
-From 4d33a8d73c2298d6be22e38e97063e5fbe10939b Mon Sep 17 00:00:00 2001
+From 64cf7c5a258129c9e065ff098e27e8b018f96c4b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:38 +0700
-Subject: [PATCH 22/48] i2c: mt65xx: add MT6789 support
+Subject: [PATCH 22/51] i2c: mt65xx: add MT6789 support
 
 Add the MT6789 I2C data. The controller uses the version 3 register
 map, confirmed on the device by reading the live slave address
@@ -46,5 +46,5 @@ index 45d0d7156..3da59ef9d 100644
  	{ .compatible = "mediatek,mt8183-i2c", .data = &mt8183_compat },
  	{ .compatible = "mediatek,mt8186-i2c", .data = &mt8186_compat },
 -- 
-2.55.0
+2.47.3
 

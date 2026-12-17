@@ -1,7 +1,7 @@
-From a228906af07e990d5b7254582396d9c3e00fc415 Mon Sep 17 00:00:00 2001
+From 60c51301077201ab42f72b1a127d7c9aa1f332d9 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 13 Dec 2026 00:22:07 +0700
-Subject: [PATCH 42/48] phy: mediatek: mipi-dsi: add MT6789 lane isolation
+Subject: [PATCH 44/51] phy: mediatek: mipi-dsi: add MT6789 lane isolation
  submodes
 
 The MT6789 MIPI-TX PHY holds its lanes under software control
@@ -236,5 +236,5 @@ index e03a08515..13d63e41a 100644
  
  struct mtk_mipi_tx {
 -- 
-2.55.0
+2.47.3
 

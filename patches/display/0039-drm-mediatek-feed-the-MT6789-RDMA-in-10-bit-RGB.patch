@@ -1,7 +1,7 @@
-From 123b7601d17c1d1c22f59e938ca482cd860b42fe Mon Sep 17 00:00:00 2001
+From 3f47bfa00b6b38297b24a1aa40399f915be8449b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 03:01:57 +0700
-Subject: [PATCH 37/48] drm/mediatek: feed the MT6789 RDMA in 10-bit RGB
+Subject: [PATCH 39/51] drm/mediatek: feed the MT6789 RDMA in 10-bit RGB
 
 The MT6789 overlay outputs 10-bit RGB to the RDMA regardless of the
 panel bit depth, so the RDMA has to be told the input is 10-bit.
@@ -56,5 +56,5 @@ index ba073cbdb..c01c115f7 100644
  	.num_formats = ARRAY_SIZE(mt8173_formats),
  };
 -- 
-2.55.0
+2.47.3
 
