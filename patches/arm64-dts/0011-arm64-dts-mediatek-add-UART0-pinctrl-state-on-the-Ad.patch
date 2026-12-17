@@ -1,0 +1,51 @@
+From ba897fee175163c9c55efe09de48b90455b8828b Mon Sep 17 00:00:00 2001
+From: CoreShift <324514544+sysretq0@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 14:00:43 +0000
+Subject: [PATCH 11/11] arm64: dts: mediatek: add UART0 pinctrl state on the
+ Advan X1
+
+Describe the UART0 RX/TX pin mux and pull configuration so the console
+does not depend on the bootloader's pinmux state.
+
+Signed-off-by: CoreShift <324514544+sysretq0@users.noreply.github.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index a48368425..97e9517c1 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -5,6 +5,7 @@
+ 
+ /dts-v1/;
+ #include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
+ #include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
+ #include "mt6789.dtsi"
+ 
+@@ -249,6 +250,21 @@ rtc {
+ 	};
+ };
+ 
++&pio {
++	uart0_pins: uart0-pins {
++		pins {
++			pinmux = <PINMUX_GPIO28__FUNC_URXD0>,
++				 <PINMUX_GPIO29__FUNC_UTXD0>;
++			bias-pull-up;
++		};
++	};
++};
++
++&uart0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&uart0_pins>;
++};
++
+ &ufs {
+ 	vcc-supply = <&mt6366_vemc_reg>;
+ 	status = "okay";
+-- 
+2.47.3
+

@@ -1,7 +1,7 @@
-From 318a1702700f496167b6cbc2c542e53fd94a13e6 Mon Sep 17 00:00:00 2001
+From 50e5a3cad0801d8b47d000315ad8623d57ef0755 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 19:41:12 +0700
-Subject: [PATCH 3/3] soc: mediatek: pwrap: add MT6366 PMIC support
+Subject: [PATCH 4/4] soc: mediatek: pwrap: add MT6366 PMIC support
 
 The MT6366 is the PMIC of the MT6789 platform. It belongs to the
 MT6358-compatible family, but its device wrapper register map differs:
@@ -19,7 +19,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 24 insertions(+)
 
 diff --git a/drivers/soc/mediatek/mtk-pmic-wrap.c b/drivers/soc/mediatek/mtk-pmic-wrap.c
-index c74e9164f..ca3719e6c 100644
+index 3f70dc8dd..cd5255143 100644
 --- a/drivers/soc/mediatek/mtk-pmic-wrap.c
 +++ b/drivers/soc/mediatek/mtk-pmic-wrap.c
 @@ -299,6 +299,21 @@ static const u32 mt6359_regs[] = {
@@ -44,7 +44,7 @@ index c74e9164f..ca3719e6c 100644
  static const u32 mt6397_regs[] = {
  	[PWRAP_DEW_BASE] =		0xbc00,
  	[PWRAP_DEW_EVENT_OUT_EN] =	0xbc00,
-@@ -1319,6 +1334,7 @@ enum pmic_type {
+@@ -1321,6 +1336,7 @@ enum pmic_type {
  	PMIC_MT6357,
  	PMIC_MT6358,
  	PMIC_MT6359,
@@ -52,7 +52,7 @@ index c74e9164f..ca3719e6c 100644
  	PMIC_MT6380,
  	PMIC_MT6397,
  };
-@@ -2245,6 +2261,13 @@ static const struct pwrap_slv_type pmic_mt6359 = {
+@@ -2247,6 +2263,13 @@ static const struct pwrap_slv_type pmic_mt6359 = {
  	.caps = PWRAP_SLV_CAP_DUALIO,
  };
  
@@ -60,13 +60,13 @@ index c74e9164f..ca3719e6c 100644
 +	.dew_regs = mt6366_regs,
 +	.type = PMIC_MT6366,
 +	.regops = &pwrap_regops16,
-+	.caps = 0,
++	.caps = PWRAP_SLV_CAP_SPI | PWRAP_SLV_CAP_DUALIO,
 +};
 +
  static const struct pwrap_slv_type pmic_mt6380 = {
  	.dew_regs = NULL,
  	.type = PMIC_MT6380,
-@@ -2267,6 +2290,7 @@ static const struct of_device_id of_slave_match_tbl[] = {
+@@ -2269,6 +2292,7 @@ static const struct of_device_id of_slave_match_tbl[] = {
  	{ .compatible = "mediatek,mt6357", .data = &pmic_mt6357 },
  	{ .compatible = "mediatek,mt6358", .data = &pmic_mt6358 },
  	{ .compatible = "mediatek,mt6359", .data = &pmic_mt6359 },
@@ -75,5 +75,5 @@ index c74e9164f..ca3719e6c 100644
  	/* The MT6380 PMIC only implements a regulator, so we bind it
  	 * directly instead of using a MFD.
 -- 
-2.55.0
+2.47.3
 

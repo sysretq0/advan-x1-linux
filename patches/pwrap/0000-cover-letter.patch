@@ -1,9 +1,12 @@
 From 318a1702700f496167b6cbc2c542e53fd94a13e6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 12 Dec 2026 22:50:17 +0700
-Subject: [PATCH 0/3] soc: mediatek: add MT6789 pwrap and MT6366 support
+Subject: [PATCH 0/4] soc: mediatek: add MT6789 pwrap and MT6366 support
 
 Add MT6789 PMIC wrapper and MT6366 PMIC support.
+
+The first patch fixes the arbiter-SoC probe path so arbiter wrappers do not
+write the watchdog source registers or run the legacy init path.
 
 The MT6789 wrapper uses the WACS2 register layout at 0x880..0x8a8 with
 the interrupt enable at 0x450 and the four-clock DT layout (spi, wrap,
@@ -16,16 +19,18 @@ clocks for the MT6789 compatible.
 
 Based on v7.4-rc6.
 
+CoreShift (1):
+  soc: mediatek: pwrap: skip watchdog source and init on arbiter SoCs
+
 Diky Vinus (3):
   dt-bindings: soc: mediatek: pwrap: add MT6789 compatible
   soc: mediatek: pwrap: add MT6789 support
   soc: mediatek: pwrap: add MT6366 PMIC support
 
- .../bindings/soc/mediatek/mediatek,pwrap.yaml | 22 ++++++--
- drivers/soc/mediatek/mtk-pmic-wrap.c          | 51 +++++++++++++++++++
- 2 files changed, 69 insertions(+), 4 deletions(-)
-
+ .../bindings/soc/mediatek/mediatek,pwrap.yaml | 22 +++++-
+ drivers/soc/mediatek/mtk-pmic-wrap.c          | 74 ++++++++++++++++---
+ 2 files changed, 83 insertions(+), 13 deletions(-)
 -- 
 2.55.0
 
-base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

@@ -1,4 +1,4 @@
-From 8eb93bcb15dc03d695f7efc565020fb4e497f7f0 Mon Sep 17 00:00:00 2001
+From a2b3d11e1de31fcde8d08c500713e0058da25c4d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 18:14:32 +0700
 Subject: [PATCH 1/2] dt-bindings: pinctrl: mediatek: add MT6789 pinctrl
@@ -17,14 +17,15 @@ number are taken from the running board device tree.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../pinctrl/mediatek,mt6789-pinctrl.yaml      | 192 ++++
+ MAINTAINERS                                   |   1 +
  .../pinctrl/mediatek,mt6789-pinfunc.h         | 949 ++++++++++++++++++
- 2 files changed, 1141 insertions(+)
+ 3 files changed, 1142 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
  create mode 100644 include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
 
 diff --git a/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
 new file mode 100644
-index 000000000..d24f8e448
+index 000000000..339b293d1
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
 @@ -0,0 +1,192 @@
@@ -90,7 +91,7 @@ index 000000000..d24f8e448
 +      virtual pins have no pin configuration registers and are not mapped.
 +
 +  gpio-line-names:
-+    maxItems: 188
++    maxItems: 222
 +
 +  interrupt-controller: true
 +
@@ -220,6 +221,18 @@ index 000000000..d24f8e448
 +            };
 +        };
 +    };
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 2f49dfb82..68fc9f2c5 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -22107,6 +22107,7 @@ L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
+ S:	Maintained
+ F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt65xx-pinctrl.yaml
+ F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt6779-pinctrl.yaml
++F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
+ F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt7622-pinctrl.yaml
+ F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt8183-pinctrl.yaml
+ F:	drivers/pinctrl/mediatek/
 diff --git a/include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h b/include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
 new file mode 100644
 index 000000000..dc0f47509
@@ -1176,5 +1189,5 @@ index 000000000..dc0f47509
 +
 +#endif /* __MEDIATEK_MT6789_PINFUNC_H */
 -- 
-2.55.0
+2.47.3
 

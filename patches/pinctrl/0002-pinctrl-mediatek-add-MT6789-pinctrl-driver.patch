@@ -1,4 +1,4 @@
-From 3b8e5859fa56c7ad944edc9e5edd622e1d56eca3 Mon Sep 17 00:00:00 2001
+From ed62eb780ef28751eed9d4a0873341919b8a2301 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 18:14:33 +0700
 Subject: [PATCH 2/2] pinctrl: mediatek: add MT6789 pinctrl driver
@@ -25,9 +25,9 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/pinctrl/mediatek/Kconfig              |   10 +
  drivers/pinctrl/mediatek/Makefile             |    1 +
- drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1357 +++++++++++
+ drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1391 +++++++++++
  drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h | 2101 +++++++++++++++++
- 4 files changed, 3469 insertions(+)
+ 4 files changed, 3503 insertions(+)
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mt6789.c
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
 
@@ -66,10 +66,10 @@ index 998286635..5f96295db 100644
  obj-$(CONFIG_PINCTRL_MT6858)		+= pinctrl-mt6858.o
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mt6789.c b/drivers/pinctrl/mediatek/pinctrl-mt6789.c
 new file mode 100644
-index 000000000..ecf01d9bb
+index 000000000..88b9cb99a
 --- /dev/null
 +++ b/drivers/pinctrl/mediatek/pinctrl-mt6789.c
-@@ -0,0 +1,1357 @@
+@@ -0,0 +1,1391 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Copyright (C) 2021 MediaTek Inc.
@@ -1351,6 +1351,40 @@ index 000000000..ecf01d9bb
 +	MTK_PULL_PU_PD_TYPE, /* 185 */
 +	MTK_PULL_PU_PD_TYPE, /* 186 */
 +	MTK_PULL_PU_PD_TYPE, /* 187 */
++	MTK_PULL_PU_PD_TYPE, /* 188 */
++	MTK_PULL_PU_PD_TYPE, /* 189 */
++	MTK_PULL_PU_PD_TYPE, /* 190 */
++	MTK_PULL_PU_PD_TYPE, /* 191 */
++	MTK_PULL_PU_PD_TYPE, /* 192 */
++	MTK_PULL_PU_PD_TYPE, /* 193 */
++	MTK_PULL_PU_PD_TYPE, /* 194 */
++	MTK_PULL_PU_PD_TYPE, /* 195 */
++	MTK_PULL_PU_PD_TYPE, /* 196 */
++	MTK_PULL_PU_PD_TYPE, /* 197 */
++	MTK_PULL_PU_PD_TYPE, /* 198 */
++	MTK_PULL_PU_PD_TYPE, /* 199 */
++	MTK_PULL_PU_PD_TYPE, /* 200 */
++	MTK_PULL_PU_PD_TYPE, /* 201 */
++	MTK_PULL_PU_PD_TYPE, /* 202 */
++	MTK_PULL_PU_PD_TYPE, /* 203 */
++	MTK_PULL_PU_PD_TYPE, /* 204 */
++	MTK_PULL_PU_PD_TYPE, /* 205 */
++	MTK_PULL_PU_PD_TYPE, /* 206 */
++	MTK_PULL_PU_PD_TYPE, /* 207 */
++	MTK_PULL_PU_PD_TYPE, /* 208 */
++	MTK_PULL_PU_PD_TYPE, /* 209 */
++	MTK_PULL_PU_PD_TYPE, /* 210 */
++	MTK_PULL_PU_PD_TYPE, /* 211 */
++	MTK_PULL_PU_PD_TYPE, /* 212 */
++	MTK_PULL_PU_PD_TYPE, /* 213 */
++	MTK_PULL_PU_PD_TYPE, /* 214 */
++	MTK_PULL_PU_PD_TYPE, /* 215 */
++	MTK_PULL_PU_PD_TYPE, /* 216 */
++	MTK_PULL_PU_PD_TYPE, /* 217 */
++	MTK_PULL_PU_PD_TYPE, /* 218 */
++	MTK_PULL_PU_PD_TYPE, /* 219 */
++	MTK_PULL_PU_PD_TYPE, /* 220 */
++	MTK_PULL_PU_PD_TYPE, /* 221 */
 +};
 +
 +static const struct mtk_pin_reg_calc mt6789_reg_cals[PINCTRL_PIN_REG_MAX] = {
@@ -3535,5 +3569,5 @@ index 000000000..76edb5a28
 +
 +#endif /* __PINCTRL_MTK_MT6789_H */
 -- 
-2.55.0
+2.47.3
 

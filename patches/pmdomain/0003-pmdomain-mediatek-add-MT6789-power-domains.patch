@@ -1,4 +1,4 @@
-From 6b503b2007fdfa7e777dca939fa02f2490e7f95f Mon Sep 17 00:00:00 2001
+From 6677df0eebe74341a27d8a00a81e5984cad6258f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 20:07:11 +0700
 Subject: [PATCH 3/3] pmdomain: mediatek: add MT6789 power domains
@@ -16,9 +16,10 @@ register reads 0x0000000d when its domain is on and 0x00001112 when off
 (SRAM power-down bit 8 acknowledged at bit 12), and the genpd hierarchy
 matches the vendor subdomain table.
 
-The multimedia domains are marked as default-off. Bus protection and
-power sequencing data are left out until a consumer for those domains is
-added.
+The GPU, camera, video and image domains are marked as default-off;
+display, audio, modem and connectivity keep their power-on state. Bus
+protection and power sequencing data are left out until a consumer for
+those domains is added.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
@@ -225,5 +226,5 @@ index 6ec77ed0d..d943961e2 100644
  		.compatible = "mediatek,mt6795-power-controller",
  		.data = &mt6795_scpsys_data,
 -- 
-2.55.0
+2.47.3
 

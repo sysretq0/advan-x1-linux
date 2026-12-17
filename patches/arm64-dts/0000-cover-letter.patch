@@ -1,14 +1,15 @@
 From c2ec3862a9a1a180cbb4185b4c361e34e8bf42b8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 12 Dec 2026 22:50:18 +0700
-Subject: [PATCH 0/8] arm64: dts: mediatek: add MT6789 and Advan X1
+Subject: [PATCH 0/11] arm64: dts: mediatek: add MT6789 and Advan X1
 
 Add MT6789 SoC and Advan X1 board support.
 
 This is the integration series: the board binding and vendor prefix,
 the base SoC/board DTS, the SCPSYS consumer node, the MT6366 PMIC, the
-UFS host with the MCQ and clock-frequency-table fixes, and the ramoops
-pstore window.
+UFS host with the MCQ and clock-frequency-table fixes, the ramoops
+pstore window, the 32 kHz oscillator fix, the imp_iic_wrap clock
+controller nodes and the UART0 pinctrl state.
 
 The SoC description covers eight CPUs, PSCI, GICv3, the arch timer, the
 clock controllers, pinctrl (188 GPIO + 160 EINT) and UART0. The board
@@ -19,6 +20,11 @@ pmdomain and UFS binding series and should be applied after they are
 accepted.
 
 Based on v7.4-rc6.
+
+CoreShift (3):
+  arm64: dts: mediatek: fix MT6789 32 kHz oscillator frequency
+  arm64: dts: mediatek: add MT6789 imp_iic_wrap clock controller nodes
+  arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
 
 Diky Vinus (8):
   dt-bindings: arm: mediatek: add the Advan X1
@@ -34,13 +40,12 @@ Diky Vinus (8):
  .../devicetree/bindings/arm/mediatek.yaml     |   4 +
  .../devicetree/bindings/vendor-prefixes.yaml  |   2 +
  arch/arm64/boot/dts/mediatek/Makefile         |   1 +
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 255 +++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 349 ++++++++++++++++++
- 5 files changed, 611 insertions(+)
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 271 +++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 373 ++++++++++++++++++
+ 5 files changed, 651 insertions(+)
  create mode 100644 arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
  create mode 100644 arch/arm64/boot/dts/mediatek/mt6789.dtsi
-
 -- 
 2.55.0
 
-base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

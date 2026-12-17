@@ -1,7 +1,8 @@
-From 98db99b31ee347f087dcc9c65143b469796796fd Mon Sep 17 00:00:00 2001
+From 969b8f24598d8ed04e78436a2bfad16c98857a15 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 12:39:40 +0700
-Subject: [PATCH 6/8] arm64: dts: mediatek: add ramoops pstore to the Advan X1
+Subject: [PATCH 06/11] arm64: dts: mediatek: add ramoops pstore to the Advan
+ X1
 
 Reserve the bootloader ramoops window at 0x48090000 and describe its
 record, console, ftrace and pmsg regions. The layout is the one reported
@@ -56,5 +57,5 @@ index 4a15d0acf..a48368425 100644
  
  &pwrap {
 -- 
-2.55.0
+2.47.3
 

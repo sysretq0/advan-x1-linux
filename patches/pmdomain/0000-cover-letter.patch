@@ -29,8 +29,7 @@ Diky Vinus (3):
  5 files changed, 199 insertions(+)
  create mode 100644 drivers/pmdomain/mediatek/mt6789-pm-domains.h
  create mode 100644 include/dt-bindings/power/mediatek,mt6789-power.h
-
 -- 
 2.55.0
 
-base-commit: c189fca927b9daba4e8520239454e925e27c1b85
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

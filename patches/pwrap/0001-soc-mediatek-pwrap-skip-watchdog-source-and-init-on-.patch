@@ -1,0 +1,64 @@
+From c157cdc3809e6fd1129ba951f912741bb62d5bf7 Mon Sep 17 00:00:00 2001
+From: CoreShift <324514544+sysretq0@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 13:58:50 +0000
+Subject: [PATCH 1/4] soc: mediatek: pwrap: skip watchdog source and init on
+ arbiter SoCs
+
+Arbiter SoCs do not expose the legacy PWRAP_WRAP_EN/INIT_DONE2
+initialization path or the watchdog source registers. Skip the
+watchdog-source writes and pwrap_init() on those SoCs instead of
+relying on the bootloader and writing through a zero register offset.
+
+This also makes the sparse MT6789 register map safe: it has no
+PWRAP_WDT_SRC_EN entry, so the previous unconditional write landed at
+offset 0, overlapping PWRAP_INIT_DONE2.
+
+Signed-off-by: CoreShift <324514544+sysretq0@users.noreply.github.com>
+---
+ drivers/soc/mediatek/mtk-pmic-wrap.c | 21 ++++++++++++---------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mtk-pmic-wrap.c b/drivers/soc/mediatek/mtk-pmic-wrap.c
+index 90677187c..6b0d462ee 100644
+--- a/drivers/soc/mediatek/mtk-pmic-wrap.c
++++ b/drivers/soc/mediatek/mtk-pmic-wrap.c
+@@ -2533,7 +2533,8 @@ static int pwrap_probe(struct platform_device *pdev)
+ 	 * The PMIC could already be initialized by the bootloader.
+ 	 * Skip initialization here in this case.
+ 	 */
+-	if (!pwrap_readl(wrp, PWRAP_INIT_DONE2)) {
++	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_ARB) &&
++	    !pwrap_readl(wrp, PWRAP_INIT_DONE2)) {
+ 		ret = pwrap_init(wrp);
+ 		if (ret) {
+ 			dev_dbg(wrp->dev, "init failed with %d\n", ret);
+@@ -2554,16 +2555,18 @@ static int pwrap_probe(struct platform_device *pdev)
+ 	}
+ 
+ 	/* Initialize watchdog, may not be done by the bootloader */
+-	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_ARB))
++	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_ARB)) {
+ 		pwrap_writel(wrp, 0xf, PWRAP_WDT_UNIT);
+ 
+-	/*
+-	 * Since STAUPD was not used on mt8173 platform,
+-	 * so STAUPD of WDT_SRC which should be turned off
+-	 */
+-	pwrap_writel(wrp, wrp->master->wdt_src, PWRAP_WDT_SRC_EN);
+-	if (HAS_CAP(wrp->master->caps, PWRAP_CAP_WDT_SRC1))
+-		pwrap_writel(wrp, wrp->master->wdt_src, PWRAP_WDT_SRC_EN_1);
++		/*
++		 * Since STAUPD was not used on mt8173 platform,
++		 * so STAUPD of WDT_SRC which should be turned off
++		 */
++		pwrap_writel(wrp, wrp->master->wdt_src, PWRAP_WDT_SRC_EN);
++		if (HAS_CAP(wrp->master->caps, PWRAP_CAP_WDT_SRC1))
++			pwrap_writel(wrp, wrp->master->wdt_src,
++				     PWRAP_WDT_SRC_EN_1);
++	}
+ 
+ 	if (HAS_CAP(wrp->master->caps, PWRAP_CAP_ARB))
+ 		pwrap_writel(wrp, 0x3, PWRAP_TIMER_EN);
+-- 
+2.47.3
+

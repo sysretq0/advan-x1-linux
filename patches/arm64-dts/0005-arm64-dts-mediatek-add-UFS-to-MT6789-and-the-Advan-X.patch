@@ -1,7 +1,8 @@
-From 2bfe9daae71a4d26ddcbe1a69991a003c57e2fa9 Mon Sep 17 00:00:00 2001
+From 0b6b11b793aee30fe2d14522426f9919b0344458 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:33:00 +0700
-Subject: [PATCH 5/8] arm64: dts: mediatek: add UFS to MT6789 and the Advan X1
+Subject: [PATCH 05/11] arm64: dts: mediatek: add UFS to MT6789 and the Advan
+ X1
 
 Describe the UFS host of the MT6789 SoC and enable it on the Advan X1.
 
@@ -92,5 +93,5 @@ index 7b83d044b..dbcbb5574 100644
  	};
  };
 -- 
-2.55.0
+2.47.3
 
