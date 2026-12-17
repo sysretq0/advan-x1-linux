@@ -1,7 +1,7 @@
-From df08cf570748d8cf1941f1b138850c2a8629bd03 Mon Sep 17 00:00:00 2001
+From 23e305dbcfd817b9438243c6aca7d0e48080217c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:35 +0700
-Subject: [PATCH 19/48] dt-bindings: phy: mediatek: dsi-phy: add MT6789
+Subject: [PATCH 19/51] dt-bindings: phy: mediatek: dsi-phy: add MT6789
  compatible
 
 Document the MT6789 MIPI-TX DSI PHY.
@@ -24,5 +24,5 @@ index 9df1dbe12..093f9a656 100644
        - const: mediatek,mt8183-mipi-tx
        - const: mediatek,mt8196-mipi-tx
 -- 
-2.55.0
+2.47.3
 

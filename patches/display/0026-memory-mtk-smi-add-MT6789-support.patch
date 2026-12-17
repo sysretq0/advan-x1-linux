@@ -1,7 +1,7 @@
-From 2a6b97fc64ee4f318c2a36e51ccdd6f943e21d04 Mon Sep 17 00:00:00 2001
+From e817bed99a4860c9a91e7185622fcda1df417f5f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:41 +0700
-Subject: [PATCH 26/48] memory: mtk-smi: add MT6789 support
+Subject: [PATCH 26/51] memory: mtk-smi: add MT6789 support
 
 Add the MT6789 SMI data. Only the display larbs are modelled: the
 common block is a generation two SMI with gals, the two sub-common
@@ -69,5 +69,5 @@ index 66bc2289f..b49018924 100644
  	{.compatible = "mediatek,mt6893-smi-common", .data = &mtk_smi_common_mt6893},
  	{.compatible = "mediatek,mt8167-smi-common", .data = &mtk_smi_common_gen2},
 -- 
-2.55.0
+2.47.3
 

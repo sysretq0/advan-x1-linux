@@ -1,0 +1,73 @@
+From 9381cc68c6a5b908b61d1462c0c2178af33ce1d8 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 17 Dec 2026 09:18:35 +0000
+Subject: [PATCH 51/51] drm/mediatek: dsi: keep the MT6789 DSI device
+ runtime-active
+
+The DSI device sits in the DISP power domain, so once runtime PM is
+enabled the domain can be powered down while the DSI registers are still
+being accessed during poweroff or suspend. Hold the device with
+pm_runtime_resume_and_get() across the powered lifetime and put it after
+the PHY has been turned off.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index b657a168e..6b5e33721 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -12,6 +12,7 @@
+ #include <linux/of_platform.h>
+ #include <linux/phy/phy.h>
+ #include <linux/platform_device.h>
++#include <linux/pm_runtime.h>
+ #include <linux/reset.h>
+ #include <linux/units.h>
+ 
+@@ -1001,6 +1002,12 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	if (++dsi->refcount != 1)
+ 		return 0;
+ 
++	ret = pm_runtime_resume_and_get(dev);
++	if (ret < 0) {
++		dsi->refcount--;
++		return ret;
++	}
++
+ 	ret = mipi_dsi_pixel_format_to_bpp(dsi->format);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Unknown MIPI DSI format %d\n", dsi->format);
+@@ -1071,6 +1078,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ err_phy_power_off:
+ 	phy_power_off(dsi->phy);
+ err_refcount:
++	pm_runtime_put(dev);
+ 	dsi->refcount--;
+ 	return ret;
+ }
+@@ -1130,6 +1138,8 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+ 
+ 	phy_power_off(dsi->phy);
+ 
++	pm_runtime_put(dsi->host.dev);
++
+ 	dsi->lanes_ready = false;
+ }
+ 
+@@ -1659,6 +1669,10 @@ static int mtk_dsi_probe(struct platform_device *pdev)
+ 	dsi->bridge.of_node = dev->of_node;
+ 	dsi->bridge.type = DRM_MODE_CONNECTOR_DSI;
+ 
++	ret = devm_pm_runtime_enable(dev);
++	if (ret)
++		return dev_err_probe(dev, ret, "Failed to enable runtime PM\n");
++
+ 	return 0;
+ }
+ 
+-- 
+2.47.3
+

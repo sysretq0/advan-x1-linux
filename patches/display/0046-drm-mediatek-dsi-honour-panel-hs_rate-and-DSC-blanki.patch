@@ -1,7 +1,7 @@
-From 78ae51a9c61910822ef4e532321162f6356605f7 Mon Sep 17 00:00:00 2001
+From b44180ef4da203b29b35f7f3a57351973ae46561 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 13 Dec 2026 00:24:15 +0700
-Subject: [PATCH 44/48] drm/mediatek: dsi: honour panel hs_rate and DSC
+Subject: [PATCH 46/51] drm/mediatek: dsi: honour panel hs_rate and DSC
  blanking on MT6789
 
 Three MT6789-specific programming quirks, all gated by the existing
@@ -172,5 +172,5 @@ index 3b830a79d..08f532be5 100644
  	if (IS_ERR(dsi->next_bridge)) {
  		ret = PTR_ERR(dsi->next_bridge);
 -- 
-2.55.0
+2.47.3
 

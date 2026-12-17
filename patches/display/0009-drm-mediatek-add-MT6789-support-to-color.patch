@@ -1,7 +1,7 @@
-From 52e6736586b9324e6563418a76c2d860bab1af4d Mon Sep 17 00:00:00 2001
+From 235b3bbe405990aece7c908f6c097cae3a637815 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:27 +0700
-Subject: [PATCH 09/48] drm/mediatek: add MT6789 support to color
+Subject: [PATCH 09/51] drm/mediatek: add MT6789 support to color
 
 Add the MT6789 color data with the COLOR register block at 0x0c00,
 read back live together with the programmed 1080x2460 size.
@@ -30,5 +30,5 @@ index 7af9966c0..98275aee7 100644
  	  .data = &mt2701_color_driver_data},
  	{ .compatible = "mediatek,mt8167-disp-color",
 -- 
-2.55.0
+2.47.3
 
