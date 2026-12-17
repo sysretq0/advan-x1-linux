@@ -1,4 +1,4 @@
-From daa3b90b5020cab8f061ab3eaf400d08f2184d4a Mon Sep 17 00:00:00 2001
+From bb99a6ab933521e7ed9bc420eeabfe1130566ea7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 15:45:24 +0700
 Subject: [PATCH 43/55] drm/mediatek: take over the DSI from the bootloader

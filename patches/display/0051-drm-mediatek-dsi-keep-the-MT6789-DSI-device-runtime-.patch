@@ -1,4 +1,4 @@
-From 9381cc68c6a5b908b61d1462c0c2178af33ce1d8 Mon Sep 17 00:00:00 2001
+From 5717484a74a69cc9404fb2857a8a3cddd4e3a904 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 09:18:35 +0000
 Subject: [PATCH 51/55] drm/mediatek: dsi: keep the MT6789 DSI device

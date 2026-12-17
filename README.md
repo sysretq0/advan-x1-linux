@@ -44,7 +44,7 @@ Boot-critical support in this series is silicon-verified:
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
 | Display (DRM/DSI/DSC panel) | in series, boot test pending | checkpatch, DTB/schema checks and subsystem builds clean locally; panel values matched against bootloader programming (see `docs/display-bringup.md`) |
 
-Deferred (documented, not in the series yet): GPU, touch, audio, sensors,
+Deferred (documented, not in the series yet): touch, audio, sensors,
 modem, camera, MMC (no SD card owned), LVTS, PMIC keys.
 
 ## Quick start

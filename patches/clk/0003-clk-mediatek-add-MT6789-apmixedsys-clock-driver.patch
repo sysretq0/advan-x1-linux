@@ -1,4 +1,4 @@
-From f42f774930126f8bcf5279bd817ef10248da912e Mon Sep 17 00:00:00 2001
+From ff498fdea8879c5cc038eea07f9f4a0776c24b35 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:22:39 +0700
 Subject: [PATCH 3/9] clk: mediatek: add MT6789 apmixedsys clock driver

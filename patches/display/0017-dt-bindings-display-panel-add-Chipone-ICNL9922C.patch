@@ -1,4 +1,4 @@
-From 60104bfd5a7c3debdd29cf8f776b63060513b603 Mon Sep 17 00:00:00 2001
+From cf6f5bc811bec91546b627967069a06e81d92c90 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:33 +0700
 Subject: [PATCH 17/55] dt-bindings: display: panel: add Chipone ICNL9922C
@@ -93,7 +93,7 @@ index 000000000..ca39880d7
 +
 +...
 diff --git a/MAINTAINERS b/MAINTAINERS
-index 13d563452..5afec9e71 100644
+index 0cce319b0..1b35ced75 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
 @@ -3254,6 +3254,7 @@ L:	linux-kernel@vger.kernel.org

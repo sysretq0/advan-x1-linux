@@ -1,4 +1,4 @@
-From 6677df0eebe74341a27d8a00a81e5984cad6258f Mon Sep 17 00:00:00 2001
+From c316ed5e97da9c143d1cc3832e55d6ed28730815 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 20:07:11 +0700
 Subject: [PATCH 3/5] pmdomain: mediatek: add MT6789 power domains

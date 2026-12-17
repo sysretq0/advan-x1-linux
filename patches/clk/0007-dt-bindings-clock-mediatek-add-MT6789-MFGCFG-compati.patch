@@ -1,4 +1,4 @@
-From 43d44d1ae5ba4d106c9a7b7cdd5336e05efffac9 Mon Sep 17 00:00:00 2001
+From 1b8a8d742767a0cdc82c1cad46e626220bc196f4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:55 +0000
 Subject: [PATCH 7/9] dt-bindings: clock: mediatek: add MT6789 MFGCFG

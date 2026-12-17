@@ -35,14 +35,13 @@ This series depends on the preceding MT6789 clk, pinctrl, pwrap,
 pmdomain, UFS and arm64-dts series (the SCPSYS power domains and the
 ramoops window they describe) and should be applied after them.
 
-Testing: checkpatch --strict on the new patches is clean apart from the
-generic new-file MAINTAINERS note, the series applies on top of
-v7.4-rc6 with the base series, and the changed subsystems and the board
-DTB build with aarch64 gcc 13.3 against a defconfig+board fragment with
-no dtc warnings. On the Advan X1 the series brings up the ICNL9922C
-panel and boots the Gentoo f2fs rootfs to the Plasma Mobile home
-screen (software rendering, no GPU driver). CHECK_DTBS and
-dt_binding_check are still pending; do not send until those are clean.
+Testing: checkpatch --strict reports no errors apart from the generic
+new-file MAINTAINERS note and three intentional udelay() CHECKs in the
+atomic PLL-enable path, the series applies on top of v7.4-rc6 with the
+base series, dt_binding_check and CHECK_DTBS are clean, and the changed
+subsystems and board DTB build with no warnings. On the Advan X1 the
+series brings up the ICNL9922C panel and boots the Gentoo f2fs rootfs to
+the Plasma Mobile home screen (software rendering, no GPU driver).
 
 Based on v7.4-rc6.
 
@@ -83,7 +82,8 @@ Diky Vinus (55):
   phy: mediatek: mipi-dsi: do not sleep in the MT6789 PLL enable
   drm/mediatek: hand the panel DSC config to the DSC component
   drm/mediatek: program the hardware DSC encoder
-  drm/mediatek: keep the head component on its internal background colour
+  drm/mediatek: keep the head component on its internal background
+    colour
   drm/mediatek: force the MT6789 overlay into relay mode
   drm/mediatek: feed the MT6789 RDMA in 10-bit RGB
   drm/mediatek: wait for the FIFO on the MT6789 DSI
@@ -98,67 +98,68 @@ Diky Vinus (55):
   drm/mediatek: dither/postmask: MT6789 shadow bypass and DRAM mode
   drm/mediatek: add MT6789 shadow bypass to relay components
   drm/mediatek: dsi: keep the MT6789 DSI device runtime-active
-  arm64: dts: mediatek: wire the MT6789 display pipeline through OF graph
+  arm64: dts: mediatek: wire the MT6789 display pipeline through OF
+    graph
   drm/mediatek: build the MT6789 display pipeline from DT graph
   drm/mediatek: describe the MT6789 DDP quirks as match data
   drm/mediatek: clean up the MT6789 DSI takeover and lane submodes
 
- .../bindings/arm/mediatek/mediatek,mmsys.yaml      |   1 +
- .../bindings/display/mediatek/mediatek,aal.yaml    |   1 +
- .../bindings/display/mediatek/mediatek,ccorr.yaml  |   1 +
- .../bindings/display/mediatek/mediatek,color.yaml  |   1 +
- .../bindings/display/mediatek/mediatek,dither.yaml |   1 +
- .../bindings/display/mediatek/mediatek,dsc.yaml    |   1 +
- .../bindings/display/mediatek/mediatek,dsi.yaml    |   1 +
- .../bindings/display/mediatek/mediatek,gamma.yaml  |   1 +
- .../bindings/display/mediatek/mediatek,ovl.yaml    |   1 +
- .../display/mediatek/mediatek,postmask.yaml        |   4 +
- .../bindings/display/mediatek/mediatek,rdma.yaml   |   1 +
- .../bindings/display/panel/chipone,icnl9922c.yaml  |  72 +++
- .../devicetree/bindings/i2c/i2c-mt65xx.yaml        |   1 +
- .../devicetree/bindings/iommu/mediatek,iommu.yaml  |   1 +
- .../bindings/mailbox/mediatek,gce-mailbox.yaml     |   1 +
- .../memory-controllers/mediatek,smi-common.yaml    |   3 +
- .../memory-controllers/mediatek,smi-larb.yaml      |   2 +
- .../devicetree/bindings/phy/mediatek,dsi-phy.yaml  |   1 +
- .../devicetree/bindings/pwm/mediatek,pwm-disp.yaml |   1 +
- .../bindings/soc/mediatek/mediatek,mutex.yaml      |   1 +
- MAINTAINERS                                        |  13 +
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 127 +++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 415 +++++++++++++++
- drivers/clk/mediatek/Kconfig                       |  10 +
- drivers/clk/mediatek/Makefile                      |   1 +
- drivers/clk/mediatek/clk-mt6789-mm.c               |  89 ++++
- drivers/gpu/drm/mediatek/mtk_crtc.c                |  25 +-
- drivers/gpu/drm/mediatek/mtk_ddp_comp.c            | 294 ++++++++++-
- drivers/gpu/drm/mediatek/mtk_ddp_comp.h            |  19 +
- drivers/gpu/drm/mediatek/mtk_disp_aal.c            |  17 +
- drivers/gpu/drm/mediatek/mtk_disp_ccorr.c          |  32 +-
- drivers/gpu/drm/mediatek/mtk_disp_color.c          |  32 +-
- drivers/gpu/drm/mediatek/mtk_disp_drv.h            |   1 +
- drivers/gpu/drm/mediatek/mtk_disp_gamma.c          |  15 +
- drivers/gpu/drm/mediatek/mtk_disp_ovl.c            |  97 +++-
- drivers/gpu/drm/mediatek/mtk_disp_rdma.c           | 127 ++++-
- drivers/gpu/drm/mediatek/mtk_drm_drv.c             |  30 ++
- drivers/gpu/drm/mediatek/mtk_dsi.c                 | 526 +++++++++++++++++--
- drivers/gpu/drm/panel/Kconfig                      |  10 +
- drivers/gpu/drm/panel/Makefile                     |   1 +
- drivers/gpu/drm/panel/panel-chipone-icnl9922c.c    | 580 +++++++++++++++++++++
- drivers/i2c/busses/i2c-mt65xx.c                    |  14 +
- drivers/iommu/mtk_iommu.c                          |  30 ++
- drivers/mailbox/mtk-cmdq-mailbox.c                 |   8 +
- drivers/memory/mtk-smi.c                           |  22 +
- drivers/phy/mediatek/Makefile                      |   1 +
- drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c     | 302 +++++++++++
- drivers/phy/mediatek/phy-mtk-mipi-dsi.c            |  14 +
- drivers/phy/mediatek/phy-mtk-mipi-dsi.h            |   3 +
- drivers/pwm/pwm-mtk-disp.c                         |  11 +
- drivers/soc/mediatek/mt6789-mmsys.h                | 157 ++++++
- drivers/soc/mediatek/mtk-mmsys.c                   |   8 +
- drivers/soc/mediatek/mtk-mutex.c                   |  50 ++
- include/dt-bindings/gce/mt6789-gce.h               | 121 +++++
- include/dt-bindings/memory/mt6789-larb-port.h      |  34 ++
- include/linux/phy/phy-mipi-dphy.h                  |  22 +
+ .../bindings/arm/mediatek/mediatek,mmsys.yaml |   1 +
+ .../display/mediatek/mediatek,aal.yaml        |   1 +
+ .../display/mediatek/mediatek,ccorr.yaml      |   1 +
+ .../display/mediatek/mediatek,color.yaml      |   1 +
+ .../display/mediatek/mediatek,dither.yaml     |   1 +
+ .../display/mediatek/mediatek,dsc.yaml        |   1 +
+ .../display/mediatek/mediatek,dsi.yaml        |   1 +
+ .../display/mediatek/mediatek,gamma.yaml      |   1 +
+ .../display/mediatek/mediatek,ovl.yaml        |   1 +
+ .../display/mediatek/mediatek,postmask.yaml   |   4 +
+ .../display/mediatek/mediatek,rdma.yaml       |   1 +
+ .../display/panel/chipone,icnl9922c.yaml      |  72 +++
+ .../devicetree/bindings/i2c/i2c-mt65xx.yaml   |   1 +
+ .../bindings/iommu/mediatek,iommu.yaml        |   1 +
+ .../mailbox/mediatek,gce-mailbox.yaml         |   1 +
+ .../mediatek,smi-common.yaml                  |   3 +
+ .../memory-controllers/mediatek,smi-larb.yaml |   2 +
+ .../bindings/phy/mediatek,dsi-phy.yaml        |   1 +
+ .../bindings/pwm/mediatek,pwm-disp.yaml       |   1 +
+ .../bindings/soc/mediatek/mediatek,mutex.yaml |   1 +
+ MAINTAINERS                                   |  13 +
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 127 ++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 415 +++++++++++++
+ drivers/clk/mediatek/Kconfig                  |  10 +
+ drivers/clk/mediatek/Makefile                 |   1 +
+ drivers/clk/mediatek/clk-mt6789-mm.c          |  89 +++
+ drivers/gpu/drm/mediatek/mtk_crtc.c           |  25 +-
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.c       | 294 ++++++++-
+ drivers/gpu/drm/mediatek/mtk_ddp_comp.h       |  19 +
+ drivers/gpu/drm/mediatek/mtk_disp_aal.c       |  17 +
+ drivers/gpu/drm/mediatek/mtk_disp_ccorr.c     |  32 +-
+ drivers/gpu/drm/mediatek/mtk_disp_color.c     |  32 +-
+ drivers/gpu/drm/mediatek/mtk_disp_drv.h       |   1 +
+ drivers/gpu/drm/mediatek/mtk_disp_gamma.c     |  15 +
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c       |  97 ++-
+ drivers/gpu/drm/mediatek/mtk_disp_rdma.c      | 127 +++-
+ drivers/gpu/drm/mediatek/mtk_drm_drv.c        |  30 +
+ drivers/gpu/drm/mediatek/mtk_dsi.c            | 526 ++++++++++++++--
+ drivers/gpu/drm/panel/Kconfig                 |  10 +
+ drivers/gpu/drm/panel/Makefile                |   1 +
+ .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 580 ++++++++++++++++++
+ drivers/i2c/busses/i2c-mt65xx.c               |  14 +
+ drivers/iommu/mtk_iommu.c                     |  30 +
+ drivers/mailbox/mtk-cmdq-mailbox.c            |   8 +
+ drivers/memory/mtk-smi.c                      |  22 +
+ drivers/phy/mediatek/Makefile                 |   1 +
+ .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 302 +++++++++
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.c       |  14 +
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.h       |   3 +
+ drivers/pwm/pwm-mtk-disp.c                    |  11 +
+ drivers/soc/mediatek/mt6789-mmsys.h           | 157 +++++
+ drivers/soc/mediatek/mtk-mmsys.c              |   8 +
+ drivers/soc/mediatek/mtk-mutex.c              |  50 ++
+ include/dt-bindings/gce/mt6789-gce.h          | 121 ++++
+ include/dt-bindings/memory/mt6789-larb-port.h |  34 +
+ include/linux/phy/phy-mipi-dphy.h             |  22 +
  56 files changed, 3278 insertions(+), 77 deletions(-)
  create mode 100644 Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
  create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
@@ -170,3 +171,4 @@ Diky Vinus (55):
 -- 
 2.47.3
 
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

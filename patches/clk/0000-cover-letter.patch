@@ -18,30 +18,35 @@ pwrap, pmdomain, UFS and arm64 DTS series follow separately.
 
 Based on v7.4-rc6.
 
-Diky Vinus (6):
+Diky Vinus (9):
   dt-bindings: clock: mediatek: add MT6789 clock and reset IDs
   dt-bindings: clock: mediatek: add MT6789 clock controllers
   clk: mediatek: add MT6789 apmixedsys clock driver
   clk: mediatek: add MT6789 topckgen clock driver
   clk: mediatek: add MT6789 infracfg_ao clock driver
   clk: mediatek: add MT6789 imp_iic_wrap clock driver
+  dt-bindings: clock: mediatek: add MT6789 MFGCFG compatible
+  clk: mediatek: add MT6789 MFGCFG clock driver
+  clk: mediatek: park MT6789 MFG mux during MFGPLL rate changes
 
  .../bindings/clock/mediatek,mt6789-clock.yaml |   52 +
  .../clock/mediatek,mt6789-sys-clock.yaml      |   75 +
- drivers/clk/mediatek/Kconfig                  |   21 +
- drivers/clk/mediatek/Makefile                 |    4 +
- drivers/clk/mediatek/clk-mt6789-apmixedsys.c  |  252 ++++
+ drivers/clk/mediatek/Kconfig                  |   31 +
+ drivers/clk/mediatek/Makefile                 |    5 +
+ drivers/clk/mediatek/clk-mt6789-apmixedsys.c  |  252 +++
  .../clk/mediatek/clk-mt6789-imp_iic_wrap.c    |   99 ++
  drivers/clk/mediatek/clk-mt6789-infracfg_ao.c |  279 ++++
- drivers/clk/mediatek/clk-mt6789-topckgen.c    | 1231 +++++++++++++++++
- include/dt-bindings/clock/mt6789-clk.h        |  425 ++++++
+ drivers/clk/mediatek/clk-mt6789-mfgcfg.c      |  180 +++
+ drivers/clk/mediatek/clk-mt6789-topckgen.c    | 1362 +++++++++++++++++
+ include/dt-bindings/clock/mt6789-clk.h        |  425 +++++
  include/dt-bindings/reset/mt6789-resets.h     |   15 +
- 10 files changed, 2453 insertions(+)
+ 11 files changed, 2775 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml
  create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml
  create mode 100644 drivers/clk/mediatek/clk-mt6789-apmixedsys.c
  create mode 100644 drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
  create mode 100644 drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
+ create mode 100644 drivers/clk/mediatek/clk-mt6789-mfgcfg.c
  create mode 100644 drivers/clk/mediatek/clk-mt6789-topckgen.c
  create mode 100644 include/dt-bindings/clock/mt6789-clk.h
  create mode 100644 include/dt-bindings/reset/mt6789-resets.h

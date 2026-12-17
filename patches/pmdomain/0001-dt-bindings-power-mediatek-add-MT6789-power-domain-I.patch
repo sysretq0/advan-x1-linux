@@ -1,4 +1,4 @@
-From 432f9d676babcc3c33842dea03e65ebbecddde08 Mon Sep 17 00:00:00 2001
+From 03fb1d112d489e02631913f9edf60630b03b5ab1 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 20:07:10 +0700
 Subject: [PATCH 1/5] dt-bindings: power: mediatek: add MT6789 power domain IDs

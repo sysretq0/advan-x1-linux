@@ -6,9 +6,9 @@ clk/0003-clk-mediatek-add-MT6789-apmixedsys-clock-driver.patch
 clk/0004-clk-mediatek-add-MT6789-topckgen-clock-driver.patch
 clk/0005-clk-mediatek-add-MT6789-infracfg_ao-clock-driver.patch
 clk/0006-clk-mediatek-add-MT6789-imp_iic_wrap-clock-driver.patch
-clk/0007-dt-bindings-clock-mediatek-add-MT6789-MFGCFG-compatible.patch
+clk/0007-dt-bindings-clock-mediatek-add-MT6789-MFGCFG-compati.patch
 clk/0008-clk-mediatek-add-MT6789-MFGCFG-clock-driver.patch
-clk/0009-clk-mediatek-park-MT6789-MFG-mux-during-MFGPLL-rate-changes.patch
+clk/0009-clk-mediatek-park-MT6789-MFG-mux-during-MFGPLL-rate-.patch
 pinctrl/0001-dt-bindings-pinctrl-mediatek-add-MT6789-pinctrl-bind.patch
 pinctrl/0002-pinctrl-mediatek-add-MT6789-pinctrl-driver.patch
 pwrap/0001-soc-mediatek-pwrap-skip-watchdog-source-and-init-on-.patch
@@ -18,7 +18,7 @@ pwrap/0004-soc-mediatek-pwrap-add-MT6366-PMIC-support.patch
 pmdomain/0001-dt-bindings-power-mediatek-add-MT6789-power-domain-I.patch
 pmdomain/0002-dt-bindings-mfd-mediatek-add-MT6789-SCPSYS-compatibl.patch
 pmdomain/0003-pmdomain-mediatek-add-MT6789-power-domains.patch
-pmdomain/0004-pmdomain-mediatek-add-MT6789-MFG-domain-supplies-and-bus-protection.patch
+pmdomain/0004-pmdomain-mediatek-add-MT6789-MFG-domain-supplies-and.patch
 pmdomain/0005-soc-mediatek-regulator-coupler-add-MT6789-support.patch
 ufs/0001-dt-bindings-ufs-mediatek-describe-the-MT6789-host.patch
 gpu/0001-dt-bindings-gpu-arm-mali-bifrost-add-MT6789-compatible.patch
@@ -34,6 +34,9 @@ arm64-dts/0007-arm64-dts-mediatek-disable-MCQ-on-the-MT6789-UFS-hos.patch
 arm64-dts/0008-arm64-dts-mediatek-add-a-clock-frequency-table-to-th.patch
 arm64-dts/0009-arm64-dts-mediatek-add-the-MT6789-watchdog-node.patch
 arm64-dts/0010-arm64-dts-mediatek-add-MT6789-GPU-and-MFG-support.patch
+arm64-dts/0011-arm64-dts-mediatek-fix-MT6789-32-kHz-oscillator-freq.patch
+arm64-dts/0012-arm64-dts-mediatek-add-MT6789-imp_iic_wrap-clock-con.patch
+arm64-dts/0013-arm64-dts-mediatek-add-UART0-pinctrl-state-on-the-Ad.patch
 display/0001-clk-mediatek-add-MT6789-mmsys-clock-driver.patch
 display/0002-dt-bindings-soc-mediatek-mmsys-add-MT6789-compatible.patch
 display/0003-soc-mediatek-mmsys-add-MT6789-support.patch

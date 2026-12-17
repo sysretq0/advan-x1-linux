@@ -1,4 +1,4 @@
-From f96fe5492fc7a0fbc8cc560ea31976bb68520529 Mon Sep 17 00:00:00 2001
+From 998c4cc5da1968c235ced14a23502c3d5665a6a7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:42 +0700
 Subject: [PATCH 27/55] dt-bindings: iommu: mediatek: add MT6789 display IOMMU
@@ -29,7 +29,7 @@ index cbda221a4..642a28e52 100644
            - mediatek,mt8188-iommu-vdo        # generation two
            - mediatek,mt8188-iommu-vpp        # generation two
 diff --git a/MAINTAINERS b/MAINTAINERS
-index ea644a3a5..7f90652cd 100644
+index 8d343f540..cf869f3ee 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
 @@ -3259,6 +3259,7 @@ F:	drivers/clk/mediatek/clk-mt6789-mm.c

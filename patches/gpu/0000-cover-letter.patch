@@ -1,0 +1,22 @@
+From 8d681151d7ef8644fd2d59f3b9dae43ca124f697 Mon Sep 17 00:00:00 2001
+From: CoreShift <324514544+sysretq0@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 14:12:45 +0000
+Subject: [PATCH 0/2] drm/panfrost: add MT6789 Mali-G57 MC2 support
+
+Add MT6789 Mali-G57 MC2 support to the Arm Mali Bifrost binding and the
+Panfrost driver match table.
+
+Based on v7.4-rc6.
+
+Diky Vinus (2):
+  dt-bindings: gpu: arm,mali-bifrost: add MT6789 compatible
+  drm/panfrost: add MT6789 Mali-G57 MC2 compatible
+
+ .../devicetree/bindings/gpu/arm,mali-bifrost.yaml      |  2 ++
+ drivers/gpu/drm/panfrost/panfrost_drv.c                | 10 ++++++++++
+ 2 files changed, 12 insertions(+)
+
+-- 
+2.47.3
+
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

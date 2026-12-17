@@ -1,32 +1,27 @@
-From b9aca8c280f14b34df2652ffddf1b18b83d30af2 Mon Sep 17 00:00:00 2001
+From 8a3a9014d7f18ad8bff6d56b6c714d63b566ecf3 Mon Sep 17 00:00:00 2001
 From: CoreShift <324514544+sysretq0@users.noreply.github.com>
-Date: Thu, 17 Dec 2026 14:00:43 +0000
-Subject: [PATCH 10/11] arm64: dts: mediatek: add MT6789 imp_iic_wrap clock
+Date: Thu, 17 Dec 2026 14:10:12 +0000
+Subject: [PATCH 12/13] arm64: dts: mediatek: add MT6789 imp_iic_wrap clock
  controller nodes
 
-Describe the four I2C wrap clock controllers so the MT6789 imp_iic_wrap
-clock driver is instantiated and its gates can be consumed by the I2C
-controllers.
+Describe the MT6789 I2C wrap clock controllers so the imp_iic_wrap clock
+driver is instantiated and its gates can be consumed by the I2C
+controllers. The I2C6 wrap controller used by the display branch's DSI
+panel is added with the display nodes.
 
 Signed-off-by: CoreShift <324514544+sysretq0@users.noreply.github.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789.dtsi | 24 ++++++++++++++++++++++++
- 1 file changed, 24 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 45abac897..61d115129 100644
+index 0912a5c0d..c3c64c4dc 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -345,5 +345,29 @@ ufs: ufs@11270000 {
+@@ -422,5 +422,23 @@ ufs: ufs@11270000 {
  			mediatek,ufs-disable-mcq;
  			status = "disabled";
  		};
-+
-+		imp_iic_wrap_c: clock-controller@1101b000 {
-+			compatible = "mediatek,mt6789-imp_iic_wrap_c";
-+			reg = <0 0x1101b000 0 0x1000>;
-+			#clock-cells = <1>;
-+		};
 +
 +		imp_iic_wrap_w: clock-controller@11e02000 {
 +			compatible = "mediatek,mt6789-imp_iic_wrap_w";

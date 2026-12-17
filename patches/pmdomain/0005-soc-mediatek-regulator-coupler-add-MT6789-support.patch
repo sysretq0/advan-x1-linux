@@ -1,4 +1,4 @@
-From e808f8a3477d8a893e79f12c202d477eaef4c235 Mon Sep 17 00:00:00 2001
+From 794fa43c08eff29c69a396b84ed19e350f1b1d13 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:56 +0000
 Subject: [PATCH 5/5] soc: mediatek: regulator-coupler: add MT6789 support

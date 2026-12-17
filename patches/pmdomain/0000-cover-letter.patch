@@ -16,17 +16,20 @@ consumers need them.
 
 Based on v7.4-rc6.
 
-Diky Vinus (3):
+Diky Vinus (5):
   dt-bindings: power: mediatek: add MT6789 power domain IDs
   dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
   pmdomain: mediatek: add MT6789 power domains
+  pmdomain: mediatek: add MT6789 MFG domain supplies and bus protection
+  soc: mediatek: regulator-coupler: add MT6789 support
 
  .../bindings/mfd/mediatek,mt8195-scpsys.yaml  |   1 +
  .../power/mediatek,power-controller.yaml      |   2 +
- drivers/pmdomain/mediatek/mt6789-pm-domains.h | 168 ++++++++++++++++++
+ drivers/pmdomain/mediatek/mt6789-pm-domains.h | 212 ++++++++++++++++++
  drivers/pmdomain/mediatek/mtk-pm-domains.c    |   5 +
- .../dt-bindings/power/mediatek,mt6789-power.h |  23 +++
- 5 files changed, 199 insertions(+)
+ drivers/soc/mediatek/mtk-regulator-coupler.c  |   3 +-
+ .../dt-bindings/power/mediatek,mt6789-power.h |  23 ++
+ 6 files changed, 245 insertions(+), 1 deletion(-)
  create mode 100644 drivers/pmdomain/mediatek/mt6789-pm-domains.h
  create mode 100644 include/dt-bindings/power/mediatek,mt6789-power.h
 -- 
