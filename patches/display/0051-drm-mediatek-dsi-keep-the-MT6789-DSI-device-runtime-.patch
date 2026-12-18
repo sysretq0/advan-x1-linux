@@ -8,15 +8,15 @@ The DSI device sits in the DISP power domain, so once runtime PM is
 enabled the domain can be powered down while the DSI registers are still
 being accessed during poweroff or suspend. Hold the device with
 pm_runtime_resume_and_get() across the powered lifetime and put it after
-the PHY has been turned off.
+the PHY has been turned off. Route the pixel-format error through the
+common cleanup path so the runtime PM reference is not leaked.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_dsi.c | 14 ++++++++++++++
- 1 file changed, 14 insertions(+)
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index b657a168e..6b5e33721 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -12,6 +12,7 @@
@@ -27,7 +27,7 @@ index b657a168e..6b5e33721 100644
  #include <linux/reset.h>
  #include <linux/units.h>
  
-@@ -1001,6 +1002,12 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -1001,10 +1002,16 @@
  	if (++dsi->refcount != 1)
  		return 0;
  
@@ -40,7 +40,12 @@ index b657a168e..6b5e33721 100644
  	ret = mipi_dsi_pixel_format_to_bpp(dsi->format);
  	if (ret < 0) {
  		dev_err(dev, "Unknown MIPI DSI format %d\n", dsi->format);
-@@ -1071,6 +1078,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+-		return ret;
++		goto err_refcount;
+ 	}
+ 	bit_per_pixel = ret;
+ 
+@@ -1071,6 +1078,7 @@
  err_phy_power_off:
  	phy_power_off(dsi->phy);
  err_refcount:
@@ -48,7 +53,7 @@ index b657a168e..6b5e33721 100644
  	dsi->refcount--;
  	return ret;
  }
-@@ -1130,6 +1138,8 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+@@ -1130,6 +1138,8 @@
  
  	phy_power_off(dsi->phy);
  
@@ -57,7 +62,7 @@ index b657a168e..6b5e33721 100644
  	dsi->lanes_ready = false;
  }
  
-@@ -1659,6 +1669,10 @@ static int mtk_dsi_probe(struct platform_device *pdev)
+@@ -1659,6 +1669,10 @@
  	dsi->bridge.of_node = dev->of_node;
  	dsi->bridge.type = DRM_MODE_CONNECTOR_DSI;
  
@@ -68,6 +73,3 @@ index b657a168e..6b5e33721 100644
  	return 0;
  }
  
--- 
-2.47.3
-
