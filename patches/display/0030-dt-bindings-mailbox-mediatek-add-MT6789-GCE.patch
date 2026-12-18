@@ -1,7 +1,7 @@
 From 2bd132fe9775ee700e9c60dfb5b13f37b4f26406 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 09:17:33 +0000
-Subject: [PATCH 30/55] dt-bindings: mailbox: mediatek: add MT6789 GCE
+Subject: [PATCH 30/56] dt-bindings: mailbox: mediatek: add MT6789 GCE
 
 Add the MT6789 Global Command Engine compatible and the subsystem and
 event IDs used by the display clients. The IDs come from the MT6789

@@ -19,7 +19,7 @@ developed and apply-tested on. Bumping the base means re-running
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | watchdog | 0001 | MTK watchdog MT6789 compatible |
 | arm64-dts | 0001-0013 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl |
-| display | 0001-0055 | MT6789 display pipeline (mmsys, mutex, DRM/KMS DDP/DSI/DSC, panel, PHY, I2C6, PWM, SMI/IOMMU, GCE, DTS wiring) |
+| display | 0001-0056 | MT6789 display pipeline (mmsys, mutex, DRM/KMS DDP/DSI/DSC, panel, PHY, I2C6, PWM, SMI/IOMMU, GCE, DTS wiring) |
 
 The display fixups are included in the `display-v2` branch; the register work,
 boot logs and conclusions are kept in [`docs/display-bringup.md`](display-bringup.md).

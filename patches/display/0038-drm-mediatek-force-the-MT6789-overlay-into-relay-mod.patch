@@ -1,7 +1,7 @@
 From 80a36a0673dc1745bfcf2749f683ca4390640dce Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 03:01:56 +0700
-Subject: [PATCH 38/55] drm/mediatek: force the MT6789 overlay into relay mode
+Subject: [PATCH 38/56] drm/mediatek: force the MT6789 overlay into relay mode
 
 The MT6789 overlay only completes a frame when it is in relay mode,
 even with every layer disabled: without DISP_OVL_FORCE_RELAY_MODE the

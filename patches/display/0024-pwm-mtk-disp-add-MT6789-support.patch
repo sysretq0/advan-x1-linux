@@ -1,7 +1,7 @@
 From dc3935dad34f7e8a04a6d8ae775f8fa28d69a47f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:39 +0700
-Subject: [PATCH 24/55] pwm: mtk-disp: add MT6789 support
+Subject: [PATCH 24/56] pwm: mtk-disp: add MT6789 support
 
 Add the MT6789 display PWM data: enable bit 0, the period and high
 width registers at 0x18 and 0x1c, and the commit register at 0xc.

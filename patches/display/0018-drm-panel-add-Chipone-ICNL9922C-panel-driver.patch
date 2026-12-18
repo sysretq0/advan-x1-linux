@@ -1,7 +1,7 @@
 From ffa6c34f18a68fbe0bd9d48bfa9d78bca88c7d7d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:34 +0700
-Subject: [PATCH 18/55] drm/panel: add Chipone ICNL9922C panel driver
+Subject: [PATCH 18/56] drm/panel: add Chipone ICNL9922C panel driver
 
 Add a driver for the Chipone ICNL9922C DDIC as used on the Advan
 X1. The panel is a 1080x2460 BOE unit driven over four DSI lanes

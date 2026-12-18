@@ -1,7 +1,7 @@
 From 3db7eef9dd1c156197942c8345d99a6cba82459c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 02:25:44 +0700
-Subject: [PATCH 35/55] drm/mediatek: hand the panel DSC config to the DSC
+Subject: [PATCH 35/56] drm/mediatek: hand the panel DSC config to the DSC
  component
 
 The DSI host already negotiates the panel's DSC configuration through
