@@ -23,6 +23,10 @@ developed and apply-tested on. Bumping the base means re-running
 
 The display fixups are included in the `display-v2` branch; the register work,
 boot logs and conclusions are kept in [`docs/display-bringup.md`](display-bringup.md).
+The `display-v2` series includes the full 1024-entry gamma LUT fix
+(`display/0061`): with it the board boots to the Plasma Mobile desktop
+with correct colour, and the earlier rainbow-colour/gamma issue is
+superseded.
 
 Notes:
 
@@ -56,9 +60,11 @@ Notes:
 The older `advan-x1-mainline` tree contains hardware-completeness work that
 has not all been folded into this series. Safe, unambiguous fixes are
 already here (clock/reset header SPDX, UFS clock-name validation, panel
-binding constraints, DSI error-path cleanup, mutex/DRM probe deferral,
-i2c `vbus-supply` lookup, IOMMU `reg->saved` resume tracking, SMI common
-init table and the mmsys reset bank). The remaining items are deliberately
+binding constraints, DSI error-path/PHY/runtime-PM cleanup, mutex/DRM
+probe deferral, i2c `vbus-supply` lookup, IOMMU `reg->saved` resume
+tracking, SMI common init table and binding clock constraints, standard
+pinctrl drive-strength scaling, DSI `irq_data` serialization, 15-bit DSI
+word count and the mmsys reset bank). The remaining items are deliberately
 left for follow-up because they change hardware sequencing, generic driver
 structure or user-visible policy and need on-device validation first:
 
@@ -66,10 +72,19 @@ structure or user-visible policy and need on-device validation first:
 | :--- | :--- | :--- |
 | Full MT6789 PM-domain data | `03-soc-power/0002`, `0020`-`0022` (`mt6789-pm-domains.h`) | Adds per-domain INFRACFG AXI bus-protection chains, `ext_buck_iso`, MD active-wakeup and CONN power-on policy, plus a generic `GENPD_FLAG_NO_ATTACH_POWER_ON` change in `pmdomain/core.c`. Needs s2idle/modem/CONN testing and a generic justification for the core flag; overlaps the existing MFG bus-protection patch in `patches/pmdomain/0004`. |
 | Full MT6789 SMI data | `03-soc-power/0011`, `0015`, `0019` | Adds the 21-larb `ostd` table, throttle/sleep flags, `cmd_thrt_con = 0x370256`, 2x1 sub-common init links and multi-supplier SMI driver topology. Only the display larbs and common block are modelled now; the topology change alters generic SMI runtime-PM/link behaviour and needs suspend/resume validation. |
+| MT6789 mutex/MMSYS cold-restore quirks | `03-soc-power/0017` | Restores the display mutex DSI0 MOD0 bit (`need_dsi_mod`) and the MMSYS MISC/SODI_REQ_MASK/EMI_REQ_CTL state that a DISP power-domain cold reset clears. Both are vendor register-sequencing workarounds rather than upstream-idiomatic DDP configuration; validate s2idle/DPMS first. |
+| TPS65132 wakeup and board bias defaults | `04-peripherals/0023`; board `lcd_bias`/`lcd_bias_pins` | The old tree added TPS65132 enable-GPIO state sync, I2C wakeup retries and board `regulator-boot-on`/output-high so regulator registration cannot fail if the bootloader left the bias disabled. This changes board/regulator power policy and needs cold-boot and suspend validation. |
+| Panel exit sequence | `06-display/0015` | The old panel driver writes `0xac 0x0a 0x00` before Display Off in `icnl9922c_unprepare()`; whether the panel needs this vendor exit sequence on suspend/DPMS needs hardware confirmation. |
+| Display PWM double-buffer workaround | `04-peripherals/0011` | The old tree used `mt8183_pwm_data` (`has_commit = false`, `DISP_PWM_DEBUG = 0x3`) to disable double-buffering because mainline does not attach PWM0 to DISP_MUTEX0. The rewrite uses the vendor commit path; revisit if brightness updates fail after the DISP power domain cycles. |
+| MT6789 long-packet CMDQ sizing | `06-display/0005` | The old tree sets `.cmdq_long_packet_ctl = true` so `DSI_CMDQ_SIZE_SEL` selects the vendor manual long-packet size path; the rewrite leaves automatic sizing. Needs hardware testing of long panel commands before changing the driver data. |
 | Dedicated MT6789 IOMMU platform data | `03-soc-power/0014` | Switches from MT8188 reuse with `mt6789-disp-iommu` to a new `M4U_MT6789` enum, `mediatek,mt6789-iommu-mm` compatible and larb remap. Both models are plausible; changing them affects binding users and DMA/IOVA behaviour, so it needs a deliberate binding decision and device testing. |
 | `scp_sel` critical clock flag | `01-clk` MT6789 topckgen driver | Marks the SCP select mux `CLK_IS_CRITICAL | CLK_SET_RATE_PARENT`. That is a firmware/policy dependency for the SCP and is not exercised by the current boot/display/GPU scope. |
 | Watchdog reboot-mode | `07-dts` watchdog node / MTK watchdog binding | Adds bootloader/recovery reboot-reason support through a `syscon`/`simple-mfd` compatible tuple and `reboot-mode` child. It is a feature and a binding-shape choice rather than a correctness fix; revisit if userspace needs reboot-reason reporting. |
-| DSI suspend/resume refinements | `06-display/0010` and related patches | The current series already has runtime-PM/error-path, takeover and polling fixes; remaining cold-restore and suspend ordering differences need real s2idle/DPMS hardware runs before changing the sequence. |
+| DSI suspend/resume refinements | `06-display/0010` and related patches | The current series already has runtime-PM/error-path, takeover and polling fixes; remaining cold-restore and suspend ordering differences (`mtk_dsi_poweroff()` mode guard, takeover clock-lane LP state and PM put ordering) need real s2idle/DPMS hardware runs before changing the sequence. |
+
+Not included in this series: the touchscreen (`chipone,icnl9922c-ts`) and the
+old calibrated 113-step backlight brightness curve; both are peripheral or
+UI policy outside display-pipeline bring-up.
 
 Also keep the current binding rule: do not absorb unrelated maintainer
 names from the older tree into new bindings; new bindings remain authored
