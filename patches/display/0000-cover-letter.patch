@@ -116,7 +116,7 @@ Diky Vinus (56):
  .../display/mediatek/mediatek,ovl.yaml        |   1 +
  .../display/mediatek/mediatek,postmask.yaml   |   4 +
  .../display/mediatek/mediatek,rdma.yaml       |   1 +
- .../display/panel/chipone,icnl9922c.yaml      |  72 +++
+ .../display/panel/chipone,icnl9922c.yaml      |  76 +++
  .../devicetree/bindings/i2c/i2c-mt65xx.yaml   |   1 +
  .../bindings/iommu/mediatek,iommu.yaml        |   1 +
  .../mailbox/mediatek,gce-mailbox.yaml         |   1 +
@@ -142,7 +142,7 @@ Diky Vinus (56):
  drivers/gpu/drm/mediatek/mtk_disp_ovl.c       | 111 ++-
  drivers/gpu/drm/mediatek/mtk_disp_rdma.c      | 127 +++-
  drivers/gpu/drm/mediatek/mtk_drm_drv.c        |  30 +
- drivers/gpu/drm/mediatek/mtk_dsi.c            | 537 ++++++++++++++---
+ drivers/gpu/drm/mediatek/mtk_dsi.c            | 539 ++++++++++++++---
  drivers/gpu/drm/panel/Kconfig                 |  10 +
  drivers/gpu/drm/panel/Makefile                |   1 +
  .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 582 ++++++++++++++++++
@@ -161,7 +161,7 @@ Diky Vinus (56):
  include/dt-bindings/gce/mt6789-gce.h          | 121 ++++
  include/dt-bindings/memory/mt6789-larb-port.h |  34 +
  include/linux/phy/phy-mipi-dphy.h             |  22 +
- 56 files changed, 3316 insertions(+), 81 deletions(-)
+ 56 files changed, 3321 insertions(+), 82 deletions(-)
  create mode 100644 Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
  create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
  create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
