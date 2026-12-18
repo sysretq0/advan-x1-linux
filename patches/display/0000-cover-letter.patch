@@ -1,18 +1,13 @@
 From 9381cc68c6a5b908b61d1462c0c2178af33ce1d8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 09:34:55 +0000
-Subject: [PATCH 00/59] drm/mediatek: add MT6789 display support
+Subject: [PATCH 00/60] drm/mediatek: add MT6789 display support
 
 Add display support for the MediaTek MT6789 SoC used on the Advan X1.
 
 The series adds the MT6789 GCE mailbox binding and platform data, the
 mmsys clock driver, the mmsys and display mutex SoC support, the
 DRM/KMS main path (OVL, RDMA, COLOR, CCORR, GAMMA, AAL, DITHER,
-The series starts with three generic fixes: defer the display mutex
-lookup and DRM probe until disp-mutex has bound, and avoid the I2C
-controller picking up an I2C client's vbus-supply as its own bus
-regulator.
-
 POSTMASK and the hardware DSC encoder), DSI host data with DSC stream
 support, the Chipone ICNL9922C panel, the MIPI-TX DSI PHY, I2C6, the
 display PWM, and the MT6789 SMI and display IOMMU support, followed by
@@ -21,6 +16,12 @@ wired to it, the ICNL9922C panel on DSI0, its TPS65132 bias regulators
 and the PWM backlight. The DDP pipeline is described with OF graph
 ports as on MT8188/MT8195, and the MT6789-specific DDP behaviours are
 kept as per-compatible match data rather than compatible string checks.
+
+The series starts with four generic fixes: defer the display mutex
+lookup and DRM probe until disp-mutex has bound, avoid the I2C
+controller picking up an I2C client's vbus-supply as its own bus
+regulator, and track saved IOMMU state explicitly instead of keying
+resume on wr_len_ctrl.
 
 Display register updates go through the Global Command Engine, as on
 the other modern MediaTek SoCs: mmsys claims a GCE thread, every DDP
@@ -50,10 +51,11 @@ the Plasma Mobile home screen (software rendering, no GPU driver).
 
 Based on v7.4-rc6.
 
-Diky Vinus (59):
+Diky Vinus (60):
   soc: mediatek: mutex: defer when mutex device is not probed yet
   drm/mediatek: defer probe until disp-mutex device is bound
   i2c: mt65xx: avoid looking up child vbus-supply as bus regulator
+  iommu: mediatek: restore registers even when wr_len_ctrl is zero
   clk: mediatek: add MT6789 mmsys clock driver
   dt-bindings: soc: mediatek: mmsys: add MT6789 compatible
   soc: mediatek: mmsys: add MT6789 support
@@ -135,7 +137,7 @@ Diky Vinus (59):
  .../bindings/soc/mediatek/mediatek,mutex.yaml |   1 +
  MAINTAINERS                                   |  13 +
  .../boot/dts/mediatek/mt6789-advan-x1.dts     | 127 ++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 415 +++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 416 +++++++++++++
  drivers/clk/mediatek/Kconfig                  |  10 +
  drivers/clk/mediatek/Makefile                 |   1 +
  drivers/clk/mediatek/clk-mt6789-mm.c          |  89 +++
@@ -155,21 +157,21 @@ Diky Vinus (59):
  drivers/gpu/drm/panel/Makefile                |   1 +
  .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 582 ++++++++++++++++++
  drivers/i2c/busses/i2c-mt65xx.c               |  30 +
- drivers/iommu/mtk_iommu.c                     |  30 +
+ drivers/iommu/mtk_iommu.c                     |  43 +++
  drivers/mailbox/mtk-cmdq-mailbox.c            |   8 +
- drivers/memory/mtk-smi.c                      |  22 +
+ drivers/memory/mtk-smi.c                      |  32 +
  drivers/phy/mediatek/Makefile                 |   1 +
  .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 310 ++++++++++
  drivers/phy/mediatek/phy-mtk-mipi-dsi.c       |  14 +
  drivers/phy/mediatek/phy-mtk-mipi-dsi.h       |   3 +
  drivers/pwm/pwm-mtk-disp.c                    |  11 +
- drivers/soc/mediatek/mt6789-mmsys.h           | 157 +++++
- drivers/soc/mediatek/mtk-mmsys.c              |   8 +
+ drivers/soc/mediatek/mt6789-mmsys.h           | 158 +++++
+ drivers/soc/mediatek/mtk-mmsys.c              |  10 +
  drivers/soc/mediatek/mtk-mutex.c              |  53 ++
  include/dt-bindings/gce/mt6789-gce.h          | 121 ++++
  include/dt-bindings/memory/mt6789-larb-port.h |  34 +
  include/linux/phy/phy-mipi-dphy.h             |  22 +
- 56 files changed, 3348 insertions(+), 90 deletions(-)
+ 56 files changed, 3372 insertions(+), 93 deletions(-)
  create mode 100644 Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
  create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
  create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
