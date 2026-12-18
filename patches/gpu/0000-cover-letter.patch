@@ -1,5 +1,5 @@
 From 8d681151d7ef8644fd2d59f3b9dae43ca124f697 Mon Sep 17 00:00:00 2001
-From: CoreShift <324514544+sysretq0@users.noreply.github.com>
+From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 14:12:45 +0000
 Subject: [PATCH 0/2] drm/panfrost: add MT6789 Mali-G57 MC2 support
 

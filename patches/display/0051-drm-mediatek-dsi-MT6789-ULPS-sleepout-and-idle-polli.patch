@@ -26,10 +26,13 @@ need_sleepout_ulps and poll_for_idle driver-data flags:
   also explains the intermittent panel-init failures seen on this
   SoC: init commands raced each other.
 
+Use WRITE_ONCE() for the shared irq_data bitmask now that the polling
+paths read it with READ_ONCE().
+
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_dsi.c | 157 +++++++++++++++++++++++++++--
- 1 file changed, 150 insertions(+), 7 deletions(-)
+ 1 file changed, 152 insertions(+), 9 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
 index 08f532be5..b657a168e 100644
@@ -60,6 +63,20 @@ index 08f532be5..b657a168e 100644
  };
  
  struct mtk_dsi {
+@@ -787,11 +798,11 @@ static void mtk_dsi_irq_data_set(struct mtk_dsi *dsi, u32 irq_bit)
+ static void mtk_dsi_irq_data_set(struct mtk_dsi *dsi, u32 irq_bit)
+ {
+-	dsi->irq_data |= irq_bit;
++	WRITE_ONCE(dsi->irq_data, dsi->irq_data | irq_bit);
+ }
+ 
+ static void mtk_dsi_irq_data_clear(struct mtk_dsi *dsi, u32 irq_bit)
+ {
+-	dsi->irq_data &= ~irq_bit;
++	WRITE_ONCE(dsi->irq_data, dsi->irq_data & ~irq_bit);
+ }
+ 
+ static s32 mtk_dsi_wait_for_irq_done(struct mtk_dsi *dsi, u32 irq_flag,
 @@ -837,16 +848,41 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
  
  static s32 mtk_dsi_switch_to_cmd_mode(struct mtk_dsi *dsi, u8 irq_flag, u32 t)

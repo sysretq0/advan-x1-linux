@@ -5,9 +5,9 @@ Subject: [PATCH 30/61] memory: mtk-smi: add MT6789 support
 
 Add the MT6789 SMI data. Only the display larbs are modelled: the
 common block is a generation two SMI with gals, the two sub-common
-blocks are generation two sub-commons, and larb0 and larb1 reach
-the common block directly through the vendor direct-to-common port
-mask.
+blocks are generation two sub-commons, and the vendor direct-to-common
+skip mask is carried so the non-display larbs are skipped while larb0
+and larb1 are configured normally.
 
 Add the common-block init table so runtime resume restores L1LEN,
 M4U/FIFO thresholds, DCM and DUMMY after the DISP power domain cycles.

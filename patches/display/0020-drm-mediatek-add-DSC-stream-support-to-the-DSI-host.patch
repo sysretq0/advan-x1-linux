@@ -12,15 +12,16 @@ hactive * bpp.
 
 The pixel stream type is a four-bit field on this IP (DSC is value
 5), unlike the two-bit field of the older DSI generations; widening
-DSI_PS_SEL keeps the existing encodings unchanged. The word count
-and the compressed width unit were confirmed on the Advan X1:
-PSCTRL reads back a word count of 1080 (three 360-byte slices) and
+DSI_PS_SEL keeps the existing encodings unchanged. The word-count
+field is 15 bits on this IP, matching the vendor register layout. The
+word count and the compressed width unit were confirmed on the Advan
+X1: PSCTRL reads back a word count of 1080 (three 360-byte slices) and
 SIZE_CON a width of 360.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_dsi.c | 108 ++++++++++++++++++++++-------
- 1 file changed, 82 insertions(+), 26 deletions(-)
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 110 ++++++++++++++++++++++-------
+ 1 file changed, 83 insertions(+), 27 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
 index 07231dd71..abccccdfd 100644
@@ -38,7 +39,8 @@ index 07231dd71..abccccdfd 100644
 @@ -71,11 +73,17 @@
  
  #define DSI_PSCTRL		0x1c
- #define DSI_PS_WC			GENMASK(13, 0)
+-#define DSI_PS_WC			GENMASK(13, 0)
++#define DSI_PS_WC			GENMASK(14, 0)
 -#define DSI_PS_SEL			GENMASK(17, 16)
 +/*
 + * The pixel stream type is a 2-bit field on the first DSI generations and a

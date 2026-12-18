@@ -4,20 +4,30 @@ Date: Thu, 10 Dec 2026 04:29:40 +0700
 Subject: [PATCH 29/61] dt-bindings: memory: mediatek: smi: add MT6789
 
 Add the MT6789 SMI common, sub-common and larb compatibles. The
+common form uses the four-clock generation two gals layout, the
 sub-common form requires the mediatek,smi phandle and the apb, smi
 and gals0 clocks, and the larb has the usual apb, smi and gals
 clocks of the generation two hardware.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/memory-controllers/mediatek,smi-common.yaml       | 3 +++
+ .../bindings/memory-controllers/mediatek,smi-common.yaml       | 6 ++++--
  .../bindings/memory-controllers/mediatek,smi-larb.yaml         | 2 ++
- 2 files changed, 5 insertions(+)
+ 2 files changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
 index 33c989f7f..8463e4c2c 100644
 --- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
 +++ b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-common.yaml
+@@ -16,7 +16,7 @@ description: |
+   MediaTek SMI have two generations of HW architecture, here is the list
+   which generation the SoCs use:
+   generation 1: mt2701 and mt7623.
+-  generation 2: mt2712, mt6779, mt8167, mt8173, mt8183, mt8186, mt8188, mt8189, mt8192 and mt8195.
++  generation 2: mt2712, mt6779, mt6789, mt8167, mt8173, mt8183, mt8186, mt8188, mt8189, mt8192 and mt8195.
+ 
+   There's slight differences between the two SMI, for generation 2, the
+   register which control the iommu port is at each larb's register base. But
 @@ -47,6 +47,8 @@ properties:
            - mediatek,mt2701-smi-common
            - mediatek,mt2712-smi-common
@@ -35,6 +45,14 @@ index 33c989f7f..8463e4c2c 100644
                - mediatek,mt8189-smi-sub-common
                - mediatek,mt8195-smi-sub-common
      then:
+@@ -148,6 +151,7 @@ allOf:
+         compatible:
+           enum:
+             - mediatek,mt6779-smi-common
++            - mediatek,mt6789-smi-common
+             - mediatek,mt8183-smi-common
+             - mediatek,mt8186-smi-common
+             - mediatek,mt8192-smi-common
 diff --git a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml b/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
 index 9a5dafd7c..8bc23ccbf 100644
 --- a/Documentation/devicetree/bindings/memory-controllers/mediatek,smi-larb.yaml
