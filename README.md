@@ -11,10 +11,20 @@ This repository is the distro-facing layer:
 - `config/` - kernel fragments: one scoped to the series, one for generic
   mobile tuning.
 - `build/` - prepare/configure/build/pack/deploy scripts.
-- `initramfs/` - minimal initramfs (static C PID 1 + BusyBox rescue).
+- `initramfs/` - minimal initramfs (static C PID 1 + BusyBox rescue) with
+  opt-in debug capture (`rd.debug=all` on the kernel command line runs the
+  BusyBox hooks in `initramfs/etc/init.d/debug/` at the post-modules,
+  pre-switch and emergency stages; artifacts in `/run/boot-debug/` survive
+  `switch_root`).
 - `.github/workflows/` - cached CI (kernel build + patch checks).
 - `docs/` - bring-up log (`display-bringup.md`) and upstream submission
   notes (`submission.md`).
+- `tools/display-debug/` - rootfs-side debug tooling: the DRM commit
+  sampler (records the plane formats and blend modes the compositor
+  commits - evidence the initramfs hooks cannot see), the capture service
+  that persists `/run/boot-debug` and mirrors it into the journal, and the
+  install notes for the `DEBUG=1` kernel build (unrestricted `/dev/mem`
+  for MMIO dumps).
 
 The boot chain is Loki-U-Boot: a FIT image (`advan-x1.itb`) with the kernel,
 board DTB and initramfs, plus `boot.scr`/`uEnv.txt`, is read from the boot

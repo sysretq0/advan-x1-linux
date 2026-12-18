@@ -10,7 +10,8 @@
  *   2. /proc/cmdline parsing (root= [PARTLABEL/PARTUUID/UUID/LABEL/block:/
  *      /dev/disk/by-*], rootfstype=, rootflags= [VFS + FS split], rootdelay=,
  *      rootwait, ro/rw, init=, noswitch, rd.break=, rd.nomodules,
- *      rd.blacklist=/module_blacklist=, rd.shell=0, rd.emergency=, -- args)
+ *      rd.blacklist=/module_blacklist=, rd.shell=0, rd.emergency=,
+ *      rd.debug=, -- args)
  *   3. Stage initramfs /lib/firmware -> /run/firmware and set
  *      firmware_class.path (when unset) so firmware survives switch_root
  *      with zero /sysroot mutation
@@ -29,7 +30,11 @@
  *   6. Mount rootfs on /sysroot with auto-detected fstype and split VFS/FS
  *      mount flags (no mutation of /sysroot)
  *   7. Native C switch_root -> /sbin/init (systemd), forwarding `--` args
- *   8. Emergency rescue shell on failure / rd.break / noswitch (lazily brings
+ *   8. Opt-in debug hooks (rd.debug=all or comma names): run BusyBox sh
+ *      scripts from /etc/init.d/debug/ at the post-modules, pre-switch and
+ *      emergency stages; artifacts go to /run/boot-debug/ which survives
+ *      switch_root (the /run mount is moved into the real root)
+ *   9. Emergency rescue shell on failure / rd.break / noswitch (lazily brings
  *      up USB ACM on /dev/ttyGS0 + /dev/tty0 only because systemd wasn't reached)
  */
 
@@ -116,6 +121,7 @@ struct boot_cfg {
 	char real_init[256];
 	char rd_break[64];
 	char rd_emergency[32];
+	char rd_debug[256];
 	char blacklist[MAX_BLACKLIST][64];
 	int  n_blacklist;
 	char init_args[MAX_INIT_ARGS][128];
@@ -614,6 +620,10 @@ static void parse_cmdline_str(const char *cmdline, struct boot_cfg *cfg)
 			cfg->rd_shell = true;
 		} else if (strncmp(tok, "rd.emergency=", 13) == 0) {
 			copy_str(cfg->rd_emergency, sizeof(cfg->rd_emergency), tok + 13);
+		} else if (strncmp(tok, "rd.debug=", 9) == 0) {
+			copy_str(cfg->rd_debug, sizeof(cfg->rd_debug), tok + 9);
+		} else if (strcmp(tok, "rd.debug") == 0) {
+			copy_str(cfg->rd_debug, sizeof(cfg->rd_debug), "all");
 		} else if (strcmp(tok, "rd.break") == 0) {
 			copy_str(cfg->rd_break, sizeof(cfg->rd_break), "pre-mount");
 		} else if (strncmp(tok, "rd.break=", 9) == 0) {
@@ -982,6 +992,135 @@ static bool is_preferred_root_name(const char *name)
 	}
 	return false;
 }
+
+/* ------------------------------------------------- Opt-in debug hook runner
+ *
+ * rd.debug=all or rd.debug=comma,names runs BusyBox sh scripts from
+ * /etc/init.d/debug/ once per boot stage. Stages:
+ *
+ *   post-modules  after /etc/modules + extra .ko load (display probed)
+ *   pre-switch    root mounted, fbcon live on the panel (last chance
+ *                 before the initramfs is freed)
+ *   emergency     on any rescue-shell entry, before the shell starts
+ *
+ * Conventions (this is the extension contract for new debug things):
+ *   - scripts are POSIX sh using BusyBox applets only; they must never
+ *     assume interactive input or a serial console;
+ *   - every script writes its artifacts under $RD_DEBUG_DIR (default
+ *     /run/boot-debug, which /run-moves into the real root at
+ *     switch_root and is therefore readable from the booted system);
+ *   - $RD_STAGE names the stage; name files "$RD_STAGE.<thing>" so the
+ *     same hook can run at several stages without clobbering;
+ *   - scripts get stdout/stderr redirected to
+ *     "$RD_DEBUG_DIR/<script>.<stage>.log" and their exit status is
+ *     logged but never blocks the boot;
+ *   - a script is selected when its basename contains one of the
+ *     comma-separated rd.debug= names ("drm" selects 10-drm-state.sh),
+ *     or when rd.debug=all.
+ *   - debugfs is mounted best-effort at /sys/kernel/debug before the
+ *     first hook runs (needs CONFIG_DEBUG_FS).
+ */
+
+static int cmp_str(const void *a, const void *b)
+{
+	return strcmp((const char *)a, (const char *)b);
+}
+
+static bool hook_selected(const char *list, const char *script)
+{
+	char listbuf[256];
+	char *save = NULL;
+
+	if (!list[0])
+		return false;
+	if (strcmp(list, "all") == 0)
+		return true;
+	copy_str(listbuf, sizeof(listbuf), list);
+	for (char *tok = strtok_r(listbuf, ",", &save); tok;
+	     tok = strtok_r(NULL, ",", &save))
+		if (strstr(script, tok) != NULL)
+			return true;
+	return false;
+}
+
+#define RD_HOOK_NAME_MAX	128	/* script basenames we are willing to run */
+
+static void run_debug_hooks(const struct boot_cfg *cfg, const char *stage)
+{
+	char names[64][RD_HOOK_NAME_MAX];
+	struct dirent *de;
+	DIR *d;
+	int n = 0;
+
+	if (!cfg || !cfg->rd_debug[0])
+		return;
+
+	init_log("debug: hooks (%s) at stage %s", cfg->rd_debug, stage);
+
+	(void)mkdir("/run/boot-debug", 0755);
+	(void)mkdir("/sys/kernel", 0755);
+	(void)mkdir("/sys/kernel/debug", 0755);
+	if (mount("debugfs", "/sys/kernel/debug", "debugfs", 0, NULL) < 0 &&
+	    errno != EBUSY)
+		init_log("debug: debugfs mount failed: %s", strerror(errno));
+
+	setenv("RD_STAGE", stage, 1);
+	setenv("RD_DEBUG", cfg->rd_debug, 1);
+	setenv("RD_DEBUG_DIR", "/run/boot-debug", 1);
+
+	d = opendir("/etc/init.d/debug");
+	if (!d) {
+		init_log("debug: no /etc/init.d/debug directory");
+		return;
+	}
+	while ((de = readdir(d)) != NULL && n < 64) {
+		size_t len = strlen(de->d_name);
+
+		if (len > 3 && len < RD_HOOK_NAME_MAX &&
+		    strcmp(de->d_name + len - 3, ".sh") == 0)
+			copy_str(names[n++], sizeof(names[0]), de->d_name);
+	}
+	closedir(d);
+
+	qsort(names, n, sizeof(names[0]), cmp_str);
+
+	for (int i = 0; i < n; i++) {
+		char path[PATH_MAX];
+		char logpath[PATH_MAX];
+		pid_t pid;
+		int status = 0;
+
+		if (!hook_selected(cfg->rd_debug, names[i]))
+			continue;
+
+		snprintf(path, sizeof(path), "/etc/init.d/debug/%.100s", names[i]);
+		snprintf(logpath, sizeof(logpath),
+			 "/run/boot-debug/%.100s.%.16s.log", names[i], stage);
+		init_log("debug: %s (%s)", names[i], stage);
+
+		pid = fork();
+		if (pid == 0) {
+			int fd = open(logpath, O_WRONLY | O_CREAT | O_TRUNC |
+					   O_CLOEXEC, 0644);
+
+			if (fd >= 0) {
+				dup2(fd, 1);
+				dup2(fd, 2);
+				if (fd > 2)
+					close(fd);
+			}
+			{
+				char *const argv[] = { "/bin/sh", path, NULL };
+
+				execv("/bin/sh", argv);
+			}
+			_exit(127);
+		}
+		if (pid > 0 && waitpid(pid, &status, 0) == pid && status != 0)
+			init_log("debug: %s exit status %#x", names[i], status);
+	}
+}
+
 
 #ifndef INIT_UNIT_TEST
 
@@ -1723,6 +1862,8 @@ static void emergency_shell(const struct boot_cfg *cfg, const char *reason)
 {
 	init_log("EMERGENCY: %s", reason);
 
+	run_debug_hooks(cfg, "emergency");
+
 	if (cfg && !cfg->rd_shell) {
 		init_log("rd.shell=0: skipping rescue shell (action=%s)",
 			 cfg->rd_emergency[0] ? cfg->rd_emergency : "reboot");
@@ -1904,6 +2045,8 @@ int main(void)
 	if (!cfg.rd_nomodules)
 		load_modules(&cfg, uts.release);
 
+	run_debug_hooks(&cfg, "post-modules");
+
 	if (strcmp(cfg.rd_break, "pre-mount") == 0)
 		emergency_shell(&cfg, "rd.break=pre-mount");
 
@@ -1998,6 +2141,8 @@ int main(void)
 
 	if (cfg.noswitch)
 		emergency_shell(&cfg, "noswitch");
+
+	run_debug_hooks(&cfg, "pre-switch");
 
 	do_switch_root(&cfg);
 	return 1;

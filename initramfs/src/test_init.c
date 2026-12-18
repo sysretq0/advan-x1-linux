@@ -344,6 +344,45 @@ static void test_stage_initramfs_firmware(void)
 	rm_rf_tmp(root);
 }
 
+static void test_rd_debug_and_hook_selection(void)
+{
+	struct boot_cfg cfg;
+	char cmdline[256];
+
+	/* rd.debug= parsing: bare flag means "all", value is kept verbatim */
+	memset(&cfg, 0, sizeof(cfg));
+	cfg.root_ro = true;
+	snprintf(cmdline, sizeof(cmdline),
+		 "root=PARTLABEL=rootfs rd.debug=drm,kmsg");
+	parse_cmdline_str(cmdline, &cfg);
+	assert(strcmp(cfg.rd_debug, "drm,kmsg") == 0);
+
+	memset(&cfg, 0, sizeof(cfg));
+	cfg.root_ro = true;
+	snprintf(cmdline, sizeof(cmdline), "root=PARTLABEL=rootfs rd.debug");
+	parse_cmdline_str(cmdline, &cfg);
+	assert(strcmp(cfg.rd_debug, "all") == 0);
+
+	memset(&cfg, 0, sizeof(cfg));
+	cfg.root_ro = true;
+	snprintf(cmdline, sizeof(cmdline), "root=PARTLABEL=rootfs");
+	parse_cmdline_str(cmdline, &cfg);
+	assert(cfg.rd_debug[0] == '\0');
+
+	/* hook selection: "all" runs everything, names are substring matches */
+	assert(hook_selected("all", "10-drm-state.sh") == true);
+	assert(hook_selected("drm,kmsg", "10-drm-state.sh") == true);
+	assert(hook_selected("drm,kmsg", "20-kmsg.sh") == true);
+	assert(hook_selected("drm,kmsg", "30-fb-bytes.sh") == false);
+	assert(hook_selected("", "10-drm-state.sh") == false);
+
+	/*
+	 * run_debug_hooks() end-to-end with no /etc/init.d/debug present:
+	 * must log the situation and return without touching anything else.
+	 */
+	run_debug_hooks(&cfg, "post-modules");
+}
+
 int main(void)
 {
 	test_cmdline_parser();
@@ -351,6 +390,7 @@ int main(void)
 	test_multi_fs_probe_and_gpt_sector_detect();
 	test_mod_normalize_and_uevent();
 	test_stage_initramfs_firmware();
+	test_rd_debug_and_hook_selection();
 	printf("init unit tests: ALL PASSED\n");
 	return 0;
 }
