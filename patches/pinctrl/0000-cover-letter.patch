@@ -12,8 +12,9 @@ gpiochip_lock_as_irq() can back EINTs 126..159; gpio-ranges covers only
 the physical pins. The register layout, mux, bias and raw drive values
 were checked against a live device.
 
-The binding documents the MT6789 raw drive-strength code (0..7), which
-is not a current in mA.
+The binding uses the standard drive-strength mA values and the
+drive-strength-microamp values, matching the revision-1 pinctrl
+scaling used by other MediaTek SoCs.
 
 The board DTS that uses this driver is in the arm64 series.
 
@@ -23,14 +24,14 @@ Diky Vinus (2):
   dt-bindings: pinctrl: mediatek: add MT6789 pinctrl bindings
   pinctrl: mediatek: add MT6789 pinctrl driver
 
- .../pinctrl/mediatek,mt6789-pinctrl.yaml      |  192 ++
+ .../pinctrl/mediatek,mt6789-pinctrl.yaml      |  191 ++
  MAINTAINERS                                   |    1 +
  drivers/pinctrl/mediatek/Kconfig              |   10 +
  drivers/pinctrl/mediatek/Makefile             |    1 +
  drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1391 +++++++++++
  drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h | 2101 +++++++++++++++++
  .../pinctrl/mediatek,mt6789-pinfunc.h         |  949 ++++++++
- 7 files changed, 4645 insertions(+)
+ 7 files changed, 4644 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mt6789.c
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h

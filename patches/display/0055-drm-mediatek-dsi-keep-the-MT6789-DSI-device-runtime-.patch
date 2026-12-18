@@ -8,13 +8,14 @@ The DSI device sits in the DISP power domain, so once runtime PM is
 enabled the domain can be powered down while the DSI registers are still
 being accessed during poweroff or suspend. Hold the device with
 pm_runtime_resume_and_get() across the powered lifetime and put it after
-the PHY has been turned off. Route the pixel-format error through the
-common cleanup path so the runtime PM reference is not leaked.
+the PHY has been turned off. Route the pixel-format and PHY power-on
+errors through the common cleanup path so the runtime PM reference is
+not leaked, and unregister the DSI host if runtime PM setup fails.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_dsi.c | 16 +++++++++++++++-
- 1 file changed, 15 insertions(+), 1 deletion(-)
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 24 ++++++++++++++++++++----
+ 1 file changed, 22 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
@@ -45,7 +46,20 @@ diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_d
  	}
  	bit_per_pixel = ret;
  
-@@ -1071,6 +1078,7 @@
+@@ -1027,7 +1034,11 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	}
+ 
+-	phy_power_on(dsi->phy);
++	ret = phy_power_on(dsi->phy);
++	if (ret < 0) {
++		dev_err(dev, "Failed to power on MIPI-DPHY: %d\n", ret);
++		goto err_refcount;
++	}
+ 
+ 	ret = clk_prepare_enable(dsi->engine_clk);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Failed to enable engine clock: %d\n", ret);
+@@ -1071,6 +1082,7 @@
  err_phy_power_off:
  	phy_power_off(dsi->phy);
  err_refcount:
@@ -53,7 +67,7 @@ diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_d
  	dsi->refcount--;
  	return ret;
  }
-@@ -1130,6 +1138,8 @@
+@@ -1130,6 +1142,8 @@
  
  	phy_power_off(dsi->phy);
  
@@ -62,13 +76,15 @@ diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_d
  	dsi->lanes_ready = false;
  }
  
-@@ -1659,6 +1669,10 @@
+@@ -1659,6 +1673,12 @@
  	dsi->bridge.of_node = dev->of_node;
  	dsi->bridge.type = DRM_MODE_CONNECTOR_DSI;
  
 +	ret = devm_pm_runtime_enable(dev);
-+	if (ret)
++	if (ret) {
++		mipi_dsi_host_unregister(&dsi->host);
 +		return dev_err_probe(dev, ret, "Failed to enable runtime PM\n");
++	}
 +
  	return 0;
  }

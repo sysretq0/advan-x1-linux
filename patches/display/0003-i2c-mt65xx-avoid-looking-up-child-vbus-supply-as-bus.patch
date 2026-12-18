@@ -1,7 +1,7 @@
 From 1b4dd3225aee55978879e32eab96907ffc2a3513 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 18 Dec 2026 12:00:00 +0000
-Subject: [PATCH 03/59] i2c: mt65xx: avoid looking up child vbus-supply as bus regulator
+Subject: [PATCH 03/61] i2c: mt65xx: avoid looking up child vbus-supply as bus regulator
 
 of_get_regulator() falls back to of_get_child_regulator() when the
 requested supply property is absent on the controller node itself.
