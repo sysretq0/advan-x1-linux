@@ -1,11 +1,88 @@
 # Advan X1 (MT6789) mainline display bring-up
 
-> **display-v2 update:** The current series uses the GCE/CMDQ path and
-> includes the full 1024-entry gamma LUT fix (`patches/display/0061`).
-> With that fix the board boots to the Plasma Mobile desktop with correct
-> colour; the earlier rainbow-colour/gamma issue and the historical
-> "panel never shows kernel output" status below are superseded.
-> The remainder of this file is the 2026-12-11 bring-up log.
+## Current status (display-v2 merged)
+
+The 61-patch `patches/display/` series was merged from `display-v2` into
+`main` (PR #1, 2026-12-19). On the Advan X1 it boots the Gentoo f2fs
+rootfs to the **Plasma Mobile desktop with correct colour** (software
+rendering, no GPU driver). The earlier rainbow-colour issue was fixed by
+selecting the full 1024-entry 12-bit gamma LUT in `display/0061`; the
+2026-12-11 CPU-shadow-path investigation below is historical and
+superseded.
+
+Current display setup:
+
+- Register updates go through the **GCE/CMDQ** path (`CONFIG_MTK_CMDQ=y`):
+  mmsys claims a GCE thread, every DDP component has a client register
+  window and the display mutex supplies the stream-done event.
+- OF-graph pipeline:
+  `OVL0 -> RDMA0 -> COLOR0 -> CCORR0 -> AAL0 -> GAMMA0 -> POSTMASK0 ->
+  DITHER0 -> DSC0 -> DSI0 -> ICNL9922C`.
+- Panel: Chipone ICNL9922C, 1080x2460, 4-lane DSI, VESA DSC 1.1, video
+  burst mode, 60/90/120 Hz modes, backlight `disp_pwm0`, bias `tps65132`
+  on i2c6.
+- MT6789 DDP behaviours are per-compatible match data; DSI holds its
+  runtime-PM reference across its powered lifetime and takes over the
+  bootloader stream deterministically.
+- The same series carries the generic mutex/DRM probe deferrals and the
+  I2C `vbus-supply` lookup fix.
+
+Remaining display suspend/resume and vendor-quirk differences are
+deliberately deferred and listed in
+[`docs/kernel.md`](kernel.md#deferred-absorption-from-advan-x1-mainline).
+
+## display-v2 update history
+
+- 2026-12-13 (`26e5a9b`): first 48-patch display series on the CPU
+  shadow-register path (`CONFIG_MTK_CMDQ=n`, no GCE client regions); the
+  on-device boot test was still pending.
+- 2026-12-17 (`0d21f89`): rewrote the display series onto the GCE command
+  queue. Added the MT6789 GCE binding, header and mailbox platform data,
+  client register windows and stream-done event, dropped the
+  `shadow_register` CPU-commit workaround, held the DSI runtime-PM
+  reference and enabled `CONFIG_MTK_CMDQ`. Hardware-derived MT6789 data
+  (D-PHY timing, RDMA GMC, DSC word counts, ULPS, takeover) was kept as
+  SoC data rather than a command-queue workaround.
+- 2026-12-17 (`bc6ef89`, `3ca0866`): upstream-convention cleanup. Converted
+  the DDP pipeline to OF graph ports and dropped the hardcoded path array,
+  connected postmask/dither/dsc in the board graph, replaced compatible
+  checks with match data, gated DSI takeover/shadow behaviour on driver
+  data and shared the MIPI-DPHY lane-control submodes.
+- 2026-12-17 (`3320a47`, reverted by `05253e4`): tried a premultiplied OVL
+  colour-format patch for the rainbow output; it was reverted and the
+  colour investigation continued.
+- 2026-12-17/18 review and safe-fix updates:
+  - `53ab2ae`: applied shared review findings across the base series and
+    refreshed docs; regenerated display patches on the updated base.
+  - `a3a7ebc`: moved remaining MT6789 register quirks into named constants
+    and per-SoC match data (`display/0056`); series at 56 patches.
+  - `72bf5ee`: stricter panel binding constraints and DSI error-path
+    cleanup.
+  - `a2ae474`: prepended three generic fixes (mutex probe deferral, DRM
+    probe deferral, I2C `vbus-supply` lookup); series at 59 patches.
+  - `87785b4`: explicit IOMMU saved-state tracking, MT6789 SMI common init
+    restore on resume and the mmsys software-reset bank; series at 60
+    patches.
+  - `f67213e`: added the deferred-absorption table to `docs/kernel.md`.
+- 2026-12-18 (`4aa124a`): added `display/0061`, selecting the full
+  1024-entry 12-bit gamma LUT (four 256-entry banks) to match the vendor
+  `DISP_GAMMA_12BIT_LUT_SIZE`; this fixed the rainbow colours. Series at
+  61 patches; confirmed boot to Plasma Mobile desktop with correct colour.
+- 2026-12-18 (`5b645aa`, `6adf935`): folded in the final mainline-safe
+  cleanup - standard pinctrl drive-strength scaling, MT6789 SMI common
+  binding clocks, 15-bit `DSI_PS_WC`, `WRITE_ONCE` DSI `irq_data`,
+  `phy_power_on()` checking and DSI host unregister on runtime-PM setup
+  failure - plus patch bookkeeping and the deferred-quirk documentation.
+- 2026-12-19 (`1b857e6`): PR #1 merged `display-v2` into `main`.
+
+## Historical bring-up log (2026-12-11, CPU path — superseded)
+
+The sections below are the original 2026-12-11 bring-up log from the CPU
+shadow-register path before the GCE/CMDQ rewrite and gamma LUT fix. They
+are kept for register evidence and diagnostic history, not as current
+series status. In particular, statements below about no CMDQ/GCE, the
+panel never showing kernel output, and the listed "next tests" describe
+that superseded tree only.
 
 Status as of 2026-12-11. This file records what is known, what was tried and
 what is still unexplained so the work can continue from the evidence instead
@@ -36,7 +113,7 @@ of from guesses.
     `patches/06-display/` and were used only as a cross-check, never ported),
   - live register values read on the device.
 
-## Current status
+## Historical status (2026-12-11 CPU path; superseded)
 
 - `mediatek-drm` binds its master and registers a DRM device.
 - The CRTC enable path completes: clocks, mutex, mmsys routing, every
@@ -394,7 +471,7 @@ Conclusions:
   the DSI as plain RGB888 (PS_SEL=3, PS_WC=3240), which separates the DSC
   data path from the DSI/PHY timing.
 
-## Next tests
+## Historical next tests (2026-12-11; superseded)
 
 Run in order, one change per boot, with a stop point after step 4.
 
@@ -431,7 +508,7 @@ booting them one at a time, is worth the extra boots. A debugfs dump of the
 full display register space would also give far more per boot than the
 pstore prints.
 
-## Useful next steps for a stronger model
+## Historical next steps (2026-12-11; superseded)
 
 - Decide whether MT6789 must use CMDQ for display (the vendor uses GCE +
   mutex; mainline supports it): if yes, add the GCE node/`gce-client-reg`
@@ -446,20 +523,19 @@ pstore prints.
 - The old port's `docs/hardware-status.md` documents that this display and
   IOMMU did work on this board, so every difference from it is a candidate.
 
-## Key files
+## Key files (current tree)
 
-- Series (source of truth for CI): `/work/mainline/advan-x1-linux/patches/mt6789-soc/`
-  - `0052` DSI cmd mode after reset
-  - `0053` MIPI-TX PLL no sleep
-  - `0054` mmsys shadow register path (workaround)
-  - `0055` pass the panel DSC config to the DSC component
-  - `0056` program the hardware DSC encoder
-  - `0057` head component internal background colour
-  - `0058` OVL relay mode, GMC/FIFO, bypass shadow, probe halt
-  - `0059` RDMA 10-bit input
-  - `0060` DSI wait-fifo
-  - `0061` COLOR0 bypass start
-- Local worktree: `/work/mainline/linux-display` (branch `display-redo-v2`).
-- Vendor display driver: `/work/android-kernel/mp01-kernel/drivers/gpu/drm/mediatek/mediatek_v2/`
-  (`mtk_dsi.c`, `mtk_disp_ovl.c`, `mtk_disp_rdma.c`, `mtk_disp_dsc.c`, `platform/mtk_drm_6789.c`).
-- Old port: `/work/mainline/advan-x1-mainline/` (`patches/06-display/`, `docs/hardware-status.md`).
+- Display series: `patches/display/` (`0001`-`0061`; cover letter at
+  `patches/display/0000-cover-letter.patch`, listed in `patches/series`).
+- Series status, deferred quirks and base-commit notes: [`docs/kernel.md`](kernel.md).
+- Display debug tooling: `tools/display-debug/` and
+  `initramfs/etc/init.d/debug/` (documented in `tools/display-debug/README.md`).
+- Hardware register model reference used during bring-up: vendor
+  `mp01-kernel` under `drivers/gpu/drm/mediatek/mediatek_v2/`; the old
+  `advan-x1-mainline` tree is only a historical cross-check, with its
+  deferred details recorded in `docs/kernel.md`.
+
+The `/work/...` paths and patch numbers (`0052`-`0061` from
+`patches/mt6789-soc/` and the `display-redo-v2` worktree) mentioned in the
+historical sections above belong to the 2026-12-11 test-device workspace;
+the current source of truth is this repository.

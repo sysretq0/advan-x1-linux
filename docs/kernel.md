@@ -21,12 +21,12 @@ developed and apply-tested on. Bumping the base means re-running
 | arm64-dts | 0001-0013 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl |
 | display | 0001-0061 | MT6789 display pipeline (mmsys, mutex, DRM/KMS DDP/DSI/DSC, panel, PHY, I2C6, PWM, SMI/IOMMU, GCE, DTS wiring) |
 
-The display fixups are included in the `display-v2` branch; the register work,
-boot logs and conclusions are kept in [`docs/display-bringup.md`](display-bringup.md).
-The `display-v2` series includes the full 1024-entry gamma LUT fix
-(`display/0061`): with it the board boots to the Plasma Mobile desktop
-with correct colour, and the earlier rainbow-colour/gamma issue is
-superseded.
+The display fixups were merged from the `display-v2` branch into `main`
+(PR #1); the register work, boot logs and conclusions are kept in
+[`docs/display-bringup.md`](display-bringup.md). The merged 61-patch display
+series includes the full 1024-entry 12-bit gamma LUT fix (`display/0061`):
+with it the board boots to the Plasma Mobile desktop with correct colour,
+superseding the earlier rainbow-colour/gamma issue.
 
 Notes:
 
