@@ -1,0 +1,27 @@
+From 0feab2c8a45c2f2ef79598edc8ffdc881c11522c Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:37 +0700
+Subject: [PATCH 24/59] dt-bindings: i2c: mediatek: add MT6789 compatible
+
+Document the MT6789 I2C controller.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml b/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
+index ecd5783f0..897a82d06 100644
+--- a/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
++++ b/Documentation/devicetree/bindings/i2c/i2c-mt65xx.yaml
+@@ -22,6 +22,7 @@ properties:
+       - const: mediatek,mt2712-i2c
+       - const: mediatek,mt6577-i2c
+       - const: mediatek,mt6589-i2c
++      - const: mediatek,mt6789-i2c
+       - const: mediatek,mt7622-i2c
+       - const: mediatek,mt7981-i2c
+       - const: mediatek,mt7986-i2c
+-- 
+2.47.3
+
