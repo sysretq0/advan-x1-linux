@@ -12,17 +12,17 @@ stock kernel maps and exports in /proc/iomem, and the M-PHY controls are
 part of it: a mainline kernel read the controller at that base and
 enumerated the UFS device with no PHY node present.
 
-Scope the variable clock list and the optional PHY to the MT6789
+Scope the seven MT6789 clocks and the optional PHY to the MT6789
 compatible, so the existing MT8183/MT8192 schemas keep their strict
 validation. Describe the optional HCI, UNIPRO, crypto and M-PHY resets
-that the driver manages by name. The clock count is a platform
-integration detail: the UFS core enables every clock listed in the
-device tree.
+that the driver manages by name. The seven clock names are validated
+against the host clock table, and the UFS core enables every clock
+listed in the device tree.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/ufs/mediatek,ufs.yaml | 104 ++++++++++++++----
- 1 file changed, 80 insertions(+), 24 deletions(-)
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml | 110 ++++++++++++++++++----
+ 1 file changed, 86 insertions(+), 24 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
 index 15c347f5e..82fda1b83 100644
@@ -103,7 +103,7 @@ index 15c347f5e..82fda1b83 100644
      then:
        properties:
          clocks:
-@@ -71,32 +102,57 @@ allOf:
+@@ -71,32 +102,63 @@ allOf:
              - const: ufs_tx_symbol
              - const: ufs_mem_sub
      else:
@@ -124,8 +124,14 @@ index 15c347f5e..82fda1b83 100644
 +            minItems: 7
 +            maxItems: 7
 +          clock-names:
-+            minItems: 7
-+            maxItems: 7
++            items:
++              - const: ufs
++              - const: ufs_mp
++              - const: unipro_tick
++              - const: unipro_sys
++              - const: ufs_aes
++              - const: ufsfde_ck
++              - const: ufs_ck
 +      else:
 +        properties:
 +          clocks:

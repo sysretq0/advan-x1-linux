@@ -7,9 +7,9 @@ Add the MT6789 UFS host binding.
 
 The host uses the MT8183 fallback with an MT6789-specific compatible.
 It has seven clocks, no separate PHY node and HCI/UNIPRO/crypto
-resets. The variable clock list and optional PHY are scoped to the
-MT6789 compatible, so the existing MT8183/MT8192 schemas keep their
-strict validation.
+resets. The seven MT6789 clock names and optional PHY are scoped to
+the MT6789 compatible, so the existing MT8183/MT8192 schemas keep
+their strict validation.
 
 The arm64 DTS series adds the host node, the MCQ workaround and the
 clock-frequency table.
@@ -19,8 +19,8 @@ Based on v7.4-rc6.
 Diky Vinus (1):
   dt-bindings: ufs: mediatek: describe the MT6789 host
 
- .../devicetree/bindings/ufs/mediatek,ufs.yaml | 104 ++++++++++++++----
- 1 file changed, 80 insertions(+), 24 deletions(-)
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml | 110 ++++++++++++++++++----
+ 1 file changed, 86 insertions(+), 24 deletions(-)
 -- 
 2.55.0
 
