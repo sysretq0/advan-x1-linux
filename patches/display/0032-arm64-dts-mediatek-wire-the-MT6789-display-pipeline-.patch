@@ -1,7 +1,7 @@
 From 3ab4028bbd20a36610a6c345ef0042665d443cce Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 09:18:08 +0000
-Subject: [PATCH 32/55] arm64: dts: mediatek: wire the MT6789 display pipeline
+Subject: [PATCH 32/56] arm64: dts: mediatek: wire the MT6789 display pipeline
  to the GCE
 
 The display blocks are driven through the Global Command Engine on

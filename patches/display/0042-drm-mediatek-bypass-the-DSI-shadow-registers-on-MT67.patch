@@ -1,7 +1,7 @@
 From 4b3efa0de7d8b5cc067e3962940584e3419869b2 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 03:46:45 +0700
-Subject: [PATCH 42/55] drm/mediatek: bypass the DSI shadow registers on MT6789
+Subject: [PATCH 42/56] drm/mediatek: bypass the DSI shadow registers on MT6789
 
 The MT6789 DSI register file is shadowed. Writes only reach the real
 registers on a frame commit, which never happens while the engine is not
