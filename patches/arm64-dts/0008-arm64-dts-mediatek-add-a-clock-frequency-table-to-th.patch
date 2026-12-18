@@ -1,7 +1,7 @@
-From 58311aa9812aa27e71b1f59c6b1a725235fda579 Mon Sep 17 00:00:00 2001
+From 60148e4826864adfe92c543cd5274afd8cbeb7c7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 17:17:45 +0700
-Subject: [PATCH 08/11] arm64: dts: mediatek: add a clock frequency table to
+Subject: [PATCH 08/13] arm64: dts: mediatek: add a clock frequency table to
  the MT6789 UFS node
 
 ufshcd_pltfrm only builds its clock list from "clock-names" when

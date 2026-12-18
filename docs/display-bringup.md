@@ -1,5 +1,12 @@
 # Advan X1 (MT6789) mainline display bring-up
 
+> **display-v2 update:** The current series uses the GCE/CMDQ path and
+> includes the full 1024-entry gamma LUT fix (`patches/display/0061`).
+> With that fix the board boots to the Plasma Mobile desktop with correct
+> colour; the earlier rainbow-colour/gamma issue and the historical
+> "panel never shows kernel output" status below are superseded.
+> The remainder of this file is the 2026-12-11 bring-up log.
+
 Status as of 2026-12-11. This file records what is known, what was tried and
 what is still unexplained so the work can continue from the evidence instead
 of from guesses.

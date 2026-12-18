@@ -1,15 +1,14 @@
 From c2ec3862a9a1a180cbb4185b4c361e34e8bf42b8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 12 Dec 2026 22:50:18 +0700
-Subject: [PATCH 0/11] arm64: dts: mediatek: add MT6789 and Advan X1
+Subject: [PATCH 0/13] arm64: dts: mediatek: add MT6789 and Advan X1
 
 Add MT6789 SoC and Advan X1 board support.
 
 This is the integration series: the board binding and vendor prefix,
 the base SoC/board DTS, the SCPSYS consumer node, the MT6366 PMIC, the
-UFS host with the MCQ and clock-frequency-table fixes, the ramoops
-pstore window, the 32 kHz oscillator fix, the imp_iic_wrap clock
-controller nodes and the UART0 pinctrl state.
+UFS host with the MCQ and clock-frequency-table fixes, and the ramoops
+pstore window.
 
 The SoC description covers eight CPUs, PSCI, GICv3, the arch timer, the
 clock controllers, pinctrl (188 GPIO + 160 EINT) and UART0. The board
@@ -26,7 +25,7 @@ CoreShift (3):
   arm64: dts: mediatek: add MT6789 imp_iic_wrap clock controller nodes
   arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
 
-Diky Vinus (8):
+Diky Vinus (10):
   dt-bindings: arm: mediatek: add the Advan X1
   arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
   arm64: dts: mediatek: add MT6789 SCPSYS power domains
@@ -36,13 +35,15 @@ Diky Vinus (8):
   arm64: dts: mediatek: disable MCQ on the MT6789 UFS host
   arm64: dts: mediatek: add a clock frequency table to the MT6789 UFS
     node
+  arm64: dts: mediatek: add the MT6789 watchdog node
+  arm64: dts: mediatek: add MT6789 GPU and MFG support
 
  .../devicetree/bindings/arm/mediatek.yaml     |   4 +
  .../devicetree/bindings/vendor-prefixes.yaml  |   2 +
  arch/arm64/boot/dts/mediatek/Makefile         |   1 +
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 271 +++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 373 ++++++++++++++++++
- 5 files changed, 651 insertions(+)
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 308 ++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 444 ++++++++++++++++++
+ 5 files changed, 759 insertions(+)
  create mode 100644 arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
  create mode 100644 arch/arm64/boot/dts/mediatek/mt6789.dtsi
 -- 

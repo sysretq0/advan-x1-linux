@@ -1,7 +1,7 @@
-From 9607141dd1dfc56fbb1dc0111a3f1da239e8d462 Mon Sep 17 00:00:00 2001
+From 0d01f85d16c78aee583bd7a97a55bd311edab12f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:22:54 +0700
-Subject: [PATCH 4/6] clk: mediatek: add MT6789 topckgen clock driver
+Subject: [PATCH 4/9] clk: mediatek: add MT6789 topckgen clock driver
 
 Add the clock driver for the MT6789 topckgen controller, which provides
 the muxes and dividers that feed the peripheral clock gates.

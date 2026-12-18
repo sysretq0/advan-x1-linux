@@ -16,10 +16,10 @@ number are taken from the running board device tree.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../pinctrl/mediatek,mt6789-pinctrl.yaml      | 192 ++++
+ .../pinctrl/mediatek,mt6789-pinctrl.yaml      | 191 ++++
  MAINTAINERS                                   |   1 +
  .../pinctrl/mediatek,mt6789-pinfunc.h         | 949 ++++++++++++++++++
- 3 files changed, 1142 insertions(+)
+ 3 files changed, 1141 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
  create mode 100644 include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
 
@@ -28,7 +28,7 @@ new file mode 100644
 index 000000000..339b293d1
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
-@@ -0,0 +1,192 @@
+@@ -0,0 +1,191 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -128,11 +128,10 @@ index 000000000..339b293d1
 +              include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h.
 +
 +          drive-strength:
-+            enum: [0, 1, 2, 3, 4, 5, 6, 7]
-+            description:
-+              MT6789-specific raw drive strength code written to the pin
-+              drive register. Unlike the generic property this is not a
-+              current in mA.
++            enum: [2, 4, 6, 8, 10, 12, 14, 16]
++
++          drive-strength-microamp:
++            enum: [125, 250, 500, 1000]
 +
 +          bias-pull-down:
 +            oneOf:
