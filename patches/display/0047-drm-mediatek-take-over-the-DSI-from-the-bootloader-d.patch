@@ -1,7 +1,7 @@
 From bb99a6ab933521e7ed9bc420eeabfe1130566ea7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 15:45:24 +0700
-Subject: [PATCH 47/60] drm/mediatek: take over the DSI from the bootloader
+Subject: [PATCH 47/61] drm/mediatek: take over the DSI from the bootloader
  deterministically
 
 The bootloader leaves the DSI streaming in video mode. Restarting the

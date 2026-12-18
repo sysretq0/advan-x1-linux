@@ -1,7 +1,7 @@
 From 792fac407f0cb21c58046b1039c5a931e9bcbfab Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 10:49:13 +0000
-Subject: [PATCH 59/60] drm/mediatek: clean up the MT6789 DSI takeover and lane
+Subject: [PATCH 59/61] drm/mediatek: clean up the MT6789 DSI takeover and lane
  submodes
 
 Gate the bootloader DSI takeover and the shadow read-working mode on
