@@ -1,0 +1,137 @@
+From 3ab4028bbd20a36610a6c345ef0042665d443cce Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 17 Dec 2026 09:18:08 +0000
+Subject: [PATCH 36/60] arm64: dts: mediatek: wire the MT6789 display pipeline
+ to the GCE
+
+The display blocks are driven through the Global Command Engine on
+MT6789: the mmsys claims the first GCE thread and every DDP component
+gets its client register window, while the display mutex provides the
+stream-done event the command queue waits on before latching a frame.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index fdf54e757..762ab333e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -4,6 +4,7 @@
+  */
+ 
+ #include <dt-bindings/clock/mt6789-clk.h>
++#include <dt-bindings/gce/mt6789-gce.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/memory/mt6789-larb-port.h>
+@@ -238,6 +239,14 @@ apmixedsys: syscon@1000c000 {
+ 			#clock-cells = <1>;
+ 		};
+ 
++		gce: mailbox@10228000 {
++			compatible = "mediatek,mt6789-gce";
++			reg = <0 0x10228000 0 0x4000>;
++			interrupts = <GIC_SPI 235 IRQ_TYPE_LEVEL_HIGH 0>;
++			#mbox-cells = <2>;
++			clocks = <&infracfg_ao CLK_IFRAO_GCE>;
++		};
++
+ 		pwrap: pwrap@10026000 {
+ 			compatible = "mediatek,mt6789-pwrap";
+ 			reg = <0 0x10026000 0 0x1000>;
+@@ -516,7 +525,9 @@ mmsys: syscon@14000000 {
+ 			compatible = "mediatek,mt6789-mmsys", "syscon";
+ 			reg = <0 0x14000000 0 0x1000>;
+ 			#clock-cells = <1>;
+ 			#reset-cells = <1>;
++			mboxes = <&gce 0 CMDQ_THR_PRIO_4>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0 0x1000>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+ 		};
+ 
+@@ -524,6 +535,8 @@ mutex: mutex@14001000 {
+ 			reg = <0 0x14001000 0 0x1000>;
+ 			interrupts = <GIC_SPI 285 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			clocks = <&mmsys CLK_MM_DISP_MUTEX0>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x1000 0x1000>;
++			mediatek,gce-events = <CMDQ_EVENT_DISP_STREAM_DONE_ENG_EVENT_0>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+ 		};
+ 
+@@ -565,6 +578,7 @@ larb1: smi@14004000 {
+ 		ovl0: ovl@14005000 {
+ 			compatible = "mediatek,mt6789-disp-ovl";
+ 			reg = <0 0x14005000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x5000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_OVL0>;
+ 			interrupts = <GIC_SPI 287 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			iommus = <&disp_iommu M4U_PORT_L0_OVL_RDMA0_HDR>,
+@@ -575,6 +589,7 @@ ovl0: ovl@14005000 {
+ 		rdma0: rdma@14007000 {
+ 			compatible = "mediatek,mt6789-disp-rdma";
+ 			reg = <0 0x14007000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x7000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_RDMA0>;
+ 			interrupts = <GIC_SPI 289 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			iommus = <&disp_iommu M4U_PORT_L1_DISP_RDMA0>;
+@@ -584,6 +599,7 @@ rdma0: rdma@14007000 {
+ 		color0: color@14009000 {
+ 			compatible = "mediatek,mt6789-disp-color";
+ 			reg = <0 0x14009000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x9000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_COLOR0>;
+ 			interrupts = <GIC_SPI 291 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+@@ -592,6 +608,7 @@ color0: color@14009000 {
+ 		ccorr0: ccorr@1400b000 {
+ 			compatible = "mediatek,mt6789-disp-ccorr";
+ 			reg = <0 0x1400b000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xb000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_CCORR0>;
+ 			interrupts = <GIC_SPI 292 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+@@ -600,6 +617,7 @@ ccorr0: ccorr@1400b000 {
+ 		aal0: aal@1400c000 {
+ 			compatible = "mediatek,mt6789-disp-aal";
+ 			reg = <0 0x1400c000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xc000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_AAL0>;
+ 			interrupts = <GIC_SPI 294 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+@@ -608,6 +626,7 @@ aal0: aal@1400c000 {
+ 		gamma0: gamma@1400d000 {
+ 			compatible = "mediatek,mt6789-disp-gamma";
+ 			reg = <0 0x1400d000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xd000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_GAMMA0>;
+ 			interrupts = <GIC_SPI 295 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+@@ -616,6 +635,7 @@ gamma0: gamma@1400d000 {
+ 		postmask0: postmask@1400e000 {
+ 			compatible = "mediatek,mt6789-disp-postmask";
+ 			reg = <0 0x1400e000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xe000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_POSTMASK0>;
+ 			interrupts = <GIC_SPI 296 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			iommus = <&disp_iommu M4U_PORT_L0_DISP_POSTMASK0>;
+@@ -625,6 +645,7 @@ postmask0: postmask@1400e000 {
+ 		dither0: dither@1400f000 {
+ 			compatible = "mediatek,mt6789-disp-dither";
+ 			reg = <0 0x1400f000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xf000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_DITHER0>;
+ 			interrupts = <GIC_SPI 297 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+@@ -633,6 +654,7 @@ dither0: dither@1400f000 {
+ 		dsc0: dsc@14012000 {
+ 			compatible = "mediatek,mt6789-disp-dsc";
+ 			reg = <0 0x14012000 0 0x1000>;
++			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x12000 0x1000>;
+ 			clocks = <&mmsys CLK_MM_DISP_DSC_WRAP0>;
+ 			interrupts = <GIC_SPI 300 IRQ_TYPE_LEVEL_HIGH 0>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+-- 
+2.47.3
+
