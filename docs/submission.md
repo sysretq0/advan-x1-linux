@@ -219,8 +219,10 @@ store. Use `--smtp-server` to test against a local MTA instead.
       warnings, the pinctrl pin-table `MTK_PIN(` CHECKs and four intentional `udelay()`
       CHECKs in atomic paths remain.
 - [x] `dt_binding_check` and `dtbs_check` are clean.
-- [ ] The board boots from a healthy rootfs and the result is quoted in the
-      cover letter ("Tested-by" only if someone else ran it).
+- [x] The board boots from a healthy rootfs and the result is quoted in the
+      cover letter ("Tested-by" only if someone else ran it). The display
+      series boots the Gentoo f2fs rootfs to the Plasma Mobile desktop with
+      correct colour after the 1024-entry gamma LUT fix (`display/0061`).
 - [ ] Provenance of the MediaTek-copyright files is resolved (permission
       and `Co-developed-by:` / sign-offs from the original authors).
 - [x] Each cover letter has a real subject, a summary and `base-commit`.

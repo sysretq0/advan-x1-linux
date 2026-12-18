@@ -47,7 +47,9 @@ atomic PLL-enable path, the series applies on top of v7.4-rc6 with the
 base series, dt_binding_check and CHECK_DTBS are clean, and the changed
 subsystems and board DTB build with no warnings. On the Advan X1 the
 series brings up the ICNL9922C panel and boots the Gentoo f2fs rootfs to
-the Plasma Mobile home screen (software rendering, no GPU driver).
+the Plasma Mobile home screen with correct colour (software rendering, no
+GPU driver); the 1024-entry 12-bit gamma LUT in the MT6789 gamma driver,
+added in display/0061, resolves the earlier rainbow-colour issue.
 
 Based on v7.4-rc6.
 

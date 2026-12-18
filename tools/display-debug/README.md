@@ -85,7 +85,7 @@ flash a debug kernel long-term** — that config lets any process
 read/write arbitrary physical memory.
 
 
-## Reading the results for the colour-format bug
+## Reading the results for colour-format issues
 
 In `*.state`, per plane: `fb->format` (`XR24`/`XB24`/`AR24`/`AB24`…)
 together with `pixel_blend_mode`. That pair decides which row of
@@ -93,3 +93,9 @@ together with `pixel_blend_mode`. That pair decides which row of
 vendor `mediatek_v2` encoding to pick the correct CLRFMT constant.
 `30-fb-bytes.sh` output gives the byte-level view of what fbcon fed
 the same pipeline when it looked correct.
+
+The final display-v2 rainbow-colour issue was a gamma LUT size bug, not a
+plane-format mismatch: advertising 512 gamma entries left the upper two
+12-bit banks unprogrammed. `display/0061` selects the full 1024-entry LUT.
+The sampler and early-boot hooks remain useful for checking plane formats
+and catching future colour regressions.
