@@ -1,25 +1,30 @@
 # Upstream submission
 
-The MT6789 work is split into six independent series under `patches/`.
+The MT6789 work is split into nine series under `patches/`.
 Each directory is a standalone series with its own cover letter
-(`0000-cover-letter.patch`) and `base-commit` set to commit
-`292ac9b693fa0ccb541abb54c60a8507507ce364` (v7.4-rc6). Cover letters are
-documentation only and are not listed in `patches/series`.
+(`0000-cover-letter.patch`) and `base-commit: v7.4-rc6`. Cover letters are
+documentation only and are not listed in `patches/series`; the
+`base-commit` is the v7.4-rc6 commit hash
+`292ac9b693fa0ccb541abb54c60a8507507ce364`.
 
 ## Order and dependencies
 
 | Order | Series | Patches | Subsystem |
 | :--- | :--- | :--- | :--- |
-| 1 | `clk/` | 6 | clock providers |
+| 1 | `clk/` | 9 | clock providers (incl. MFGCFG/MMSYS) |
 | 2 | `pinctrl/` | 2 | pin controller |
 | 3 | `pwrap/` | 4 | PMIC wrapper arbiter fix + MT6789 + MT6366 |
-| 4 | `pmdomain/` | 3 | SCPSYS power domains |
+| 4 | `pmdomain/` | 5 | SCPSYS power domains + regulator coupler |
 | 5 | `ufs/` | 1 | UFS host binding |
-| 6 | `arm64-dts/` | 11 | board/SoC device trees |
+| 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
+| 7 | `watchdog/` | 1 | MTK watchdog binding |
+| 8 | `arm64-dts/` | 13 | board/SoC device trees, GPU/watchdog, fixes |
+| 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 
-`arm64-dts` uses the bindings and drivers of the first five series, so send
-it only after they are accepted (or at least reviewed). The other series are
-independent of each other.
+`arm64-dts` uses the bindings and drivers of the preceding series (including
+the GPU/watchdog compatibles), so send it only after they are accepted (or at
+least reviewed). `display` uses the bindings and drivers of all preceding
+series, so send it last. The first five series are independent of each other.
 
 ## Recipients
 
@@ -69,8 +74,6 @@ To:
 - AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
 
 Cc:
-- Flora Fu `<flora.fu@mediatek.com>`
-- Alexandre Mergnat `<amergnat@baylibre.com>`
 - Rob Herring `<robh@kernel.org>`
 - Krzysztof Kozlowski `<krzk+dt@kernel.org>`
 - Conor Dooley `<conor+dt@kernel.org>`
@@ -124,12 +127,39 @@ To:
 
 Cc:
 - AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
-- Kees Cook `<kees@kernel.org>` (pstore/ramoops)
-- Guilherme G. Piccoli `<gpiccoli@igalia.com>` (pstore/ramoops)
 - Rob Herring `<robh@kernel.org>`
 - Krzysztof Kozlowski `<krzk+dt@kernel.org>`
 - Conor Dooley `<conor+dt@kernel.org>`
 - `devicetree@vger.kernel.org`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+### display
+
+To:
+- Chun-Kuang Hu `<chunkuang.hu@kernel.org>`
+- Philipp Zabel `<p.zabel@pengutronix.de>`
+- Matthias Brugger `<matthias.bgg@gmail.com>`
+
+Cc:
+- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
+- Jitao Shi `<jitao.shi@mediatek.com>` (MIPI-TX PHY)
+- Neil Armstrong `<neil.armstrong@linaro.org>` (panel)
+- Qii Wang `<qii.wang@mediatek.com>` (I2C)
+- Yong Wu `<yong.wu@mediatek.com>` (IOMMU)
+- Uwe Kleine-König `<ukleinek@kernel.org>` (PWM)
+- Stephen Boyd `<sboyd@kernel.org>` (mmsys clock)
+- Rob Herring `<robh@kernel.org>`
+- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
+- Conor Dooley `<conor+dt@kernel.org>`
+- `devicetree@vger.kernel.org` (binding patches)
+- `dri-devel@lists.freedesktop.org`
+- `linux-clk@vger.kernel.org`
+- `linux-i2c@vger.kernel.org`
+- `linux-phy@lists.infradead.org`
+- `linux-pwm@vger.kernel.org`
+- `iommu@lists.linux.dev`
 - `linux-mediatek@lists.infradead.org`
 - `linux-arm-kernel@lists.infradead.org`
 - `linux-kernel@vger.kernel.org`
@@ -185,14 +215,13 @@ store. Use `--smtp-server` to test against a local MTA instead.
 ## Pre-send checklist
 
 - [x] `patches/series` applies cleanly to `v7.4-rc6` / current mainline.
-- [x] `checkpatch --strict` reports no errors; the only warnings are the
-      expected new-file MAINTAINERS notes and the pinctrl pin table's
-      `MTK_PIN(` CHECKs (same as upstream MediaTek pinctrl headers).
+- [x] `checkpatch --strict` reports no errors; expected new-file MAINTAINERS
+      warnings, the pinctrl pin-table `MTK_PIN(` CHECKs and four intentional `udelay()`
+      CHECKs in atomic paths remain.
 - [x] `dt_binding_check` and `dtbs_check` are clean.
 - [ ] The board boots from a healthy rootfs and the result is quoted in the
       cover letter ("Tested-by" only if someone else ran it).
 - [ ] Provenance of the MediaTek-copyright files is resolved (permission
       and `Co-developed-by:` / sign-offs from the original authors).
-- [x] Each cover letter has a real subject, a summary and `base-commit`
-      set to the v7.4-rc6 commit hash.
+- [x] Each cover letter has a real subject, a summary and `base-commit`.
 - [ ] `git send-email --dry-run` shows the expected To/Cc and threading.

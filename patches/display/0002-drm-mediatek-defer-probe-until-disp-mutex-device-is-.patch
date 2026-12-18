@@ -1,0 +1,60 @@
+From 75ce72b140737c165d4deaf67b26b3e258a89298 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 18 Dec 2026 12:00:00 +0000
+Subject: [PATCH 02/61] drm/mediatek: defer probe until disp-mutex device is bound
+
+mtk_drm_bind() only checked whether of_find_device_by_node() returned a
+platform_device for disp-mutex, not whether mtk-mutex had actually
+probed and set drvdata. When the SPM power-domain controller defers,
+the display components can wake up and bind before disp-mutex probes,
+and mtk_crtc_create() -> mtk_mutex_get() then dereferences NULL drvdata.
+
+Defer mtk_drm_probe() until disp-mutex has bound (drvdata is non-NULL)
+so the component master only binds once disp-mutex is ready, and guard
+mtk_drm_bind() the same way without dropping private->mutex_node on
+-EPROBE_DEFER.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_drm_drv.c | 17 +++++++++++++++--
+ 1 file changed, 15 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+--- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
++++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+@@ -627,8 +627,10 @@
+ 	int ret, i;
+ 
+ 	pdev = of_find_device_by_node(private->mutex_node);
+-	if (!pdev) {
+-		dev_err(dev, "Waiting for disp-mutex device %pOF\n",
++	if (!pdev || !dev_get_drvdata(&pdev->dev)) {
++		if (pdev)
++			put_device(&pdev->dev);
++		dev_dbg(dev, "Waiting for disp-mutex device %pOF\n",
+ 			private->mutex_node);
+ 		return -EPROBE_DEFER;
+ 	}
+@@ -1138,10 +1140,21 @@
+ 		}
+ 
+ 		if (comp_type == MTK_DISP_MUTEX) {
++			struct platform_device *mutex_pdev;
+ 			int id;
+ 
+ 			id = of_alias_get_id(node, "mutex");
+ 			if (id < 0 || id == private->data->mmsys_id) {
++				mutex_pdev = of_find_device_by_node(node);
++				if (!mutex_pdev ||
++				    !dev_get_drvdata(&mutex_pdev->dev)) {
++					if (mutex_pdev)
++						put_device(&mutex_pdev->dev);
++					of_node_put(node);
++					ret = -EPROBE_DEFER;
++					goto err_node;
++				}
++				put_device(&mutex_pdev->dev);
+ 				private->mutex_node = of_node_get(node);
+ 				dev_dbg(dev, "get mutex for mmsys %d", private->data->mmsys_id);
+ 			}
+

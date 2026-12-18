@@ -4,8 +4,9 @@
 #
 # Scope: only what the LKML series in patches/ actually drives -
 # clocks, pinctrl, UART console, pwrap + MT6366 PMIC (regulators/RTC),
-# SCPSYS power domains and UFS - plus the generic options a headless
-# bring-up image needs. A driver is added here only once it is in the series.
+# SCPSYS power domains, UFS and the display pipeline - plus the
+# generic options a headless bring-up image needs. A driver is added
+# here only once it is in the series.
 
 # --- bring-up build speed / debuggability --------------------------------
 # Derived from the old advan-x1 bringup fragment: no debug info, no
@@ -24,6 +25,10 @@ CONFIG_DETECT_HUNG_TASK=y
 CONFIG_DEFAULT_HUNG_TASK_TIMEOUT=10
 CONFIG_DETECT_HUNG_TASK_BLOCKER=y
 CONFIG_WQ_WATCHDOG=y
+CONFIG_SOFTLOCKUP_DETECTOR=y
+CONFIG_BOOTPARAM_SOFTLOCKUP_PANIC=1
+CONFIG_DRM_PANIC=y
+CONFIG_DRM_PANIC_DEBUG=y
 
 # --- trim the build to MediaTek -----------------------------------------
 CONFIG_ARCH_MEDIATEK=y
@@ -89,13 +94,42 @@ CONFIG_MTK_SCPSYS_PM_DOMAINS=y
 CONFIG_SCSI_UFS_MEDIATEK=y
 CONFIG_PHY_MTK_UFS=y
 
+# --- display (DRM/KMS main path, DSI panel, MIPI-TX PHY) ------------------
+CONFIG_COMMON_CLK_MT6789_MMSYS=y
+CONFIG_MTK_CMDQ=y
+CONFIG_MTK_MMSYS=y
+CONFIG_MTK_SMI=y
+CONFIG_MTK_IOMMU=y
+CONFIG_DRM=y
+CONFIG_BACKLIGHT_CLASS_DEVICE=y
+CONFIG_DRM_MEDIATEK=y
+CONFIG_DRM_PANEL_CHIPONE_ICNL9922C=y
+CONFIG_PHY_MTK_MIPI_DSI=y
+CONFIG_I2C_MT65XX=y
+CONFIG_PWM_MTK_DISP=y
+CONFIG_REGULATOR_TPS65132=y
+CONFIG_BACKLIGHT_PWM=y
+
+# --- GPU (Mali-G57 MC2 via Panfrost) -------------------------------------
+CONFIG_COMMON_CLK_MT6789_MFGCFG=y
+CONFIG_DRM_PANFROST=y
+
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y
 CONFIG_BLK_DEV_LOOP=y
 CONFIG_EFI_PARTITION=y
 CONFIG_EXT4_FS=y
+# Root filesystem on f2fs (Gentoo rootfs uses f2fs transparent compression).
+# Built-in because f2fs is the root filesystem and the initramfs carries no
+# module manifest.
 CONFIG_F2FS_FS=y
+CONFIG_F2FS_FS_COMPRESSION=y
+CONFIG_F2FS_FS_ZSTD=y
+CONFIG_F2FS_FS_LZ4=y
+CONFIG_F2FS_FS_LZ4HC=y
+CONFIG_F2FS_FS_LZO=y
+CONFIG_EXFAT_FS=y
 CONFIG_CONFIGFS_FS=y
 
 # --- USB2 MUSB dual-role gadget (console=ttyGS0 rescue path) ------------
