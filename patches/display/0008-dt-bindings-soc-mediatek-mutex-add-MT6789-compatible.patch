@@ -1,7 +1,7 @@
 From a83eb0d161e17a1c76deb388f22d80f8cd02ff35 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:22 +0700
-Subject: [PATCH 08/60] dt-bindings: soc: mediatek: mutex: add MT6789
+Subject: [PATCH 08/61] dt-bindings: soc: mediatek: mutex: add MT6789
  compatible
 
 Document the MT6789 display mutex, which has the same register

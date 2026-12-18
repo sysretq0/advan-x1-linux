@@ -1,7 +1,7 @@
 From 5913249fd206da1ea66eafc1ee5cc73fab70e923 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 18 Dec 2026 11:01:29 +0000
-Subject: [PATCH 60/60] drm/mediatek: clean up the MT6789 display register quirks
+Subject: [PATCH 60/61] drm/mediatek: clean up the MT6789 display register quirks
 
 Replace the remaining hard-coded register values and overloaded quirk
 flags in the generic display drivers with per-SoC data and named

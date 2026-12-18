@@ -1,7 +1,7 @@
 From a6c4f3741707df94264410b6392d35c96ae83ded Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:36 +0700
-Subject: [PATCH 24/60] phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
+Subject: [PATCH 24/61] phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
 
 Add the MT6789 MIPI-TX PHY. It has the common MediaTek MIPI-TX
 register layout but its own PLL sequence: the bandgap is powered

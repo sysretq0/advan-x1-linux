@@ -19,7 +19,7 @@ documentation only and are not listed in `patches/series`; the
 | 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
 | 7 | `watchdog/` | 1 | MTK watchdog binding |
 | 8 | `arm64-dts/` | 13 | board/SoC device trees, GPU/watchdog, fixes |
-| 9 | `display/` | 60 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
+| 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
 the GPU/watchdog compatibles), so send it only after they are accepted (or at

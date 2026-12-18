@@ -1,0 +1,46 @@
+From e06cf595b57c3ad3312e46bee8164a79e3b878c6 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 18 Dec 2026 20:19:32 +0000
+Subject: [PATCH 61/61] drm/mediatek: fix the MT6789 gamma LUT size
+
+MT6789 gamma in 12-bit mode has four 256-entry LUT banks, 1024 entries
+in total, matching the vendor DISP_GAMMA_12BIT_LUT_SIZE and the
+previous port. The MT6789 match data advertised only 512 entries, so
+mtk_gamma_set() only programmed banks 0 and 1 and left the upper half
+of the CRTC gamma LUT unprogrammed whenever userspace enabled the LUT.
+This corrupts compositor colours while the relay-mode fbcon remains
+unaffected.
+
+Set lut_size to 1024.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_gamma.c | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_gamma.c b/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
+index 8c75a0202..3cff0f4ef 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
+@@ -319,11 +319,16 @@ static const struct mtk_disp_gamma_data mt8195_gamma_driver_data = {
+ };
+ 
+ static const struct mtk_disp_gamma_data mt6789_gamma_driver_data = {
+-	/* live BANK register: 12-bit data mode, two 256-entry banks */
++	/*
++	 * 12-bit LUT mode has four 256-entry banks (vendor
++	 * DISP_GAMMA_12BIT_LUT_SIZE / DISP_GAMMA_BLOCK_SIZE = 1024 / 256).
++	 * A 512-entry table only programs two banks and leaves the upper
++	 * half of the CRTC gamma LUT unprogrammed.
++	 */
+ 	.lut_bank_size = 256,
+ 	.lut_bits = 12,
+ 	.lut_diff = true,
+-	.lut_size = 512,
++	.lut_size = 1024,
+ 	.relay_default = true,
+ };
+ 
+-- 
+2.47.3
+

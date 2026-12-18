@@ -97,3 +97,4 @@ display/0057-drm-mediatek-build-the-MT6789-display-pipeline-from-.patch
 display/0058-drm-mediatek-describe-the-MT6789-DDP-quirks-as-match.patch
 display/0059-drm-mediatek-clean-up-the-MT6789-DSI-takeover-and-la.patch
 display/0060-drm-mediatek-clean-up-the-MT6789-display-register-quirks.patch
+display/0061-drm-mediatek-fix-the-MT6789-gamma-LUT-size.patch

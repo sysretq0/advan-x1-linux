@@ -1,7 +1,7 @@
 From 8e2009db102a0ea7eec35211f61e6b06e6a910b7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 13 Dec 2026 00:25:36 +0700
-Subject: [PATCH 51/60] drm/mediatek: dsi: MT6789 ULPS sleepout and idle
+Subject: [PATCH 51/61] drm/mediatek: dsi: MT6789 ULPS sleepout and idle
  polling
 
 Two MT6789 DSI behaviours from the vendor driver, gated by new
