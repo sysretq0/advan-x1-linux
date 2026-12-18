@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Debug-build fragment (opt-in: DEBUG=1 build/build-kernel.sh).
+#
+# Either need restore full /dev/mem access so the initramfs MMIO hook
+# (40-mmio.sh) and on-device register debugging tools work:
+#
+#   CONFIG_STRICT_DEVMEM=n     - no range restriction on /dev/mem
+#   CONFIG_IO_STRICT_DEVMEM=n  - no iomem_resource exclusivity check
+#
+# WARNING: this lets any process read and write arbitrary physical
+# memory. Never ship a kernel built with this fragment.
+
+CONFIG_DEVMEM=y
+CONFIG_DEBUG_FS=y
+# CONFIG_STRICT_DEVMEM is not set
+# CONFIG_IO_STRICT_DEVMEM is not set

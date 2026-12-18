@@ -1,0 +1,12 @@
+[Unit]
+Description=DRM commit sampler for display bring-up
+After=graphical.target
+Wants=graphical.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/drm-commit-sampler.sh
+Restart=no
+
+[Install]
+WantedBy=graphical.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Persist and journal initramfs debug artifacts (rd.debug)
+DefaultDependencies=no
+After=local-fs.target systemd-journald.socket
+Before=graphical.target
+ConditionPathExists=/run/boot-debug
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/boot-debug-capture.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
