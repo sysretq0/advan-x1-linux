@@ -1,4 +1,4 @@
-From e9c663fe2e730ac415ba32b1405a07d4a2d97708 Mon Sep 17 00:00:00 2001
+From 884c5c0560cad2e7b899fd27c0eea6846b2e6fac Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 07:36:42 +0000
 Subject: [PATCH] arm64: dts: mediatek: add MT6789 CCIF node for modem

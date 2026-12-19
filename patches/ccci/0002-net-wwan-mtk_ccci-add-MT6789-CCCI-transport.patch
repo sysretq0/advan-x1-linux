@@ -1,4 +1,4 @@
-From 3849587927dfe5760cfcdd3b280cf19df97906a4 Mon Sep 17 00:00:00 2001
+From 8ec6bd13e3482b5d459b22e834b96bf24ea0ec83 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 07:36:41 +0000
 Subject: [PATCH] net: wwan: mtk_ccci: add MT6789 CCCI transport
@@ -16,9 +16,9 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  drivers/net/wwan/Makefile                    |    1 +
  drivers/net/wwan/mtk_ccci/Makefile           |    4 +
  drivers/net/wwan/mtk_ccci/mtk_ccci.h         |  348 +++++
- drivers/net/wwan/mtk_ccci/mtk_ccci_core.c    | 1199 ++++++++++++++++++
- drivers/net/wwan/mtk_ccci/mtk_ccci_ringbuf.c |  213 ++++
- 6 files changed, 1780 insertions(+)
+ drivers/net/wwan/mtk_ccci/mtk_ccci_core.c    | 1220 ++++++++++++++++++
+ drivers/net/wwan/mtk_ccci/mtk_ccci_ringbuf.c |  213 +++
+ 6 files changed, 1801 insertions(+)
  create mode 100644 drivers/net/wwan/mtk_ccci/Makefile
  create mode 100644 drivers/net/wwan/mtk_ccci/mtk_ccci.h
  create mode 100644 drivers/net/wwan/mtk_ccci/mtk_ccci_core.c
@@ -425,10 +425,10 @@ index 000000000..df5078efb
 +#endif /* __MTK_CCCI_H__ */
 diff --git a/drivers/net/wwan/mtk_ccci/mtk_ccci_core.c b/drivers/net/wwan/mtk_ccci/mtk_ccci_core.c
 new file mode 100644
-index 000000000..f61c583cb
+index 000000000..4eaf5cb64
 --- /dev/null
 +++ b/drivers/net/wwan/mtk_ccci/mtk_ccci_core.c
-@@ -0,0 +1,1199 @@
+@@ -0,0 +1,1220 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 CCCI modem transport over CCIF0.
@@ -608,9 +608,13 @@ index 000000000..f61c583cb
 +	/* Ensure CCIF0 HW reset and SRAM footer complete before MD boot */
 +	wmb();
 +
-+	dev_dbg(ccci->dev, "CCIF0 reset: irq0_mask=0x%08x irq1_mask=0x%08x\n",
-+		readl(ccci->ccif_ap_base + APCCIF_IRQ0_MASK),
-+		readl(ccci->ccif_ap_base + APCCIF_IRQ1_MASK));
++	dev_info(ccci->dev,
++		 "CCIF0 reset: con=%#x irq0m=%#x irq1m=%#x footer=%#x\n",
++		 readl(ccci->ccif_ap_base + APCCIF_CON),
++		 readl(ccci->ccif_ap_base + APCCIF_IRQ0_MASK),
++		 readl(ccci->ccif_ap_base + APCCIF_IRQ1_MASK),
++		 readl(ccci->ccif_ap_base + APCCIF_CHDATA +
++			ccci->ccif_sram_size - 12));
 +	return 0;
 +}
 +
@@ -630,6 +634,21 @@ index 000000000..f61c583cb
 +		readl(ccci->ccif_md_base + APCCIF_BUSY),
 +		readl(ccci->ccif_md_base + APCCIF_START),
 +		readl(ccci->ccif_md_base + APCCIF_RCHNUM));
++
++	{
++		u32 off, w0, w1, w2, w3;
++
++		for (off = 0; off < ccci->ccif_sram_size; off += 16) {
++			w0 = readl(ccci->ccif_ap_base + APCCIF_CHDATA + off);
++			w1 = readl(ccci->ccif_ap_base + APCCIF_CHDATA + off + 4);
++			w2 = readl(ccci->ccif_ap_base + APCCIF_CHDATA + off + 8);
++			w3 = readl(ccci->ccif_ap_base + APCCIF_CHDATA + off + 12);
++			if (w0 || w1 || w2 || w3)
++				dev_err(ccci->dev,
++					"CCIF_SRAM[+0x%03x]: %08x %08x %08x %08x\n",
++					off, w0, w1, w2, w3);
++		}
++	}
 +}
 +
 +static int mtk_ccif_ring_doorbell(struct mtk_ccci_dev *ccci, u32 ch)
@@ -1298,6 +1317,8 @@ index 000000000..f61c583cb
 +
 +	WRITE_ONCE(ccci->state, MTK_CCCI_STATE_PREPARED);
 +	WRITE_ONCE(ccci->online, true);
++	dev_info(ccci->dev, "CCIF0 prepared: irqs=%d,%d\n",
++		 ccci->ccif_irq0, ccci->ccif_irq1);
 +	if (!ccci->irqs_enabled) {
 +		enable_irq(ccci->ccif_irq0);
 +		enable_irq(ccci->ccif_irq1);
