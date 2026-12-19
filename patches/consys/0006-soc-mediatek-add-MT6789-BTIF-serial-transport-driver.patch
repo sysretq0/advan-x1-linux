@@ -6,15 +6,18 @@ Subject: [PATCH] soc: mediatek: add MT6789 BTIF serial transport driver
 Add a PIO-mode driver for the MT6789 BTIF block that connects the
 application processor to the connectivity MCU.  The driver initialises
 the 16550-style FIFOs, enables the RX interrupt and exposes open/close,
-write and receive-callback operations for the Bluetooth HCI transport.
+write and receive-callback operations for the STP/WMT protocol core.
+Each transmit byte is followed by a memory barrier, matching the vendor
+BTIF PIO write sequence so that large STP frames are not truncated.
+
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/soc/mediatek/Kconfig | 10 ++++++++++
  drivers/soc/mediatek/Makefile | 1 +
- drivers/soc/mediatek/mtk-btif.c | 296 ++++++++++++++++++++
+ drivers/soc/mediatek/mtk-btif.c | 299 ++++++++++++++++++++
  include/linux/soc/mediatek/mtk-btif.h | 22 ++++++++++++++++++++
  MAINTAINERS | 2 ++
- 5 files changed, 331 insertions(+)
+ 5 files changed, 334 insertions(+)
  create mode 100644 drivers/soc/mediatek/mtk-btif.c
  create mode 100644 include/linux/soc/mediatek/mtk-btif.h
 
@@ -62,7 +65,7 @@ new file mode 100644
 index 0000000..4558786
 --- /dev/null
 +++ b/drivers/soc/mediatek/mtk-btif.c
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,299 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 BTIF serial transport
@@ -290,8 +293,11 @@ index 0000000..4558786
 +		}
 +
 +		chunk = min(chunk, len - sent);
-+		while (chunk--)
++		while (chunk--) {
 +			writeb(buf[sent++], btif->base + BTIF_THR);
++			/* Vendor BTIF PIO needs a barrier after each byte. */
++			mb();
++		}
 +	}
 +
 +	mutex_unlock(&btif->lock);

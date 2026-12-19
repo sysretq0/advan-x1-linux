@@ -122,13 +122,13 @@ CONFIG_IIO=y
 CONFIG_IIO_MTK_SCP_SENSORHUB=y
 CONFIG_MTK_CONNSYS=y
 
-# --- Bluetooth over CONNSYS BTIF -----------------------------------------
+# --- Bluetooth over CONNSYS STP/WMT --------------------------------------
 # BT is tristate and depends on RFKILL: RFKILL must be built-in for BT=y.
 CONFIG_RFKILL=y
 CONFIG_BT=y
 CONFIG_BT_BREDR=y
 CONFIG_BT_LE=y
-CONFIG_BT_HCI_MTK_BTIF=y
+CONFIG_BT_HCI_MTK_STP=y
 
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y

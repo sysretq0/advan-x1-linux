@@ -254,7 +254,7 @@ After `dmesg-6`, MP01 source was checked more carefully:
     `pda_dl_patch_flag = 1` and loads ROM patches to EMI at offsets
     derived from the patch header, consistent with our `0005` loader.
 
-### 10. Restored STP attempt in scratch (not committed, not tested)
+### 10. Restored STP fixes (now committed on `wip/consys`, boot test pending)
 
 To correct the two identified STP bugs, the old STP patches were
 restored in scratch (`/opt/data/cache/scratch/seriesbase`) and edited:
@@ -281,9 +281,12 @@ restored in scratch (`/opt/data/cache/scratch/seriesbase`) and edited:
   - memory barrier without comment in `mtk-btif.c`,
   - spelling `acknowledgement` in a comment,
   - MAINTAINERS warning for the new `mtk-connsys.h` header entry.
-- These fixes were **never copied into the repo, never committed, never
-  booted**.  Generated patches remain under `/tmp/stpfix/`; old blobs
-  from the reflog state are in `/tmp/old0007.patch`–`/tmp/old0009.patch`.
+- These fixes are now carried by `wip/consys`: the raw-BTIF patches
+  were replaced by the restored STP/WMT transport and `hci_mtk_stp`,
+  with the barrier comment and `acknowledgment` spelling fixes folded
+  in. Old blobs from the reflog state are in `/tmp/old0007.patch`–
+  `/tmp/old0009.patch`; the pre-rewrite STP state is preserved at
+  `906d472`. Hardware boot test of the restored state is still pending.
 
 ### 11. Documentation and history management
 
@@ -299,10 +302,11 @@ restored in scratch (`/opt/data/cache/scratch/seriesbase`) and edited:
     API, `consys/0009` `hci_mtk_stp.c`,
   - `CONFIG_BT_HCI_MTK_STP=y`,
   - 3000 ms WMT timeout and Wi-Fi WMT type 3.
-- Current published state: `wip/consys` still carries the raw BTIF path
-  (`consys/0007`, `consys/0008`); it is known to time out on hardware.
-  `main` has no CONNSYS changes.  Parked branch `wip/modem-ccci` holds
-  modem/CCCI work.
+- Current published state: `wip/consys` carries the restored STP/WMT
+  path (`consys/0007`, `consys/0008` `hci_mtk_stp`) with the barrier and
+  TX retransmit fixes; the raw-BTIF path was removed. Hardware boot test
+  of this restored state is pending. `main` has no CONNSYS changes.
+  Parked branch `wip/modem-ccci` holds modem/CCCI work.
 
 ## What is verified vs unverified
 
@@ -321,8 +325,9 @@ Verified on hardware:
 
 Not verified / still open:
 - Root cause of the STP HCI `0x0c52` timeout and missing event; likely
-  BTIF PIO byte barrier loss and/or missing STP TX retransmission, to be
-  tested after restoring the STP branch.
+  BTIF PIO byte barrier loss and/or missing STP TX retransmission. Both
+  fixes are restored on `wip/consys`; waiting for a fresh hardware boot
+  test.
 - Why HCI command `0x100d` (codecs V2) returns `-95` and
   "unexpected event"; check whether it is a firmware quirk or a
   consequence of the same STP frame loss.

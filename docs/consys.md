@@ -122,19 +122,16 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
   releasing the MCU reset. Initramfs stages them under
   `initramfs/lib/firmware/mediatek/mt6789/`.
 - `consys/0006-...` (`drivers/soc/mediatek/mtk-btif.c`): BTIF PIO
-  transport driver (clocks, FIFO setup, RX interrupt, TX polling).
-- `consys/0007-...`: keep CONNSYS powered after the probe self-test,
-  open BTIF in raw mode and export the BTIF send, receive-callback and
-  readiness helpers used by the Bluetooth HCI driver.
-- `consys/0008-...` (`drivers/bluetooth/hci_mtk_btif.c`): native `hci0`
-  over the raw BTIF serial link; this is the raw-BTIF experiment that
-  registers `hci0` but is a known dead end on MT6789/connac1x (WMT-over-
-  HCI gets no vendor `0xe4` event).  The verified STP/WMT path and the
-  fixes it needs are recorded in `docs/consys-bt-bringup-findings.md`
-  and are not yet restored on this branch.  WMT BT function on/off
-  currently uses vendor HCI command 0xfc6f and vendor event 0xe4 in
-  `hdev->open`/`close`; auto-registers at late_initcall if CONNSYS is
-  ready (`enable` module param, optional `bdaddr` param).
+  transport driver (clocks, FIFO setup, RX interrupt, TX polling, and a
+  per-byte memory barrier after each THR write).
+- `consys/0007-...`: STP/WMT transport in `mtk-connsys` (mandatory and
+  full mode init, WMT query/set/chip-ID sequence, STP TX window with
+  180 ms retransmit and 4x`0x7f` resync, BT/Wi-Fi WMT function control
+  and exported STP/RX helpers).
+- `consys/0008-...` (`drivers/bluetooth/hci_mtk_stp.c`): native `hci0`
+  over STP Bluetooth task 0 with WMT BT function on/off, replacing the
+  earlier raw-BTIF dead end. Auto-registers at late_initcall when
+  CONNSYS is ready (`enable` module param, optional `bdaddr` param).
 
 Not yet implemented (next, in order):
 1. WiFi: WMT WiFi function-on + `WIFI_RAM_CODE` download and the
@@ -145,15 +142,12 @@ is a separate core node or folded into the wmac driver) may change once
 the drivers are written; these patches are a boot-testable DT baseline,
 not the final upstream shape.
 
-Verification so far: `mtk-connsys.c`, `pmdomain/core.c` and
-`mtk-pm-domains.c` compile cleanly with clang-r614150 against
-v7.4-rc7 headers; checkpatch --strict is clean on the new patches
-(only expected udelay/usleep_range CHECKs in the power sequence).
-Hardware status: CONNSYS power/clock/reset/ROM-patch loading and the
-BTIF transport were exercised on hardware. The published raw
-BTIF/WMT-over-HCI path (`consys/0007`, `consys/0008`) registers `hci0`
-but is a known dead end on MT6789/connac1x; the working STP/WMT path
-and the fixes it needs are recorded in
-`docs/consys-bt-bringup-findings.md` and are not yet restored on this
-branch. Wi-Fi firmware download and the Wi-Fi host path are not
+Verification so far: the restored STP/WMT patches apply cleanly on top
+of the main series and checkpatch --strict is clean on the modified
+CONNSYS patches. Hardware status: CONNSYS power/clock/reset/ROM-patch
+loading and the BTIF transport were exercised on hardware; earlier STP
+tests reached WMT BT function-on and `hci0` registration but failed
+during HCI init, which the restored per-byte barrier and TX retransmit
+fixes target. A new hardware boot test of this restored STP/WMT state is
+pending. Wi-Fi firmware download and the Wi-Fi host path are not
 implemented. This branch is WIP and not LKML-ready.
