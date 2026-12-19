@@ -9,12 +9,16 @@ the DRW command interface, and reports multitouch data through the TCS
 command interface. A DRM panel follower synchronizes firmware upload
 with the shared display panel reset.
 
+The register and protocol sequences are derived from the Chipone/
+Motorola ICNL9922C touchscreen driver by Miao Defang.
+
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/input/touchscreen/Kconfig             |  12 +
- drivers/input/touchscreen/Makefile            |   1 +
- drivers/input/touchscreen/chipone_icnl9922c.c | 786 ++++++++++++++++++
- 3 files changed, 799 insertions(+)
+ drivers/input/touchscreen/Kconfig | 12 ++++++++++++
+ drivers/input/touchscreen/Makefile | 1 +
+ drivers/input/touchscreen/chipone_icnl9922c.c | 795 ++++++++++++++++++++
+ MAINTAINERS | 1 +
+ 4 files changed, 809 insertions(+)
  create mode 100644 drivers/input/touchscreen/chipone_icnl9922c.c
 
 diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
@@ -57,12 +61,13 @@ new file mode 100644
 index 000000000..1f151451f
 --- /dev/null
 +++ b/drivers/input/touchscreen/chipone_icnl9922c.c
-@@ -0,0 +1,786 @@
+@@ -0,0 +1,795 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Chipone ICNL9922C SPI TDDI touchscreen driver.
 + *
 + * Copyright (c) 2026 Diky Vinus
++ * Based on the Chipone/Motorola driver by Miao Defang <dfmiao@chiponeic.com>
 + *
 + * The controller shares its reset with the integrated display panel and
 + * boots its volatile SRAM firmware from a file in /lib/firmware.  Register
@@ -171,7 +176,7 @@ index 000000000..1f151451f
 +	struct touchscreen_properties props;
 +	struct drm_panel_follower follower;
 +	struct work_struct fw_work;
-+	struct mutex lock;
++	struct mutex lock; /* serializes firmware upload, input and SPI state */
 +	u8 *tx_buf;
 +	u8 *rx_buf;
 +	u8 *fw_data;
@@ -532,7 +537,7 @@ index 000000000..1f151451f
 +	ret = icnl9922c_tcs_read_1cs(ts, ICNL9922C_CMD_TP_DATA,
 +				     &report, sizeof(report));
 +	if (ret) {
-+		dev_err_ratelimited(ts->dev, "failed to read touch data: %d\n", ret);
++		dev_dbg_ratelimited(ts->dev, "failed to read touch data: %d\n", ret);
 +		return IRQ_HANDLED;
 +	}
 +
@@ -605,19 +610,29 @@ index 000000000..1f151451f
 +
 +	ret = input_mt_init_slots(ts->input, ICNL9922C_MAX_POINTS,
 +				  INPUT_MT_DIRECT | INPUT_MT_DROP_UNUSED);
-+	if (ret)
++	if (ret) {
++		dev_err(dev, "failed to init MT slots: %d\n", ret);
++		ts->input = NULL;
 +		return ret;
++	}
 +
 +	irq_set_status_flags(ts->spi->irq, IRQ_DISABLE_UNLAZY);
 +	ret = devm_request_threaded_irq(dev, ts->spi->irq, NULL, icnl9922c_irq,
 +					IRQF_ONESHOT | IRQF_NO_AUTOEN,
 +					dev_name(dev), ts);
-+	if (ret)
++	if (ret) {
++		dev_err(dev, "failed to request IRQ %d: %d\n", ts->spi->irq, ret);
++		ts->input = NULL;
 +		return ret;
++	}
 +
 +	ret = input_register_device(ts->input);
-+	if (ret)
++	if (ret) {
++		dev_err(dev, "failed to register input device: %d\n", ret);
++		devm_free_irq(dev, ts->spi->irq, ts);
++		ts->input = NULL;
 +		return ret;
++	}
 +
 +	dev_info(dev, "Chipone ICNL9922C fwid %#06x fwver %#06x (%ux%u)\n",
 +		 fwid, fwver, ts->props.max_x + 1, ts->props.max_y + 1);
@@ -783,9 +798,7 @@ index 000000000..1f151451f
 +		return dev_err_probe(dev, PTR_ERR(ts->reset_gpio),
 +				     "failed to get reset GPIO\n");
 +
-+	if (!device_property_read_string(dev, "firmware-name", &fw_name))
-+		ret = 0;
-+	else
++	if (device_property_read_string(dev, "firmware-name", &fw_name))
 +		fw_name = ICNL9922C_DEFAULT_FW;
 +
 +	ret = request_firmware(&fw, fw_name, dev);
@@ -841,9 +854,20 @@ index 000000000..1f151451f
 +};
 +module_spi_driver(icnl9922c_driver);
 +
-+MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
++MODULE_AUTHOR("Miao Defang <dfmiao@chiponeic.com>, Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("Chipone ICNL9922C SPI TDDI touchscreen driver");
 +MODULE_LICENSE("GPL");
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3258,6 +3258,7 @@
+ F:	Documentation/devicetree/bindings/input/touchscreen/chipone,icnl9922c-ts.yaml
+ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
++F:	drivers/input/touchscreen/chipone_icnl9922c.c
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ F:	drivers/soc/mediatek/mt6789-mmsys.h
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
 -- 
 2.47.3
 

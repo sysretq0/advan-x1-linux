@@ -10,10 +10,11 @@ controls the SRAM power and core reset registers directly.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/remoteproc/Kconfig        |   9 +
- drivers/remoteproc/Makefile       |   1 +
- drivers/remoteproc/mtk_scp_rv55.c | 301 ++++++++++++++++++++++++++++++
- 3 files changed, 311 insertions(+)
+ drivers/remoteproc/Kconfig | 9 +++++++++
+ drivers/remoteproc/Makefile | 1 +
+ drivers/remoteproc/mtk_scp_rv55.c | 301 ++++++++++++++++++++
+ MAINTAINERS | 1 +
+ 4 files changed, 312 insertions(+)
  create mode 100644 drivers/remoteproc/mtk_scp_rv55.c
 
 diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
@@ -27,11 +28,11 @@ index 70dec8c3f..48c12d1c5 100644
 +config MTK_SCP_RV55
 +	tristate "MediaTek MT6789 SCP RV55 remoteproc support"
 +	depends on (ARCH_MEDIATEK && OF) || COMPILE_TEST
++	depends on HAVE_ARM_SMCCC
 +	help
 +	  Say y here to control the MediaTek MT6789 RV55 System Control
 +	  Processor, including loading its firmware from /lib/firmware.
 +	  If unsure, say N.
-+
 +
  config OMAP_REMOTEPROC
  	tristate "OMAP remoteproc support"
@@ -305,7 +306,7 @@ index 000000000..7d603c35e
 +		return dev_err_probe(dev, -ENODEV, "missing memory-region\n");
 +	rmem = of_reserved_mem_lookup(rmem_np);
 +	of_node_put(rmem_np);
-+	if (!rmem || rmem->size < SCP_DRAM_IMAGE_OFF + SCP_MAX_IMAGE_SIZE)
++	if (!rmem || rmem->size < SCP_DRAM_IMAGE_OFF + 2 * SCP_MAX_IMAGE_SIZE)
 +		return dev_err_probe(dev, -EINVAL, "invalid SCP DRAM region\n");
 +
 +	scp->dram_phys = rmem->base;
@@ -355,6 +356,17 @@ index 000000000..7d603c35e
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 SCP RV55 remoteproc driver");
 +MODULE_LICENSE("GPL");
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3260,6 +3260,7 @@
+ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ F:	drivers/input/touchscreen/chipone_icnl9922c.c
++F:	drivers/remoteproc/mtk_scp_rv55.c
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ F:	drivers/soc/mediatek/mt6789-mmsys.h
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
 -- 
 2.47.3
 

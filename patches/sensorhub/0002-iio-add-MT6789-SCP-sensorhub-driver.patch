@@ -10,12 +10,13 @@ sensors.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/iio/common/Kconfig                    |    1 +
- drivers/iio/common/Makefile                   |    1 +
- drivers/iio/common/mtk_scp_sensorhub/Kconfig  |   13 +
- drivers/iio/common/mtk_scp_sensorhub/Makefile |    2 +
- .../mtk_scp_sensorhub/mtk_scp_sensorhub.c     | 1090 +++++++++++++++++
- 5 files changed, 1107 insertions(+)
+ drivers/iio/common/Kconfig | 1 +
+ drivers/iio/common/Makefile | 1 +
+ drivers/iio/common/mtk_scp_sensorhub/Kconfig | 13 +++++++++++++
+ drivers/iio/common/mtk_scp_sensorhub/Makefile | 2 ++
+ .../mtk_scp_sensorhub/mtk_scp_sensorhub.c | 1100 ++++++++++++++++++++
+ MAINTAINERS | 1 +
+ 6 files changed, 1118 insertions(+)
  create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Kconfig
  create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Makefile
  create mode 100644 drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c
@@ -76,7 +77,7 @@ new file mode 100644
 index 000000000..55e801f13
 --- /dev/null
 +++ b/drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c
-@@ -0,0 +1,1090 @@
+@@ -0,0 +1,1100 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 SCP RV55 sensorhub IIO driver.
@@ -278,7 +279,7 @@ index 000000000..55e801f13
 +	struct iio_dev *indio;
 +	struct delayed_work idle_work;
 +	struct completion sample_done;
-+	struct mutex lock;
++	struct mutex lock; /* protects sensor enable and sample state */
 +	u8 type;
 +	u32 gain;
 +	bool enabled;
@@ -294,6 +295,9 @@ index 000000000..55e801f13
 +	void __iomem *mbox2;
 +	void __iomem *mbox3;
 +	struct regmap *infracfg;
++	int irq_mbox1;
++	int irq_mbox2;
++	int irq_mbox3;
 +
 +	phys_addr_t shm_phys;
 +	size_t shm_size;
@@ -301,10 +305,10 @@ index 000000000..55e801f13
 +	struct scp_ring __iomem *data_ring;
 +	struct scp_ring __iomem *list_ring;
 +
-+	struct mutex tx_lock;
-+	struct mutex ctrl_lock;
-+	struct mutex shm_lock;
-+	spinlock_t rx_lock;
++	struct mutex tx_lock; /* protects mailbox TX and awake IPC */
++	struct mutex ctrl_lock; /* serializes control transactions */
++	struct mutex shm_lock; /* protects shared-memory ring access */
++	spinlock_t rx_lock; /* protects RX completion state */
 +	struct completion scp_ready;
 +	struct completion hub_ready;
 +	struct completion ctrl_ack;
@@ -1029,7 +1033,7 @@ index 000000000..55e801f13
 +	struct device_node *rmem_np;
 +	struct reserved_mem *rmem;
 +	struct scp_hub *hub;
-+	int irq, ret;
++	int ret;
 +
 +	hub = devm_kzalloc(dev, sizeof(*hub), GFP_KERNEL);
 +	if (!hub)
@@ -1082,22 +1086,25 @@ index 000000000..55e801f13
 +	if (!hub->shm)
 +		return -ENOMEM;
 +
-+	irq = platform_get_irq_byname(pdev, "mbox1");
-+	if (irq < 0)
-+		return irq;
-+	ret = devm_request_irq(dev, irq, scp_mbox1_isr, 0, "scp-mbox1", hub);
++	hub->irq_mbox1 = platform_get_irq_byname(pdev, "mbox1");
++	if (hub->irq_mbox1 < 0)
++		return hub->irq_mbox1;
++	ret = devm_request_irq(dev, hub->irq_mbox1, scp_mbox1_isr, 0,
++			       "scp-mbox1", hub);
 +	if (ret)
 +		return ret;
-+	irq = platform_get_irq_byname(pdev, "mbox2");
-+	if (irq < 0)
-+		return irq;
-+	ret = devm_request_irq(dev, irq, scp_mbox2_isr, 0, "scp-mbox2", hub);
++	hub->irq_mbox2 = platform_get_irq_byname(pdev, "mbox2");
++	if (hub->irq_mbox2 < 0)
++		return hub->irq_mbox2;
++	ret = devm_request_irq(dev, hub->irq_mbox2, scp_mbox2_isr, 0,
++			       "scp-mbox2", hub);
 +	if (ret)
 +		return ret;
-+	irq = platform_get_irq_byname(pdev, "mbox3");
-+	if (irq < 0)
-+		return irq;
-+	ret = devm_request_irq(dev, irq, scp_mbox3_isr, 0, "scp-mbox3", hub);
++	hub->irq_mbox3 = platform_get_irq_byname(pdev, "mbox3");
++	if (hub->irq_mbox3 < 0)
++		return hub->irq_mbox3;
++	ret = devm_request_irq(dev, hub->irq_mbox3, scp_mbox3_isr, 0,
++			       "scp-mbox3", hub);
 +	if (ret)
 +		return ret;
 +
@@ -1111,12 +1118,16 @@ index 000000000..55e801f13
 +	struct scp_hub *hub = platform_get_drvdata(pdev);
 +	unsigned int i;
 +
++	disable_irq(hub->irq_mbox1);
++	disable_irq(hub->irq_mbox2);
++	disable_irq(hub->irq_mbox3);
 +	cancel_work_sync(&hub->init_work);
 +	hub->online = false;
 +	for (i = 0; i < hub->num_sensors; i++) {
 +		struct scp_sensor *sensor = hub->sensors[i];
 +
 +		cancel_delayed_work_sync(&sensor->idle_work);
++		guard(mutex)(&sensor->lock);
 +		if (sensor->enabled)
 +			scp_sensor_enable(sensor, false);
 +	}
@@ -1167,6 +1178,17 @@ index 000000000..55e801f13
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 SCP RV55 sensorhub IIO driver");
 +MODULE_LICENSE("GPL");
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3260,6 +3260,7 @@
+ F:	Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
+ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
++F:	drivers/iio/common/mtk_scp_sensorhub/
+ F:	drivers/input/touchscreen/chipone_icnl9922c.c
+ F:	drivers/remoteproc/mtk_scp_rv55.c
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 -- 
 2.47.3
 
