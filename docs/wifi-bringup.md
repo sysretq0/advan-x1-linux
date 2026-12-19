@@ -230,9 +230,17 @@ above).
 `patches/wifi/0006-net-wireless-mediatek-verify-MT6789-WFSYS-EMI-regions-before-start.patch`
 readback-verifies the DL_TO_EMI regions and logs the EMI remap state
 before `WIFI_START`.  All six patches pass `checkpatch --strict`;
-hardware verification of `wifi/0006` is pending.  Expect either
-`EMI verify ok` for both regions (EMI content exonerated) or
-`EMI verify mismatch` with the first bad offset (EMI write path bug).
+hardware verification of `wifi/0006` is done (2026-12-20): both
+regions `EMI verify ok`, `emi_map 0x7f00` matching the `0x7f000000`
+base, ping answered, `WIFI_START` still timed out.  EMI content is
+exonerated.
+
+`patches/wifi/0007-net-wireless-mediatek-send-MT6789-WIFI_START-with-second-PQ-ID-0.patch`
+matches vendor on the one header field that still differed: vendor
+never sets the second-header PQ ID (zeroed buffer sends 0), we sent
+`0x8000`.  `WIFI_START` only, one variable.  If it answers, the PQ ID
+was the blocker; if it still times out, the header is exonerated and
+HIF/ring init breadth is next.  Hardware verification pending.
 
 ## First implementation steps
 

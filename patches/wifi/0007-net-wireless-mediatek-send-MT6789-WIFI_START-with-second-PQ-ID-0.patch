@@ -1,0 +1,47 @@
+From 44fabadf15a317165312f4773f49f006e9eb21f7 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 05:15:21 +0700
+Subject: [PATCH] net: wireless: mediatek: send MT6789 WIFI_START with second
+ PQ ID 0
+
+wifi/0006 boot (2026-12-20): both DL_TO_EMI regions readback-verify
+ok at EMI+0x2f0000 and EMI+0x386000, emi_map 0x7f00 matching the
+0x7f000000 base, ping seq 12 answered, WIFI_START seq 13 still
+timed out with on_misc 0x2 -> 0x4 and the programming counter
+frozen. EMI content is exonerated.
+
+Vendor asicFillInitCmdTxdInfo() never sets the second-header PQ
+ID; the zeroed buffer sends 0. This driver sends 0x8000, which
+DOWNLOAD_CONFIG and QUERY_PENDING_ERROR tolerate, but WIFI_START
+has never answered. Match vendor on WIFI_START only, one variable:
+if it answers, the PQ ID was the blocker; if it still times out,
+the header is exonerated and HIF/ring init breadth is next.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+index 86d50be4e..6e36184c6 100644
+--- a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
++++ b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+@@ -805,7 +805,14 @@ static void mt6789_wmac_build_msg(struct mt6789_wmac *wm, u8 *buf, u8 cid,
+ 	hdr->hif.pkt_ft = cid ? 2 : 3;
+ 
+ 	hdr->cmd.tx_count = cpu_to_le16(32 + len);
+-	if (cid)
++	/*
++	 * Vendor asicFillInitCmdTxdInfo() never sets the second-header
++	 * PQ ID; the zeroed buffer sends 0.  DOWNLOAD_CONFIG and
++	 * QUERY_PENDING_ERROR ACK with 0x8000 here, so keep those and
++	 * match vendor on WIFI_START only: it is the one command that
++	 * has never answered.
++	 */
++	if (cid && cid != MT6789_MCU_CMD_WIFI_START)
+ 		hdr->cmd.pq_id = cpu_to_le16(0x8000);
+ 	hdr->cmd.cid = cid;
+ 	hdr->cmd.pkt_type = 0xa0;
+-- 
+2.43.0
+
