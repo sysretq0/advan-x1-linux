@@ -1,0 +1,140 @@
+From c23ff43aa15169ea38cf14a974251fa8449f6126 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 07:36:41 +0000
+Subject: [PATCH] dt-bindings: soc: mediatek: add MT6789 CCIF mailbox
+
+Document the MT6789 CCIF0 mailbox block as a standalone MMIO, IRQ, clock
+and reset block driven by the CCCI transport, with a mediatek,rproc
+phandle to the modem remoteproc.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../soc/mediatek/mediatek,mt6789-ccif.yaml    | 116 ++++++++++++++++++
+ 1 file changed, 116 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-ccif.yaml
+
+diff --git a/Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-ccif.yaml b/Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-ccif.yaml
+new file mode 100644
+index 000000000..edab945df
+--- /dev/null
++++ b/Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-ccif.yaml
+@@ -0,0 +1,116 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/soc/mediatek/mediatek,mt6789-ccif.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6789 Cross-Core Interface (CCIF) Mailbox
++
++maintainers:
++  - Diky Vinus <dikyvinus@gmail.com>
++
++description:
++  The MediaTek Cross-Core Interface (CCIF) is a standalone MMIO mailbox block
++  with its own register windows, interrupts, clocks and reset line.  It
++  provides doorbell channels and a shared SRAM window between the application
++  processor and the cellular modem (CCIF0).  It is a separate hardware block,
++  not an edge of the modem remoteproc, and is driven by the CCCI transport
++  driver which attaches to the modem remoteproc through the mediatek,rproc
++  phandle.
++
++properties:
++  compatible:
++    const: mediatek,mt6789-ccif
++
++  reg:
++    items:
++      - description: AP-side CCIF register and SRAM window
++      - description: Peer-side (MD) CCIF register window
++
++  reg-names:
++    items:
++      - const: ap
++      - const: md
++
++  interrupts:
++    minItems: 2
++    maxItems: 2
++    description: AP-side CCIF0 data interrupts
++
++  clocks:
++    minItems: 2
++    maxItems: 6
++
++  clock-names:
++    minItems: 2
++    maxItems: 6
++    items:
++      enum:
++        - ccif-ap
++        - ccif-md
++        - ccif1-ap
++        - ccif1-md
++        - ccif4-md
++        - ccif5-md
++
++  resets:
++    maxItems: 1
++
++  mediatek,rproc:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description: Phandle to the modem remoteproc node.
++
++  memory-region:
++    minItems: 3
++    maxItems: 3
++    description:
++      Reserved regions for AP-MD non-cacheable SMEM, AP-MD cacheable SMEM,
++      and the md1img DRAM region, in that order.
++
++  memory-region-names:
++    items:
++      - const: nc-smem
++      - const: c-smem
++      - const: md-mem0
++
++required:
++  - compatible
++  - reg
++  - reg-names
++  - interrupts
++  - clocks
++  - clock-names
++  - resets
++  - mediatek,rproc
++  - memory-region
++  - memory-region-names
++
++additionalProperties: false
++
++examples:
++  - |
++    #include <dt-bindings/clock/mt6789-clk.h>
++    #include <dt-bindings/interrupt-controller/arm-gic.h>
++    #include <dt-bindings/interrupt-controller/irq.h>
++    #include <dt-bindings/reset/mt6789-resets.h>
++
++    soc {
++        #address-cells = <2>;
++        #size-cells = <2>;
++
++        ccif@10209000 {
++            compatible = "mediatek,mt6789-ccif";
++            reg = <0x00 0x10209000 0x00 0x1000>,
++                  <0x00 0x1020a000 0x00 0x1000>;
++            reg-names = "ap", "md";
++            interrupts = <GIC_SPI 226 IRQ_TYPE_LEVEL_HIGH>,
++                         <GIC_SPI 227 IRQ_TYPE_LEVEL_HIGH>;
++            clocks = <&infracfg_ao CLK_IFRAO_CCIF_AP>,
++                     <&infracfg_ao CLK_IFRAO_CCIF_MD>;
++            clock-names = "ccif-ap", "ccif-md";
++            resets = <&infracfg_ao MT6789_INFRA_CCIF0_SWRST>;
++            mediatek,rproc = <&modem>;
++            memory-region = <&md_nc_smem>, <&md_c_smem>, <&md1_rom>;
++            memory-region-names = "nc-smem", "c-smem", "md-mem0";
++        };
++    };
+-- 
+2.47.3
+

@@ -1,0 +1,1852 @@
+From 34cd7996d10ecaf62085d9b150fe7658ff17e04f Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 07:36:41 +0000
+Subject: [PATCH] net: wwan: mtk_ccci: add MT6789 CCCI transport
+
+Add the MT6789 CCCI transport over CCIF0. The driver attaches as an
+rproc subdevice of the modem remoteproc: prepare() enables the CCIF
+clocks, resets CCIF0, installs the RTBN boot footer and initializes the
+shared-memory rings while the modem is still off; start() launches a
+non-blocking HS1/HS2 handshake worker; stop() quiesces IRQs and work;
+unprepare() drops the clocks.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/net/wwan/Kconfig                     |   15 +
+ drivers/net/wwan/Makefile                    |    1 +
+ drivers/net/wwan/mtk_ccci/Makefile           |    4 +
+ drivers/net/wwan/mtk_ccci/mtk_ccci.h         |  348 +++++
+ drivers/net/wwan/mtk_ccci/mtk_ccci_core.c    | 1199 ++++++++++++++++++
+ drivers/net/wwan/mtk_ccci/mtk_ccci_ringbuf.c |  213 ++++
+ 6 files changed, 1780 insertions(+)
+ create mode 100644 drivers/net/wwan/mtk_ccci/Makefile
+ create mode 100644 drivers/net/wwan/mtk_ccci/mtk_ccci.h
+ create mode 100644 drivers/net/wwan/mtk_ccci/mtk_ccci_core.c
+ create mode 100644 drivers/net/wwan/mtk_ccci/mtk_ccci_ringbuf.c
+
+diff --git a/drivers/net/wwan/Kconfig b/drivers/net/wwan/Kconfig
+index 958dbc734..95c2f3e4f 100644
+--- a/drivers/net/wwan/Kconfig
++++ b/drivers/net/wwan/Kconfig
+@@ -121,6 +121,21 @@ config MTK_T7XX
+ 
+ 	  If unsure, say N.
+ 
++config MTK_CCCI
++	tristate "MediaTek MT6789 CCCI modem transport"
++	depends on ((ARCH_MEDIATEK && OF) || COMPILE_TEST) && HAVE_ARM_SMCCC
++	depends on REMOTEPROC
++	help
++	  Enables the MediaTek MT6789 CCCI transport over the CCIF0 mailbox.
++	  It attaches to the modem remoteproc as an rproc subdevice, initializes
++	  the shared-memory rings before the modem is started, and performs the
++	  HS1/HS2 runtime handshake after firmware release.
++
++	  To compile this driver as a module, choose M here: the module will
++	  be called mtk_ccci.
++
++	  If unsure, say N.
++
+ endif # WWAN
+ 
+ endmenu
+diff --git a/drivers/net/wwan/Makefile b/drivers/net/wwan/Makefile
+index 3960c0ae2..f76a77984 100644
+--- a/drivers/net/wwan/Makefile
++++ b/drivers/net/wwan/Makefile
+@@ -14,3 +14,4 @@ obj-$(CONFIG_QCOM_BAM_DMUX) += qcom_bam_dmux.o
+ obj-$(CONFIG_RPMSG_WWAN_CTRL) += rpmsg_wwan_ctrl.o
+ obj-$(CONFIG_IOSM) += iosm/
+ obj-$(CONFIG_MTK_T7XX) += t7xx/
++obj-$(CONFIG_MTK_CCCI) += mtk_ccci/
+diff --git a/drivers/net/wwan/mtk_ccci/Makefile b/drivers/net/wwan/mtk_ccci/Makefile
+new file mode 100644
+index 000000000..cf9ff763a
+--- /dev/null
++++ b/drivers/net/wwan/mtk_ccci/Makefile
+@@ -0,0 +1,4 @@
++# SPDX-License-Identifier: GPL-2.0-only
++
++obj-$(CONFIG_MTK_CCCI) += mtk_ccci.o
++mtk_ccci-y := mtk_ccci_core.o mtk_ccci_ringbuf.o
+diff --git a/drivers/net/wwan/mtk_ccci/mtk_ccci.h b/drivers/net/wwan/mtk_ccci/mtk_ccci.h
+new file mode 100644
+index 000000000..df5078efb
+--- /dev/null
++++ b/drivers/net/wwan/mtk_ccci/mtk_ccci.h
+@@ -0,0 +1,348 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * MediaTek MT6789 CCCI modem transport definitions.
++ *
++ * Copyright (c) 2026 Diky Vinus
++ */
++
++#ifndef __MTK_CCCI_H__
++#define __MTK_CCCI_H__
++
++#include <linux/atomic.h>
++#include <linux/bits.h>
++#include <linux/clk.h>
++#include <linux/completion.h>
++#include <linux/device.h>
++#include <linux/ratelimit.h>
++#include <linux/remoteproc.h>
++#include <linux/reset.h>
++#include <linux/spinlock.h>
++#include <linux/types.h>
++#include <linux/workqueue.h>
++
++/* EL3 / BL31 SiP SMC sub-commands for MTK_SIP_KERNEL_CCCI_CONTROL */
++#define MTK_CCCI_SMC_CLOCK_REQ		5
++#define MTK_CCCI_SMC_POWER_CONFIG	6
++#define MTK_CCCI_SMC_FLIGHT_MODE_SET	7
++#define MTK_CCCI_SMC_SCP_CLK_SET_DONE	13
++
++#define MTK_CCCI_PWR_KERNEL_BOOT_UP	0
++#define MTK_CCCI_PWR_CHECK_FLAG		2
++#define MTK_CCCI_PWR_CHECK_DONE		3
++#define MTK_CCCI_PWR_BOOT_STATUS	4
++
++/* CCIF0 SRAM bootup trace / MDSS_DBG footer magic ("rtbn") */
++#define MTK_CCIF_RTBN_MAGIC		0x7274626eU
++
++/* CCIF register offsets */
++#define APCCIF_CON			0x000
++#define APCCIF_BUSY			0x004
++#define APCCIF_START			0x008
++#define APCCIF_TCHNUM			0x00c
++#define APCCIF_RCHNUM			0x010
++#define APCCIF_ACK			0x014
++#define APCCIF_IRQ0_MASK		0x020
++#define APCCIF_IRQ1_MASK		0x024
++#define APCCIF_CHDATA			0x100
++
++#define MTK_CCIF_SRAM_SIZE		512
++#define MTK_CCIF_QUEUE_NUM		16
++#define MTK_CCIF_RINGQ_SRAM		15
++#define MTK_CCIF_H2D_EX_ACK		(MTK_CCIF_RINGQ_SRAM + 1)
++#define MTK_CCIF_D2H_EX_INIT		(MTK_CCIF_RINGQ_SRAM + 1)
++#define MTK_CCIF_D2H_EX_INIT_DONE	(MTK_CCIF_RINGQ_SRAM + 2)
++#define MTK_CCIF_D2H_EX_CLEARQ_DONE	(MTK_CCIF_RINGQ_SRAM + 3)
++#define MTK_CCIF_D2H_EX_ALLQ_RESET	(MTK_CCIF_RINGQ_SRAM + 4)
++#define MTK_CCIF_AP_MD_PEER_WAKEUP	(MTK_CCIF_RINGQ_SRAM + 5)
++#define MTK_CCIF_AP_MD_SEQ_ERR		(MTK_CCIF_RINGQ_SRAM + 6)
++#define MTK_CCIF_AP_MD_DATA_NOTIFY	(MTK_CCIF_RINGQ_SRAM + 8)
++#define MTK_CCIF_DATA_QUEUE_MASK	0x00ff
++#define MTK_CCIF_EXP_QUEUE_MASK		0xffff0000
++
++/* CCCI logical channels */
++#define CCCI_CH_CONTROL_RX		0
++#define CCCI_CH_CONTROL_TX		1
++#define CCCI_CH_SYSTEM_RX		2
++#define CCCI_CH_SYSTEM_TX		3
++#define CCCI_CH_FS_RX			14
++#define CCCI_CH_FS_TX			15
++#define CCCI_CH_RPC_RX			32
++#define CCCI_CH_RPC_TX			33
++#define CCCI_CH_UART2_RX		10
++#define CCCI_CH_UART2_TX		12
++
++/* Control channel message IDs */
++#define CCCI_MD_INIT_START_BOOT		0x0
++#define CCCI_MD_EX			0x4
++#define CCCI_DRV_VER_ERROR		0x5
++#define CCCI_MD_EX_REC_OK		0x6
++#define CCCI_MD_EX_PASS			0x8
++#define CCCI_MD_INIT_CHK_ID		0x5555ffff
++
++#define MTK_CCCI_SEQ_MASK		GENMASK(14, 0)
++#define MTK_CCCI_ASSERT_BIT		BIT(15)
++#define MTK_CCCI_MAX_CH			256
++#define MTK_CCCI_RX_BUF_SIZE		4096
++
++/* Runtime feature handshake patterns and types */
++#define CCCI_MD_FEATURE_PATTERN		0x49434343 /* "ICCC" */
++#define CCCI_AP_FEATURE_PATTERN		0x43434349 /* "CCCI" */
++#define CCCI_FEATURE_COUNT		64
++#define CCCI_RT_FEATURE_MAX		50
++
++#define CCCI_FEAT_NOT_EXIST		0
++#define CCCI_FEAT_NOT_SUPPORT		1
++#define CCCI_FEAT_MUST_SUPPORT		2
++#define CCCI_FEAT_OPTIONAL		3
++#define CCCI_FEAT_BACKWARD_COMPAT	4
++
++#define CCCI_FEAT_MASK(v)		((v) & 0x0f)
++#define CCCI_FEAT_VER(v)		(((v) >> 4) & 0x0f)
++#define CCCI_FEAT_PACK(m, ver)		(((m) & 0x0f) | (((ver) & 0x0f) << 4))
++
++#define CCCI_SHM_SUPPORT_MULTI_MPU	2
++#define CCCI_MD_CCMNI_MTU		0x00000df0
++#define CCCI_MD_WMID_DEFAULT		0x00000039
++
++/* Runtime feature IDs (Gen95 / MT6789) */
++enum mtk_ccci_rt_feat_id {
++	RT_FEAT_BOOT_INFO		= 0,
++	RT_FEAT_EXCEPTION_SHM		= 1,
++	RT_FEAT_CCIF_SHM		= 2,
++	RT_FEAT_MISC_DMA_REMAP		= 5,
++	RT_FEAT_MISC_RTC_32K_LESS	= 6,
++	RT_FEAT_MISC_RANDOM_SEED	= 7,
++	RT_FEAT_MISC_GPS_COCLOCK	= 8,
++	RT_FEAT_MISC_SBP_ID		= 9,
++	RT_FEAT_MISC_CCCI		= 10,
++	RT_FEAT_MISC_CLIB_TIME		= 11,
++	RT_FEAT_MISC_C2K		= 12,
++	RT_FEAT_MD_IMAGE_START		= 13,
++	RT_FEAT_CCISM_SHM		= 14,
++	RT_FEAT_CCB_SHM			= 15,
++	RT_FEAT_DHL_RAW_SHM		= 16,
++	RT_FEAT_DT_NETD_SHM		= 17,
++	RT_FEAT_DT_USB_SHM		= 18,
++	RT_FEAT_EE_AFTER_EPOF		= 19,
++	RT_FEAT_AP_CCMNI_MTU		= 20,
++	RT_FEAT_LWA_SHM			= 25,
++	RT_FEAT_AUDIO_RAW_SHM		= 26,
++	RT_FEAT_MULTI_MD_MPU		= 27,
++	RT_FEAT_CCISM_EXP_SHM		= 28,
++	RT_FEAT_MD_CONSYS_SHM		= 30,
++	RT_FEAT_MD_USIP_SHM		= 31,
++	RT_FEAT_MD_MTEE_ENABLE		= 32,
++	RT_FEAT_AMMS_DRDI_COPY		= 45,
++	RT_FEAT_MD_DATA_SMEM		= 49,
++};
++
++/* MT6789 verified MD-view bases and NC/C-SMEM sub-region offsets */
++#define MTK_MD_NC_SMEM_MD_BASE		0x40000000U
++#define MTK_MD_C_SMEM_MD_BASE		0x48000000U
++
++#define NC_OFF_MDCCCI_DBG		0x00800000U
++#define NC_OFF_MDSS_DBG			0x00800800U
++#define NC_SZ_MDSS_DBG			0x00003800U
++#define NC_SZ_EE_TOTAL			0x00010000U
++#define NC_OFF_RUNTIME_AP		0x0080e800U
++#define NC_SZ_RUNTIME_AP		0x00000800U
++#define NC_OFF_RUNTIME_MD		0x0080f000U
++#define NC_SZ_RUNTIME_MD		0x00000800U
++#define NC_OFF_DBM			0x0080fe00U
++#define NC_SZ_DBM_BODY			160
++#define NC_OFF_CCISM_SCP		0x00810000U
++#define NC_SZ_CCISM_SCP			0x00008000U
++#define NC_OFF_CCB_CTRL			0x00818000U
++#define NC_SZ_CCB_CTRL			0x00001000U
++#define NC_OFF_NETD			0x00819000U
++#define NC_SZ_NETD			0x00002000U
++#define NC_OFF_USB			0x0081b000U
++#define NC_SZ_USB			0x00001000U
++#define NC_OFF_AUDIO			0x0081c000U
++#define NC_SZ_AUDIO			0x0000d000U
++#define NC_OFF_CCISM_MCU		0x00829000U
++#define NC_SZ_CCISM_MCU			0x000b4280U
++#define NC_OFF_CCISM_MCU_EXP		0x008dd400U
++#define NC_SZ_CCISM_MCU_EXP		0x0001e400U
++#define NC_OFF_MD_DRDI			0x00900000U
++#define NC_SZ_MD_DRDI			0x00010000U
++#define NC_OFF_MD_DATA			0x00910000U
++#define NC_SZ_MD_DATA			0x00500000U
++#define NC_MIN_SIZE			0x00e10000U
++
++#define C_OFF_CCB_DATA			0x00000000U
++#define C_SZ_CCB_DATA			0x0017c000U
++#define C_OFF_DHL_RAW			0x00200000U
++#define C_SZ_DHL_RAW			0x01400000U
++#define C_OFF_CONSYS			0x01600000U
++#define C_SZ_CONSYS			0x00040000U
++#define C_OFF_USIP			0x01640000U
++#define C_SZ_USIP			0x00060000U
++#define C_MIN_SIZE			0x016a0000U
++
++#define MTK_CCCI_DBM_GUARD		0x44444444U
++#define MTK_CCCI_CCB_GUARD_INIT		0xeeff0011U
++
++struct mtk_ccci_ccb_hdr {
++	u32 dl_guard_band;
++	u32 dl_alloc_index;
++	u32 dl_free_index;
++	u32 dl_read_index;
++	u32 dl_write_index;
++	u32 dl_page_size;
++	u32 dl_data_buffer_size;
++	u32 dl_guard_band_e;
++	u32 ul_guard_band;
++	u32 ul_alloc_index;
++	u32 ul_free_index;
++	u32 ul_read_index;
++	u32 ul_write_index;
++	u32 ul_page_size;
++	u32 ul_data_buffer_size;
++	u32 ul_guard_band_e;
++} __packed;
++
++/* Ringbuffer framing constants */
++#define CCCI_RBF_HEADER_MAGIC		0xee0000eeU
++#define CCCI_RBF_FOOTER_MAGIC		0xff0000ffU
++#define CCCI_PKG_HEADER_MAGIC		0xaabbaabbU
++#define CCCI_PKG_FOOTER_MAGIC		0xccddeeffU
++#define CCCI_RBF_CTL_LEN		40U
++
++struct mtk_ccci_header {
++	u32 data[2];
++	u16 channel;
++	u16 seq_assert;
++	u32 reserved;
++} __packed;
++
++struct mtk_ccci_md_query {
++	u32 head_pattern;
++	u8 feature_set[CCCI_FEATURE_COUNT];
++	u32 tail_pattern;
++	u8 reserved[152];
++} __packed;
++
++struct mtk_ccci_ap_query_v2_1 {
++	u32 head_pattern;
++	u8 feature_set[CCCI_FEATURE_COUNT];
++	u32 share_memory_support;
++	u32 ap_runtime_data_addr;
++	u32 ap_runtime_data_size;
++	u32 md_runtime_data_addr;
++	u32 md_runtime_data_size;
++	u32 noncached_mpu_start_addr;
++	u32 noncached_mpu_total_size;
++	u32 cached_mpu_start_addr;
++	u32 cached_mpu_total_size;
++	u32 reserve_addr[12];
++	u32 tail_pattern;
++} __packed;
++
++struct mtk_ccci_sram_layout {
++	struct mtk_ccci_header dl_header;
++	struct mtk_ccci_md_query md_rt_data;
++	struct mtk_ccci_header up_header;
++	struct mtk_ccci_ap_query_v2_1 ap_rt_data;
++} __packed;
++
++struct mtk_ccci_rt_feature {
++	u8 feature_id;
++	u8 support_info;
++	u8 reserved[2];
++	u32 data_len;
++} __packed;
++
++struct mtk_ccci_rt_boot_info {
++	u32 boot_channel;
++	u32 booting_start_id;
++	u32 boot_attributes;
++	u32 boot_ready_id;
++} __packed;
++
++struct mtk_ccci_rt_shm {
++	u32 addr;
++	u32 size;
++} __packed;
++
++struct mtk_ccci_rt_misc {
++	u32 feature[4];
++} __packed;
++
++struct mtk_ccci_ringbuf {
++	void __iomem *base;
++	u32 rx_len;
++	u32 tx_len;
++};
++
++enum mtk_ccci_state {
++	MTK_CCCI_STATE_OFFLINE = 0,
++	MTK_CCCI_STATE_PREPARED,
++	MTK_CCCI_STATE_BOOTING,
++	MTK_CCCI_STATE_HS1_DONE,
++	MTK_CCCI_STATE_READY,
++	MTK_CCCI_STATE_FAILED,
++};
++
++struct mtk_ccci_dev {
++	struct device *dev;
++	struct rproc *rproc;
++	struct rproc_subdev subdev;
++
++	void __iomem *ccif_ap_base;
++	void __iomem *ccif_md_base;
++
++	struct clk_bulk_data *clks;
++	int num_clks;
++	bool clks_enabled;
++
++	struct reset_control *rst;
++
++	int ccif_irq0;
++	int ccif_irq1;
++	bool irqs_enabled;
++
++	phys_addr_t nc_smem_phys;
++	size_t nc_smem_size;
++	void __iomem *nc_smem_virt;
++
++	phys_addr_t c_smem_phys;
++	size_t c_smem_size;
++
++	phys_addr_t md_img_phys;
++	u32 md_img_size;
++	u32 ccif_sram_size;
++
++	struct mtk_ccci_ringbuf rb_normal[MTK_CCIF_QUEUE_NUM];
++	struct mtk_ccci_ringbuf rb_exp[MTK_CCIF_QUEUE_NUM];
++
++	spinlock_t ccif_lock; /* serializes CCIF0 doorbell register access */
++	spinlock_t tx_lock; /* serializes TX ringbuf writes and seq counters */
++	u16 tx_seq[MTK_CCCI_MAX_CH];
++	unsigned long pending_ch;
++	unsigned long pending_exp;
++
++	struct workqueue_struct *rx_wq;
++	struct work_struct rx_work;
++	struct work_struct hs_work;
++	struct task_struct *boot_thread;
++	struct ratelimit_state unhandled_rs;
++	u8 *rx_buf;
++
++	struct completion hs1_comp;
++	struct completion hs2_comp;
++
++	enum mtk_ccci_state state;
++	atomic_t hs1_done;
++	atomic_t hs2_done;
++	atomic_t rx_packets;
++	bool online;
++};
++
++int mtk_ccci_rb_create(struct mtk_ccci_ringbuf *rb, void __iomem *base,
++		       u32 rx_size, u32 tx_size);
++int mtk_ccci_rb_readable(struct mtk_ccci_ringbuf *rb);
++int mtk_ccci_rb_read(struct mtk_ccci_ringbuf *rb, void *dst, u32 max_len);
++int mtk_ccci_rb_write(struct mtk_ccci_ringbuf *rb, const void *src, u32 len);
++
++#endif /* __MTK_CCCI_H__ */
+diff --git a/drivers/net/wwan/mtk_ccci/mtk_ccci_core.c b/drivers/net/wwan/mtk_ccci/mtk_ccci_core.c
+new file mode 100644
+index 000000000..f61c583cb
+--- /dev/null
++++ b/drivers/net/wwan/mtk_ccci/mtk_ccci_core.c
+@@ -0,0 +1,1199 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * MediaTek MT6789 CCCI modem transport over CCIF0.
++ *
++ * Copyright (c) 2026 Diky Vinus
++ *
++ * The transport consumes the modem remoteproc through an rproc_subdev:
++ * .prepare() resets CCIF0 and initializes the shared-memory rings while the
++ * modem is still powered off, .start() launches the HS1/HS2 handshake worker
++ * after the modem firmware has been released, and .stop()/.unprepare() quiesce
++ * the transport and drop the CCIF clocks.
++ */
++
++#include <linux/arm-smccc.h>
++#include <linux/bitfield.h>
++#include <linux/build_bug.h>
++#include <linux/cleanup.h>
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/err.h>
++#include <linux/interrupt.h>
++#include <linux/io.h>
++#include <linux/irq.h>
++#include <linux/kthread.h>
++#include <linux/minmax.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/of_address.h>
++#include <linux/of_reserved_mem.h>
++#include <linux/platform_device.h>
++#include <linux/printk.h>
++#include <linux/random.h>
++#include <linux/ratelimit.h>
++#include <linux/remoteproc.h>
++#include <linux/reset.h>
++#include <linux/sizes.h>
++#include <linux/slab.h>
++#include <linux/timekeeping.h>
++#include <linux/soc/mediatek/mtk_sip_svc.h>
++
++#include "mtk_ccci.h"
++
++#define MTK_CCCI_BOOT_TIMEOUT_MS	30000
++#define MTK_CCCI_HS_POLL_MS		100
++
++/* Gen95 (MT6789) CCIF0 normal and exception ringbuffer sizes */
++static const u32 mtk_ccif_rx_sz[MTK_CCIF_QUEUE_NUM] = {
++	80 * 1024, 80 * 1024, 40 * 1024, 80 * 1024,
++	20 * 1024, 20 * 1024, 64 * 1024,  0 * 1024,
++	 8 * 1024,  0 * 1024,  0 * 1024,  0 * 1024,
++	 0 * 1024,  0 * 1024,  0 * 1024,  0 * 1024,
++};
++
++static const u32 mtk_ccif_tx_sz[MTK_CCIF_QUEUE_NUM] = {
++	128 * 1024, 40 * 1024,  8 * 1024, 40 * 1024,
++	 20 * 1024, 20 * 1024, 64 * 1024,  0 * 1024,
++	  8 * 1024,  0 * 1024,  0 * 1024,  0 * 1024,
++	  0 * 1024,  0 * 1024,  0 * 1024,  0 * 1024,
++};
++
++static const u32 mtk_ccif_exp_sz[MTK_CCIF_QUEUE_NUM] = {
++	12 * 1024, 32 * 1024, 8 * 1024, 0,
++	 0,         0,        8 * 1024, 0,
++	 0,         0,        0,        0,
++	 0,         0,        0,        0,
++};
++
++struct mtk_ccb_cfg {
++	u32 dl_page_size;
++	u32 ul_page_size;
++	u32 dl_buff_size;
++	u32 ul_buff_size;
++};
++
++/*
++ * Gen95 (MT6789) CCB channel table: 20 entries (18 DHL + 1 MD_MONITOR +
++ * 1 META) totaling 0x17c000 B in SMEM_USER_CCB_DATA.
++ */
++static const struct mtk_ccb_cfg mtk_ccb_configs[] = {
++	{  1024,  1024,  32768,  32768 }, /* [ 0] DHL Ctrl */
++	{ 20480,   128, 122880,    128 }, /* [ 1] DHL Exception */
++	{   512,  1024,  36864,  32768 }, /* [ 2] DHL PS */
++	{   512,   128,  32768,    128 }, /* [ 3] DHL HWLOGGER1 */
++	{   512,   128,  32768,    128 }, /* [ 4] DHL HWLOGGER2 */
++	{   512,   128, 131072,    128 }, /* [ 5] DHL HWLOGGER3 */
++	{   128,   128,    128,    128 }, /* [ 6] DHL dummy */
++	{   128,   128,    128,    128 }, /* [ 7] DHL dummy */
++	{   128,   128,    128,    128 }, /* [ 8] DHL dummy */
++	{   128,   128,    128,    128 }, /* [ 9] DHL dummy */
++	{   128,   128,    128,    128 }, /* [10] DHL dummy */
++	{   128,   128,    128,    128 }, /* [11] DHL dummy */
++	{   128,   128,    128,    128 }, /* [12] DHL dummy */
++	{   128,   128,    128,    128 }, /* [13] DHL dummy */
++	{   128,   128,    128,    128 }, /* [14] DHL dummy */
++	{   128,   128,    128,    128 }, /* [15] DHL dummy */
++	{   128,   128,    128,    128 }, /* [16] DHL dummy */
++	{   128,   128,    640,    128 }, /* [17] DHL dummy padding */
++	{   512,  1024,  16384,  16384 }, /* [18] MD_MONITOR */
++	{ 66560, 66560, 532480, 532480 }, /* [19] META */
++};
++
++static const char *const mtk_ccci_state_names[] = {
++	[MTK_CCCI_STATE_OFFLINE]	= "offline",
++	[MTK_CCCI_STATE_PREPARED]	= "prepared",
++	[MTK_CCCI_STATE_BOOTING]	= "booting",
++	[MTK_CCCI_STATE_HS1_DONE]	= "hs1_done",
++	[MTK_CCCI_STATE_READY]		= "ready",
++	[MTK_CCCI_STATE_FAILED]		= "failed",
++};
++
++static int mtk_ccci_smc(u32 req_id, u32 sub_op, u32 arg,
++			struct arm_smccc_res *res)
++{
++	long smc_ret;
++
++	arm_smccc_smc(MTK_SIP_KERNEL_CCCI_CONTROL, req_id, sub_op, arg,
++		      0, 0, 0, 0, res);
++	smc_ret = (long)res->a0;
++	if (smc_ret == SMCCC_RET_NOT_SUPPORTED)
++		return -EOPNOTSUPP;
++	if (smc_ret < 0)
++		return -EACCES;
++
++	return 0;
++}
++
++static void mtk_ccif_read_sram(struct mtk_ccci_dev *ccci, u32 off,
++			       void *dst, u32 len)
++{
++	u32 *out = dst;
++	u32 i;
++
++	for (i = 0; i < len / 4; i++)
++		out[i] = readl(ccci->ccif_ap_base + APCCIF_CHDATA + off + i * 4);
++}
++
++static void mtk_ccif_write_sram(struct mtk_ccci_dev *ccci, u32 off,
++				const void *src, u32 len)
++{
++	const u32 *in = src;
++	u32 i;
++
++	for (i = 0; i < len / 4; i++)
++		writel(in[i], ccci->ccif_ap_base + APCCIF_CHDATA + off + i * 4);
++	/* Ensure CCIF SRAM payload writes complete before ringing doorbell */
++	wmb();
++}
++
++static int mtk_ccif_hw_reset(struct mtk_ccci_dev *ccci)
++{
++	u32 i;
++	int ret;
++
++	ret = reset_control_assert(ccci->rst);
++	if (ret)
++		return ret;
++	usleep_range(10, 20);
++	ret = reset_control_deassert(ccci->rst);
++	if (ret)
++		return ret;
++
++	for (i = 0; i < ccci->ccif_sram_size; i += 4) {
++		writel(0, ccci->ccif_ap_base + APCCIF_CHDATA + i);
++		writel(0, ccci->ccif_md_base + APCCIF_CHDATA + i);
++	}
++
++	/* Write Gen95 bootup trace / MDSS_DBG footer at tail of CCIF0 SRAM */
++	writel(MTK_CCIF_RTBN_MAGIC,
++	       ccci->ccif_ap_base + APCCIF_CHDATA + ccci->ccif_sram_size - 12);
++	writel(MTK_MD_NC_SMEM_MD_BASE + NC_OFF_MDSS_DBG,
++	       ccci->ccif_ap_base + APCCIF_CHDATA + ccci->ccif_sram_size - 8);
++	writel(NC_SZ_MDSS_DBG,
++	       ccci->ccif_ap_base + APCCIF_CHDATA + ccci->ccif_sram_size - 4);
++
++	writel(0xffffffff, ccci->ccif_ap_base + APCCIF_ACK);
++	memset(ccci->tx_seq, 0, sizeof(ccci->tx_seq));
++	/* Ensure CCIF0 HW reset and SRAM footer complete before MD boot */
++	wmb();
++
++	dev_dbg(ccci->dev, "CCIF0 reset: irq0_mask=0x%08x irq1_mask=0x%08x\n",
++		readl(ccci->ccif_ap_base + APCCIF_IRQ0_MASK),
++		readl(ccci->ccif_ap_base + APCCIF_IRQ1_MASK));
++	return 0;
++}
++
++static void mtk_ccci_dump_timeout_state(struct mtk_ccci_dev *ccci)
++{
++	dev_err(ccci->dev,
++		"AP_CCIF0: con=0x%x busy=0x%x start=0x%x rch=0x%x irq0m=0x%x irq1m=0x%x\n",
++		readl(ccci->ccif_ap_base + APCCIF_CON),
++		readl(ccci->ccif_ap_base + APCCIF_BUSY),
++		readl(ccci->ccif_ap_base + APCCIF_START),
++		readl(ccci->ccif_ap_base + APCCIF_RCHNUM),
++		readl(ccci->ccif_ap_base + APCCIF_IRQ0_MASK),
++		readl(ccci->ccif_ap_base + APCCIF_IRQ1_MASK));
++	dev_err(ccci->dev,
++		"MD_CCIF0: con=0x%x busy=0x%x start=0x%x rch=0x%x\n",
++		readl(ccci->ccif_md_base + APCCIF_CON),
++		readl(ccci->ccif_md_base + APCCIF_BUSY),
++		readl(ccci->ccif_md_base + APCCIF_START),
++		readl(ccci->ccif_md_base + APCCIF_RCHNUM));
++}
++
++static int mtk_ccif_ring_doorbell(struct mtk_ccci_dev *ccci, u32 ch)
++{
++	unsigned long flags;
++	u32 busy;
++
++	spin_lock_irqsave(&ccci->ccif_lock, flags);
++	busy = readl(ccci->ccif_ap_base + APCCIF_BUSY);
++	if (busy & BIT(ch)) {
++		spin_unlock_irqrestore(&ccci->ccif_lock, flags);
++		return -EBUSY;
++	}
++	writel(BIT(ch), ccci->ccif_ap_base + APCCIF_BUSY);
++	writel(ch, ccci->ccif_ap_base + APCCIF_TCHNUM);
++	/* Ensure doorbell write is posted before releasing lock */
++	wmb();
++	spin_unlock_irqrestore(&ccci->ccif_lock, flags);
++	return 0;
++}
++
++static int mtk_ccci_init_smem_and_rings(struct mtk_ccci_dev *ccci)
++{
++	void __iomem *base;
++	u32 off, normal_off, i;
++	int ret;
++
++	/* Clear runtime data, DBG, force-assert, CCISM_SCP, CCB_CTRL, MCU rings */
++	memset_io(ccci->nc_smem_virt + NC_OFF_MDCCCI_DBG, 0,
++		  NC_OFF_MD_DRDI - NC_OFF_MDCCCI_DBG);
++
++	/* DBM header/tail guard pattern (matches Gen95 AP-MD boot contract) */
++	base = ccci->nc_smem_virt + NC_OFF_DBM;
++	writel(MTK_CCCI_DBM_GUARD, base + 0);
++	writel(MTK_CCCI_DBM_GUARD, base + 4);
++	for (i = 0; i < NC_SZ_DBM_BODY / 4; i++)
++		writel(0, base + 8 + i * 4);
++	writel(MTK_CCCI_DBM_GUARD, base + 8 + NC_SZ_DBM_BODY);
++	writel(MTK_CCCI_DBM_GUARD, base + 12 + NC_SZ_DBM_BODY);
++
++	/* Initialize Gen95 CCB control headers (guard band 0xeeff0011) */
++	base = ccci->nc_smem_virt + NC_OFF_CCB_CTRL;
++	for (i = 0; i < ARRAY_SIZE(mtk_ccb_configs); i++) {
++		struct mtk_ccci_ccb_hdr hdr = {
++			.dl_page_size		= mtk_ccb_configs[i].dl_page_size,
++			.dl_data_buffer_size	= mtk_ccb_configs[i].dl_buff_size,
++			.dl_guard_band_e	= MTK_CCCI_CCB_GUARD_INIT,
++			.ul_page_size		= mtk_ccb_configs[i].ul_page_size,
++			.ul_data_buffer_size	= mtk_ccb_configs[i].ul_buff_size,
++			.ul_guard_band_e	= MTK_CCCI_CCB_GUARD_INIT,
++		};
++
++		memcpy_toio(base + i * sizeof(hdr), &hdr, sizeof(hdr));
++	}
++
++	/* Normal CCIF0 ringbuffers in SMEM_USER_CCISM_MCU (0x8e829000) */
++	off = 0;
++	for (i = 0; i < MTK_CCIF_QUEUE_NUM; i++) {
++		u32 q_total = CCCI_RBF_CTL_LEN + mtk_ccif_rx_sz[i] +
++			      mtk_ccif_tx_sz[i];
++
++		if (off + q_total > NC_SZ_CCISM_MCU) {
++			dev_err(ccci->dev, "normal ringbuf overflow at q%u\n", i);
++			return -ENOSPC;
++		}
++		ret = mtk_ccci_rb_create(&ccci->rb_normal[i],
++					 ccci->nc_smem_virt + NC_OFF_CCISM_MCU + off,
++					 mtk_ccif_rx_sz[i], mtk_ccif_tx_sz[i]);
++		if (ret)
++			return ret;
++		off += q_total;
++	}
++	normal_off = off;
++
++	/* Exception CCIF0 ringbuffers in SMEM_USER_CCISM_MCU_EXP (0x8e8dd400) */
++	off = 0;
++	for (i = 0; i < MTK_CCIF_QUEUE_NUM; i++) {
++		u32 q_total = CCCI_RBF_CTL_LEN + mtk_ccif_exp_sz[i] * 2;
++
++		if (off + q_total > NC_SZ_CCISM_MCU_EXP)
++			break;
++		ret = mtk_ccci_rb_create(&ccci->rb_exp[i],
++					 ccci->nc_smem_virt + NC_OFF_CCISM_MCU_EXP + off,
++					 mtk_ccif_exp_sz[i], mtk_ccif_exp_sz[i]);
++		if (ret)
++			return ret;
++		off += q_total;
++	}
++
++	/* Ensure all SMEM ringbuffer initializations are visible to MD */
++	wmb();
++	dev_dbg(ccci->dev, "initialized %u CCIF0 ringbufs (normal=0x%x B, exp=0x%x B)\n",
++		MTK_CCIF_QUEUE_NUM, normal_off, off);
++	return 0;
++}
++
++static void mtk_ccci_config_ap_features(u8 ap_feats[CCCI_FEATURE_COUNT])
++{
++	static const u8 supported[] = {
++		RT_FEAT_BOOT_INFO,
++		RT_FEAT_EXCEPTION_SHM,
++		RT_FEAT_CCIF_SHM,
++		RT_FEAT_MISC_DMA_REMAP,
++		RT_FEAT_MISC_RTC_32K_LESS,
++		RT_FEAT_MISC_RANDOM_SEED,
++		RT_FEAT_MISC_GPS_COCLOCK,
++		RT_FEAT_MISC_SBP_ID,
++		RT_FEAT_MISC_CCCI,
++		RT_FEAT_MISC_CLIB_TIME,
++		RT_FEAT_MISC_C2K,
++		RT_FEAT_MD_IMAGE_START,
++		RT_FEAT_CCISM_SHM,
++		RT_FEAT_CCB_SHM,
++		RT_FEAT_DHL_RAW_SHM,
++		RT_FEAT_DT_NETD_SHM,
++		RT_FEAT_DT_USB_SHM,
++		RT_FEAT_EE_AFTER_EPOF,
++		RT_FEAT_AP_CCMNI_MTU,
++		RT_FEAT_LWA_SHM,
++		RT_FEAT_AUDIO_RAW_SHM,
++		RT_FEAT_MULTI_MD_MPU,
++		RT_FEAT_CCISM_EXP_SHM,
++		RT_FEAT_MD_CONSYS_SHM,
++		RT_FEAT_MD_USIP_SHM,
++		RT_FEAT_MD_MTEE_ENABLE,
++		RT_FEAT_AMMS_DRDI_COPY,
++		RT_FEAT_MD_DATA_SMEM,
++	};
++	size_t i;
++
++	memset(ap_feats, 0, CCCI_FEATURE_COUNT);
++	for (i = 0; i < CCCI_RT_FEATURE_MAX; i++)
++		ap_feats[i] = CCCI_FEAT_PACK(CCCI_FEAT_NOT_SUPPORT, 0);
++	for (i = 0; i < ARRAY_SIZE(supported); i++)
++		ap_feats[supported[i]] = CCCI_FEAT_PACK(CCCI_FEAT_MUST_SUPPORT, 0);
++}
++
++static int mtk_ccci_append_rt(u8 *buf, size_t max_sz, size_t *pos,
++			      const struct mtk_ccci_rt_feature *ft,
++			      const void *payload)
++{
++	if (*pos + sizeof(*ft) + ft->data_len > max_sz)
++		return -ENOSPC;
++
++	memcpy(buf + *pos, ft, sizeof(*ft));
++	*pos += sizeof(*ft);
++	if (ft->data_len && payload) {
++		memcpy(buf + *pos, payload, ft->data_len);
++		*pos += ft->data_len;
++	}
++	return 0;
++}
++
++static int mtk_ccci_prepare_and_send_hs2(struct mtk_ccci_dev *ccci,
++					 const struct mtk_ccci_md_query *md_q)
++{
++	struct mtk_ccci_ap_query_v2_1 ap_q;
++	struct mtk_ccci_header up_hdr;
++	u8 ap_feats[CCCI_FEATURE_COUNT];
++	u8 *rt_buf;
++	size_t pos = 0;
++	u32 i;
++	int ret = 0;
++
++	if (md_q->head_pattern != CCCI_MD_FEATURE_PATTERN ||
++	    md_q->tail_pattern != CCCI_MD_FEATURE_PATTERN) {
++		dev_err(ccci->dev, "HS1 bad feature pattern: head=0x%08x tail=0x%08x\n",
++			md_q->head_pattern, md_q->tail_pattern);
++		return -EPROTO;
++	}
++
++	rt_buf = kzalloc(NC_SZ_RUNTIME_AP, GFP_KERNEL);
++	if (!rt_buf)
++		return -ENOMEM;
++
++	mtk_ccci_config_ap_features(ap_feats);
++
++	for (i = 0; i < CCCI_FEATURE_COUNT; i++) {
++		struct mtk_ccci_rt_feature ft = { .feature_id = i };
++		struct mtk_ccci_rt_boot_info binfo = {};
++		struct mtk_ccci_rt_shm shm = {};
++		struct mtk_ccci_rt_misc misc = {};
++		struct timespec64 ts;
++		u32 u32_val = 0;
++		u8 md_m = CCCI_FEAT_MASK(md_q->feature_set[i]);
++		u8 md_v = CCCI_FEAT_VER(md_q->feature_set[i]);
++		u8 ap_m = CCCI_FEAT_MASK(ap_feats[i]);
++		u8 ap_v = CCCI_FEAT_VER(ap_feats[i]);
++		const void *payload = NULL;
++
++		if (md_m == CCCI_FEAT_MUST_SUPPORT && ap_m < CCCI_FEAT_MUST_SUPPORT) {
++			dev_err(ccci->dev, "HS1 feature %u required by MD but unsupported\n", i);
++			ret = -EOPNOTSUPP;
++			goto out_free;
++		}
++
++		if (md_m == CCCI_FEAT_NOT_EXIST || md_m == CCCI_FEAT_MUST_SUPPORT) {
++			ft.support_info = md_q->feature_set[i];
++		} else if (md_m == CCCI_FEAT_OPTIONAL) {
++			if (md_v == ap_v && ap_m >= CCCI_FEAT_MUST_SUPPORT)
++				ft.support_info = CCCI_FEAT_PACK(CCCI_FEAT_MUST_SUPPORT, ap_v);
++			else
++				ft.support_info = CCCI_FEAT_PACK(CCCI_FEAT_NOT_SUPPORT, ap_v);
++		} else if (md_m == CCCI_FEAT_BACKWARD_COMPAT) {
++			if (md_v >= ap_v && ap_m >= CCCI_FEAT_MUST_SUPPORT)
++				ft.support_info = CCCI_FEAT_PACK(CCCI_FEAT_MUST_SUPPORT, ap_v);
++			else
++				ft.support_info = CCCI_FEAT_PACK(CCCI_FEAT_NOT_SUPPORT, ap_v);
++		} else {
++			ft.support_info = CCCI_FEAT_PACK(CCCI_FEAT_NOT_SUPPORT, 0);
++		}
++
++		if (CCCI_FEAT_MASK(ft.support_info) == CCCI_FEAT_MUST_SUPPORT) {
++			switch (i) {
++			case RT_FEAT_BOOT_INFO:
++				binfo.boot_channel = CCCI_CH_CONTROL_RX;
++				ft.data_len = sizeof(binfo);
++				payload = &binfo;
++				break;
++			case RT_FEAT_EXCEPTION_SHM:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_MDCCCI_DBG;
++				shm.size = NC_SZ_EE_TOTAL;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_CCIF_SHM:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_CCISM_MCU;
++				shm.size = NC_SZ_CCISM_MCU;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_CCISM_SHM:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_CCISM_SCP;
++				shm.size = NC_SZ_CCISM_SCP;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_CCB_SHM:
++				misc.feature[0] = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_CCB_CTRL;
++				misc.feature[1] = NC_SZ_CCB_CTRL;
++				misc.feature[2] = MTK_MD_C_SMEM_MD_BASE + C_OFF_CCB_DATA;
++				misc.feature[3] = C_SZ_CCB_DATA;
++				ft.data_len = sizeof(misc);
++				payload = &misc;
++				break;
++			case RT_FEAT_DHL_RAW_SHM:
++				shm.addr = MTK_MD_C_SMEM_MD_BASE + C_OFF_DHL_RAW;
++				shm.size = C_SZ_DHL_RAW;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_DT_NETD_SHM:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_NETD;
++				shm.size = NC_SZ_NETD;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_DT_USB_SHM:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_USB;
++				shm.size = NC_SZ_USB;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_AUDIO_RAW_SHM:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_AUDIO;
++				shm.size = NC_SZ_AUDIO;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_CCISM_EXP_SHM:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_CCISM_MCU_EXP;
++				shm.size = NC_SZ_CCISM_MCU_EXP;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_MD_CONSYS_SHM:
++				shm.addr = MTK_MD_C_SMEM_MD_BASE + C_OFF_CONSYS;
++				shm.size = C_SZ_CONSYS;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_MD_USIP_SHM:
++				shm.addr = MTK_MD_C_SMEM_MD_BASE + C_OFF_USIP;
++				shm.size = C_SZ_USIP;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_AMMS_DRDI_COPY:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_MD_DRDI;
++				shm.size = NC_SZ_MD_DRDI;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_MD_DATA_SMEM:
++				shm.addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_MD_DATA;
++				shm.size = NC_SZ_MD_DATA;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_MD_IMAGE_START:
++				shm.addr = (u32)ccci->md_img_phys;
++				shm.size = ccci->md_img_size;
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_LWA_SHM:
++				ft.data_len = sizeof(shm);
++				payload = &shm;
++				break;
++			case RT_FEAT_MISC_RANDOM_SEED:
++				misc.feature[0] = get_random_u32();
++				ft.data_len = sizeof(misc);
++				payload = &misc;
++				break;
++			case RT_FEAT_MISC_SBP_ID:
++				misc.feature[0] = 0;
++				misc.feature[1] = CCCI_MD_WMID_DEFAULT;
++				ft.data_len = sizeof(misc);
++				payload = &misc;
++				break;
++			case RT_FEAT_MISC_CCCI:
++				misc.feature[0] = BIT(0) | BIT(1);
++				ft.data_len = sizeof(misc);
++				payload = &misc;
++				break;
++			case RT_FEAT_MISC_CLIB_TIME:
++				ktime_get_real_ts64(&ts);
++				misc.feature[0] = lower_32_bits(ts.tv_sec);
++				misc.feature[1] = upper_32_bits(ts.tv_sec);
++				ft.data_len = sizeof(misc);
++				payload = &misc;
++				break;
++			case RT_FEAT_MISC_DMA_REMAP:
++			case RT_FEAT_MISC_RTC_32K_LESS:
++			case RT_FEAT_MISC_GPS_COCLOCK:
++			case RT_FEAT_MISC_C2K:
++			case RT_FEAT_EE_AFTER_EPOF:
++				ft.data_len = sizeof(misc);
++				payload = &misc;
++				break;
++			case RT_FEAT_AP_CCMNI_MTU:
++				u32_val = CCCI_MD_CCMNI_MTU;
++				ft.data_len = sizeof(u32_val);
++				payload = &u32_val;
++				break;
++			case RT_FEAT_MD_MTEE_ENABLE:
++				u32_val = 0;
++				ft.data_len = sizeof(u32_val);
++				payload = &u32_val;
++				break;
++			case RT_FEAT_MULTI_MD_MPU:
++				ft.data_len = 0;
++				break;
++			default:
++				ft.support_info = CCCI_FEAT_PACK(CCCI_FEAT_NOT_SUPPORT, 0);
++				ft.data_len = 0;
++				break;
++			}
++		}
++
++		ret = mtk_ccci_append_rt(rt_buf, NC_SZ_RUNTIME_AP, &pos, &ft, payload);
++		if (ret) {
++			dev_err(ccci->dev, "runtime data overflow at feat %u\n", i);
++			goto out_free;
++		}
++	}
++
++	memcpy_toio(ccci->nc_smem_virt + NC_OFF_RUNTIME_AP, rt_buf, pos);
++	/* Ensure runtime feature payload in SMEM is visible before HS2 SRAM write */
++	wmb();
++
++	memset(&up_hdr, 0, sizeof(up_hdr));
++	up_hdr.data[0] = 0;
++	up_hdr.data[1] = sizeof(up_hdr) + sizeof(ap_q);
++	up_hdr.channel = CCCI_CH_CONTROL_TX;
++	up_hdr.reserved = CCCI_MD_INIT_CHK_ID;
++
++	memset(&ap_q, 0, sizeof(ap_q));
++	ap_q.head_pattern = CCCI_AP_FEATURE_PATTERN;
++	ap_q.feature_set[1] = CCCI_FEAT_PACK(0, 1);
++	ap_q.share_memory_support = CCCI_SHM_SUPPORT_MULTI_MPU;
++	ap_q.ap_runtime_data_addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_RUNTIME_AP;
++	ap_q.ap_runtime_data_size = NC_SZ_RUNTIME_AP;
++	ap_q.md_runtime_data_addr = MTK_MD_NC_SMEM_MD_BASE + NC_OFF_RUNTIME_MD;
++	ap_q.md_runtime_data_size = NC_SZ_RUNTIME_MD;
++	ap_q.noncached_mpu_start_addr = MTK_MD_NC_SMEM_MD_BASE;
++	ap_q.noncached_mpu_total_size = (u32)ccci->nc_smem_size;
++	ap_q.cached_mpu_start_addr = MTK_MD_C_SMEM_MD_BASE;
++	ap_q.cached_mpu_total_size = (u32)ccci->c_smem_size;
++	ap_q.tail_pattern = CCCI_AP_FEATURE_PATTERN;
++
++	mtk_ccif_write_sram(ccci, offsetof(struct mtk_ccci_sram_layout, up_header),
++			    &up_hdr, sizeof(up_hdr));
++	mtk_ccif_write_sram(ccci, offsetof(struct mtk_ccci_sram_layout, ap_rt_data),
++			    &ap_q, sizeof(ap_q));
++
++	ret = mtk_ccif_ring_doorbell(ccci, MTK_CCIF_RINGQ_SRAM);
++	if (ret)
++		dev_err(ccci->dev, "failed to ring H2D_SRAM for HS2: %d\n", ret);
++	else
++		dev_dbg(ccci->dev, "HS2 sent: runtime_data=%zu B nc=0x%08x/0x%zx c=0x%08x/0x%zx\n",
++			pos, ap_q.noncached_mpu_start_addr, ccci->nc_smem_size,
++			ap_q.cached_mpu_start_addr, ccci->c_smem_size);
++
++out_free:
++	kfree(rt_buf);
++	return ret;
++}
++
++static void mtk_ccci_handle_sram_rx(struct mtk_ccci_dev *ccci)
++{
++	struct mtk_ccci_header dl_hdr;
++	struct mtk_ccci_md_query md_q;
++
++	mtk_ccif_read_sram(ccci, offsetof(struct mtk_ccci_sram_layout, dl_header),
++			   &dl_hdr, sizeof(dl_hdr));
++	mtk_ccif_read_sram(ccci, offsetof(struct mtk_ccci_sram_layout, md_rt_data),
++			   &md_q, sizeof(md_q));
++
++	dev_dbg(ccci->dev,
++		"CCIF SRAM RX: ch=%u data[0]=0x%08x data[1]=0x%08x rsv=0x%08x pat=0x%08x/0x%08x\n",
++		dl_hdr.channel, dl_hdr.data[0], dl_hdr.data[1],
++		dl_hdr.reserved, md_q.head_pattern, md_q.tail_pattern);
++
++	if (dl_hdr.channel == CCCI_CH_CONTROL_RX &&
++	    dl_hdr.data[1] == CCCI_MD_INIT_START_BOOT &&
++	    dl_hdr.reserved == CCCI_MD_INIT_CHK_ID) {
++		atomic_set(&ccci->hs1_done, 1);
++		WRITE_ONCE(ccci->state, MTK_CCCI_STATE_HS1_DONE);
++		complete(&ccci->hs1_comp);
++		dev_dbg(ccci->dev, "HS1 complete - negotiating runtime features\n");
++
++		if (mtk_ccci_prepare_and_send_hs2(ccci, &md_q))
++			WRITE_ONCE(ccci->state, MTK_CCCI_STATE_FAILED);
++	}
++}
++
++static void mtk_ccci_drain_queue(struct mtk_ccci_dev *ccci, u32 q)
++{
++	struct mtk_ccci_header hdr;
++	int ret;
++
++	while ((ret = mtk_ccci_rb_read(&ccci->rb_normal[q], ccci->rx_buf,
++				       MTK_CCCI_RX_BUF_SIZE)) >= 0) {
++		int cnt = atomic_inc_return(&ccci->rx_packets);
++
++		if (ret > MTK_CCCI_RX_BUF_SIZE) {
++			dev_warn(ccci->dev,
++				 "CCIF Q%u RX #%d truncated: len=%d > %u\n",
++				 q, cnt, ret, MTK_CCCI_RX_BUF_SIZE);
++			continue;
++		}
++
++		if (ret < sizeof(hdr))
++			continue;
++		memcpy(&hdr, ccci->rx_buf, sizeof(hdr));
++
++		dev_dbg(ccci->dev,
++			"CCIF Q%u RX #%d: ch=%u len=%d d0=0x%08x d1=0x%08x seq=0x%04x rsv=0x%08x\n",
++			q, cnt, hdr.channel, ret, hdr.data[0],
++			hdr.data[1], hdr.seq_assert, hdr.reserved);
++
++		switch (hdr.channel) {
++		case CCCI_CH_CONTROL_RX:
++			if (hdr.data[1] == CCCI_MD_INIT_START_BOOT &&
++			    hdr.reserved != CCCI_MD_INIT_CHK_ID) {
++				atomic_set(&ccci->hs2_done, 1);
++				WRITE_ONCE(ccci->state, MTK_CCCI_STATE_READY);
++				complete(&ccci->hs2_comp);
++				dev_info(ccci->dev, "HS2 complete - MD READY\n");
++			} else if (hdr.data[1] == CCCI_MD_EX ||
++				   hdr.data[1] == CCCI_MD_EX_REC_OK ||
++				   hdr.data[1] == CCCI_DRV_VER_ERROR) {
++				WRITE_ONCE(ccci->state, MTK_CCCI_STATE_FAILED);
++				dev_err(ccci->dev,
++					"MD control exception msg=0x%x len=%d rsv=0x%x\n",
++					hdr.data[1], ret, hdr.reserved);
++			} else {
++				dev_dbg(ccci->dev, "control msg=0x%x len=%d\n",
++					hdr.data[1], ret);
++			}
++			break;
++		case CCCI_CH_SYSTEM_RX:
++			dev_dbg(ccci->dev, "CCCI SYS RX msg=0x%08x rsv=0x%08x\n",
++				hdr.data[1], hdr.reserved);
++			break;
++		case CCCI_CH_FS_RX:
++		case CCCI_CH_RPC_RX:
++		case CCCI_CH_UART2_RX:
++			/* Service bridges are intentionally not part of this transport. */
++			break;
++		default:
++			if (__ratelimit(&ccci->unhandled_rs))
++				dev_dbg(ccci->dev,
++					"CCIF Q%u ignored RX #%d: ch=%u len=%d\n",
++					q, cnt, hdr.channel, ret);
++			break;
++		}
++	}
++}
++
++static void mtk_ccci_rx_work(struct work_struct *work)
++{
++	struct mtk_ccci_dev *ccci = container_of(work, struct mtk_ccci_dev, rx_work);
++	unsigned long pending;
++	u32 q;
++
++	while ((pending = xchg(&ccci->pending_ch, 0)) != 0) {
++		if (pending & BIT(MTK_CCIF_RINGQ_SRAM))
++			mtk_ccci_handle_sram_rx(ccci);
++
++		for (q = 0; q < MTK_CCIF_RINGQ_SRAM; q++) {
++			if ((pending & BIT(q)) && ccci->rb_normal[q].rx_len)
++				mtk_ccci_drain_queue(ccci, q);
++		}
++	}
++}
++
++static irqreturn_t mtk_ccci_ccif_irq0(int irq, void *data)
++{
++	struct mtk_ccci_dev *ccci = data;
++	u32 rch, ack;
++
++	if (!READ_ONCE(ccci->online))
++		return IRQ_NONE;
++
++	rch = readl(ccci->ccif_ap_base + APCCIF_RCHNUM);
++	ack = rch & MTK_CCIF_DATA_QUEUE_MASK;
++	if (!ack)
++		return IRQ_NONE;
++
++	writel(ack, ccci->ccif_ap_base + APCCIF_ACK);
++	/* Ensure CCIF ACK completes before scheduling RX worker */
++	wmb();
++
++	set_mask_bits(&ccci->pending_ch, 0, ack);
++	queue_work(ccci->rx_wq, &ccci->rx_work);
++	return IRQ_HANDLED;
++}
++
++static irqreturn_t mtk_ccci_ccif_irq1(int irq, void *data)
++{
++	struct mtk_ccci_dev *ccci = data;
++	u32 rch, ack;
++
++	if (!READ_ONCE(ccci->online))
++		return IRQ_NONE;
++
++	rch = readl(ccci->ccif_ap_base + APCCIF_RCHNUM);
++	ack = rch & (MTK_CCIF_EXP_QUEUE_MASK | BIT(MTK_CCIF_RINGQ_SRAM));
++	if (!ack)
++		return IRQ_NONE;
++
++	writel(ack, ccci->ccif_ap_base + APCCIF_ACK);
++	/* Ensure CCIF ACK completes before scheduling worker */
++	wmb();
++
++	if (ack & BIT(MTK_CCIF_RINGQ_SRAM)) {
++		set_mask_bits(&ccci->pending_ch, 0, BIT(MTK_CCIF_RINGQ_SRAM));
++		queue_work(ccci->rx_wq, &ccci->rx_work);
++	}
++	if (ack & MTK_CCIF_EXP_QUEUE_MASK) {
++		dev_dbg(ccci->dev, "CCIF IRQ1 high ch mask=0x%08x\n",
++			ack & MTK_CCIF_EXP_QUEUE_MASK);
++	}
++	return IRQ_HANDLED;
++}
++
++static bool mtk_ccci_wait_hs(struct mtk_ccci_dev *ccci,
++			     struct completion *comp, unsigned long timeout)
++{
++	unsigned long deadline = jiffies + msecs_to_jiffies(timeout);
++
++	while (READ_ONCE(ccci->online) && time_before(jiffies, deadline)) {
++		unsigned long left = deadline - jiffies;
++		unsigned long step = msecs_to_jiffies(MTK_CCCI_HS_POLL_MS);
++
++		if (wait_for_completion_timeout(comp, min(left, step)))
++			return true;
++	}
++	return READ_ONCE(ccci->online) &&
++	       completion_done(comp);
++}
++
++static void mtk_ccci_hs_work(struct work_struct *work)
++{
++	struct mtk_ccci_dev *ccci = container_of(work, struct mtk_ccci_dev, hs_work);
++	struct arm_smccc_res res;
++
++	if (!READ_ONCE(ccci->online))
++		return;
++
++	WRITE_ONCE(ccci->state, MTK_CCCI_STATE_BOOTING);
++
++	if (!mtk_ccci_wait_hs(ccci, &ccci->hs1_comp, MTK_CCCI_BOOT_TIMEOUT_MS)) {
++		if (!READ_ONCE(ccci->online))
++			return;
++		mtk_ccci_smc(MTK_CCCI_SMC_POWER_CONFIG, MTK_CCCI_PWR_BOOT_STATUS,
++			     0, &res);
++		dev_err(ccci->dev,
++			"HS1 timeout (%u ms)! boot_status=0x%lx/0x%lx\n",
++			MTK_CCCI_BOOT_TIMEOUT_MS, res.a1, res.a2);
++		mtk_ccci_dump_timeout_state(ccci);
++		WRITE_ONCE(ccci->state, MTK_CCCI_STATE_FAILED);
++		return;
++	}
++
++	if (!mtk_ccci_wait_hs(ccci, &ccci->hs2_comp, MTK_CCCI_BOOT_TIMEOUT_MS)) {
++		if (!READ_ONCE(ccci->online))
++			return;
++		mtk_ccci_smc(MTK_CCCI_SMC_POWER_CONFIG, MTK_CCCI_PWR_BOOT_STATUS,
++			     0, &res);
++		dev_err(ccci->dev,
++			"HS2 timeout (%u ms)! boot_status=0x%lx/0x%lx ccif_rch=0x%x\n",
++			MTK_CCCI_BOOT_TIMEOUT_MS, res.a1, res.a2,
++			readl(ccci->ccif_ap_base + APCCIF_RCHNUM));
++		WRITE_ONCE(ccci->state, MTK_CCCI_STATE_FAILED);
++		return;
++	}
++
++	if (READ_ONCE(ccci->state) == MTK_CCCI_STATE_READY)
++		dev_info(ccci->dev, "HS1/HS2 complete - modem transport ready\n");
++	else
++		dev_err(ccci->dev, "HS1/HS2 completed with state=%s\n",
++			mtk_ccci_state_names[READ_ONCE(ccci->state)]);
++}
++
++static int mtk_ccci_subdev_prepare(struct rproc_subdev *subdev)
++{
++	struct mtk_ccci_dev *ccci = container_of(subdev, struct mtk_ccci_dev, subdev);
++	int ret;
++
++	if (ccci->online)
++		return -EBUSY;
++
++	ret = clk_bulk_prepare_enable(ccci->num_clks, ccci->clks);
++	if (ret)
++		return dev_err_probe(ccci->dev, ret, "failed to enable CCIF clocks\n");
++	ccci->clks_enabled = true;
++
++	ret = mtk_ccif_hw_reset(ccci);
++	if (ret) {
++		dev_err(ccci->dev, "CCIF0 hardware reset failed: %d\n", ret);
++		goto err_clks;
++	}
++
++	ret = mtk_ccci_init_smem_and_rings(ccci);
++	if (ret) {
++		dev_err(ccci->dev, "failed to initialize CCCI shared memory: %d\n", ret);
++		goto err_clks;
++	}
++
++	atomic_set(&ccci->hs1_done, 0);
++	atomic_set(&ccci->hs2_done, 0);
++	reinit_completion(&ccci->hs1_comp);
++	reinit_completion(&ccci->hs2_comp);
++	ccci->pending_ch = 0;
++	ccci->pending_exp = 0;
++
++	/* Discard stale CCIF IRQ state before enabling the lines. */
++	writel(0xffffffff, ccci->ccif_ap_base + APCCIF_ACK);
++	/* Ensure the ACK write is posted before unmasking the GIC lines. */
++	wmb();
++	irq_set_irqchip_state(ccci->ccif_irq0, IRQCHIP_STATE_PENDING, false);
++	irq_set_irqchip_state(ccci->ccif_irq1, IRQCHIP_STATE_PENDING, false);
++
++	WRITE_ONCE(ccci->state, MTK_CCCI_STATE_PREPARED);
++	WRITE_ONCE(ccci->online, true);
++	if (!ccci->irqs_enabled) {
++		enable_irq(ccci->ccif_irq0);
++		enable_irq(ccci->ccif_irq1);
++		ccci->irqs_enabled = true;
++	}
++	return 0;
++
++err_clks:
++	clk_bulk_disable_unprepare(ccci->num_clks, ccci->clks);
++	ccci->clks_enabled = false;
++	return ret;
++}
++
++static int mtk_ccci_subdev_start(struct rproc_subdev *subdev)
++{
++	struct mtk_ccci_dev *ccci = container_of(subdev, struct mtk_ccci_dev, subdev);
++
++	schedule_work(&ccci->hs_work);
++	return 0;
++}
++
++static void mtk_ccci_subdev_stop(struct rproc_subdev *subdev, bool crashed)
++{
++	struct mtk_ccci_dev *ccci = container_of(subdev, struct mtk_ccci_dev, subdev);
++
++	WRITE_ONCE(ccci->online, false);
++	if (ccci->irqs_enabled) {
++		disable_irq(ccci->ccif_irq0);
++		disable_irq(ccci->ccif_irq1);
++		ccci->irqs_enabled = false;
++	}
++	cancel_work_sync(&ccci->hs_work);
++	cancel_work_sync(&ccci->rx_work);
++	if (ccci->rx_wq)
++		flush_workqueue(ccci->rx_wq);
++	WRITE_ONCE(ccci->state, MTK_CCCI_STATE_OFFLINE);
++}
++
++static void mtk_ccci_subdev_unprepare(struct rproc_subdev *subdev)
++{
++	struct mtk_ccci_dev *ccci = container_of(subdev, struct mtk_ccci_dev, subdev);
++
++	WRITE_ONCE(ccci->online, false);
++	if (ccci->irqs_enabled) {
++		disable_irq(ccci->ccif_irq0);
++		disable_irq(ccci->ccif_irq1);
++		ccci->irqs_enabled = false;
++	}
++	cancel_work_sync(&ccci->hs_work);
++	cancel_work_sync(&ccci->rx_work);
++	if (ccci->clks_enabled) {
++		clk_bulk_disable_unprepare(ccci->num_clks, ccci->clks);
++		ccci->clks_enabled = false;
++	}
++	WRITE_ONCE(ccci->state, MTK_CCCI_STATE_OFFLINE);
++}
++
++static ssize_t state_show(struct device *dev, struct device_attribute *attr,
++			  char *buf)
++{
++	struct mtk_ccci_dev *ccci = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%s\n",
++			  mtk_ccci_state_names[READ_ONCE(ccci->state)]);
++}
++static DEVICE_ATTR_RO(state);
++
++static ssize_t hs1_done_show(struct device *dev, struct device_attribute *attr,
++			     char *buf)
++{
++	struct mtk_ccci_dev *ccci = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%d\n", atomic_read(&ccci->hs1_done));
++}
++static DEVICE_ATTR_RO(hs1_done);
++
++static ssize_t hs2_done_show(struct device *dev, struct device_attribute *attr,
++			     char *buf)
++{
++	struct mtk_ccci_dev *ccci = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%d\n", atomic_read(&ccci->hs2_done));
++}
++static DEVICE_ATTR_RO(hs2_done);
++
++static ssize_t rx_packets_show(struct device *dev,
++			       struct device_attribute *attr, char *buf)
++{
++	struct mtk_ccci_dev *ccci = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%d\n", atomic_read(&ccci->rx_packets));
++}
++static DEVICE_ATTR_RO(rx_packets);
++
++static struct attribute *mtk_ccci_attrs[] = {
++	&dev_attr_state.attr,
++	&dev_attr_hs1_done.attr,
++	&dev_attr_hs2_done.attr,
++	&dev_attr_rx_packets.attr,
++	NULL,
++};
++ATTRIBUTE_GROUPS(mtk_ccci);
++
++static int mtk_ccci_parse_mem_region(struct device *dev, const char *name,
++				     phys_addr_t *phys, size_t *size)
++{
++	struct device_node *np;
++	struct resource res;
++	int idx, ret;
++
++	idx = of_property_match_string(dev->of_node, "memory-region-names", name);
++	if (idx < 0)
++		return idx;
++
++	np = of_parse_phandle(dev->of_node, "memory-region", idx);
++	if (!np)
++		return -ENODEV;
++
++	ret = of_address_to_resource(np, 0, &res);
++	of_node_put(np);
++	if (ret)
++		return ret;
++
++	*phys = res.start;
++	*size = resource_size(&res);
++	return 0;
++}
++
++static int mtk_ccci_boot_thread(void *arg)
++{
++	struct mtk_ccci_dev *ccci = arg;
++	int ret;
++
++	ret = rproc_boot(ccci->rproc);
++	if (ret)
++		dev_err(ccci->dev, "rproc_boot failed: %d\n", ret);
++
++	while (!kthread_should_stop())
++		msleep(1000);
++
++	return 0;
++}
++
++static void mtk_ccci_rproc_put(void *data)
++{
++	struct mtk_ccci_dev *ccci = data;
++
++	rproc_put(ccci->rproc);
++}
++
++static int mtk_ccci_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct mtk_ccci_dev *ccci;
++	phys_addr_t dummy_phys;
++	size_t dummy_size;
++	u32 phandle;
++	int ret;
++
++	static_assert(sizeof(struct mtk_ccci_header) == 16);
++	static_assert(sizeof(struct mtk_ccci_md_query) == 224);
++	static_assert(sizeof(struct mtk_ccci_ap_query_v2_1) == 156);
++	static_assert(offsetof(struct mtk_ccci_sram_layout, up_header) == 240);
++	static_assert(sizeof(struct mtk_ccci_sram_layout) <= MTK_CCIF_SRAM_SIZE);
++	static_assert(sizeof(struct mtk_ccci_ccb_hdr) == 64);
++	static_assert(ARRAY_SIZE(mtk_ccb_configs) * sizeof(struct mtk_ccci_ccb_hdr) <=
++		      NC_SZ_CCB_CTRL);
++
++	ccci = devm_kzalloc(dev, sizeof(*ccci), GFP_KERNEL);
++	if (!ccci)
++		return -ENOMEM;
++	ccci->dev = dev;
++	ccci->ccif_sram_size = MTK_CCIF_SRAM_SIZE;
++	spin_lock_init(&ccci->ccif_lock);
++	spin_lock_init(&ccci->tx_lock);
++	init_completion(&ccci->hs1_comp);
++	init_completion(&ccci->hs2_comp);
++	INIT_WORK(&ccci->rx_work, mtk_ccci_rx_work);
++	INIT_WORK(&ccci->hs_work, mtk_ccci_hs_work);
++	ratelimit_state_init(&ccci->unhandled_rs, HZ, 20);
++	platform_set_drvdata(pdev, ccci);
++
++	ccci->rx_buf = devm_kmalloc(dev, MTK_CCCI_RX_BUF_SIZE, GFP_KERNEL);
++	if (!ccci->rx_buf)
++		return -ENOMEM;
++
++	ccci->ccif_ap_base = devm_platform_ioremap_resource_byname(pdev, "ap");
++	if (IS_ERR(ccci->ccif_ap_base))
++		return PTR_ERR(ccci->ccif_ap_base);
++	ccci->ccif_md_base = devm_platform_ioremap_resource_byname(pdev, "md");
++	if (IS_ERR(ccci->ccif_md_base))
++		return PTR_ERR(ccci->ccif_md_base);
++
++	ret = of_property_read_u32(dev->of_node, "mediatek,rproc", &phandle);
++	if (ret)
++		return dev_err_probe(dev, ret, "missing mediatek,rproc\n");
++	ccci->rproc = rproc_get_by_phandle(phandle);
++	if (!ccci->rproc)
++		return -EPROBE_DEFER;
++	ret = devm_add_action_or_reset(dev, mtk_ccci_rproc_put, ccci);
++	if (ret)
++		return ret;
++
++	ccci->ccif_irq0 = platform_get_irq(pdev, 0);
++	if (ccci->ccif_irq0 < 0)
++		return ccci->ccif_irq0;
++	ccci->ccif_irq1 = platform_get_irq(pdev, 1);
++	if (ccci->ccif_irq1 < 0)
++		return ccci->ccif_irq1;
++
++	ret = devm_request_irq(dev, ccci->ccif_irq0, mtk_ccci_ccif_irq0,
++			       IRQF_TRIGGER_HIGH | IRQF_NO_AUTOEN,
++			       "mtk-ccif0-data0", ccci);
++	if (ret)
++		return ret;
++	ret = devm_request_irq(dev, ccci->ccif_irq1, mtk_ccci_ccif_irq1,
++			       IRQF_TRIGGER_HIGH | IRQF_NO_AUTOEN,
++			       "mtk-ccif0-data1", ccci);
++	if (ret)
++		return ret;
++
++	ret = devm_clk_bulk_get_all(dev, &ccci->clks);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "failed to get CCIF clocks\n");
++	if (!ret)
++		return dev_err_probe(dev, -EINVAL, "missing CCIF clocks\n");
++	ccci->num_clks = ret;
++
++	ccci->rst = devm_reset_control_get_exclusive(dev, NULL);
++	if (IS_ERR(ccci->rst))
++		return dev_err_probe(dev, PTR_ERR(ccci->rst),
++				     "failed to get CCIF reset\n");
++
++	ret = mtk_ccci_parse_mem_region(dev, "nc-smem",
++					&ccci->nc_smem_phys, &ccci->nc_smem_size);
++	if (ret)
++		return dev_err_probe(dev, ret, "missing nc-smem region\n");
++	ret = mtk_ccci_parse_mem_region(dev, "c-smem",
++					&ccci->c_smem_phys, &ccci->c_smem_size);
++	if (ret)
++		return dev_err_probe(dev, ret, "missing c-smem region\n");
++	ret = mtk_ccci_parse_mem_region(dev, "md-mem0", &dummy_phys, &dummy_size);
++	if (ret)
++		return dev_err_probe(dev, ret, "missing md-mem0 region\n");
++	if (!dummy_size)
++		return dev_err_probe(dev, -EINVAL, "empty md-mem0 region\n");
++	ccci->md_img_phys = dummy_phys;
++	ccci->md_img_size = min_t(size_t, dummy_size, U32_MAX);
++
++	if (ccci->nc_smem_size < NC_MIN_SIZE ||
++	    ccci->c_smem_size < C_MIN_SIZE)
++		return dev_err_probe(dev, -EINVAL,
++				     "shared memory region too small (nc=%zu c=%zu)\n",
++				     ccci->nc_smem_size, ccci->c_smem_size);
++
++	ccci->nc_smem_virt = devm_ioremap_wc(dev, ccci->nc_smem_phys,
++					     ccci->nc_smem_size);
++	if (!ccci->nc_smem_virt)
++		return -ENOMEM;
++
++	ccci->rx_wq = alloc_workqueue("mtk_ccci_rx",
++				      WQ_UNBOUND | WQ_HIGHPRI, 1);
++	if (!ccci->rx_wq)
++		return -ENOMEM;
++
++	ccci->subdev.prepare = mtk_ccci_subdev_prepare;
++	ccci->subdev.start = mtk_ccci_subdev_start;
++	ccci->subdev.stop = mtk_ccci_subdev_stop;
++	ccci->subdev.unprepare = mtk_ccci_subdev_unprepare;
++	rproc_add_subdev(ccci->rproc, &ccci->subdev);
++
++	WRITE_ONCE(ccci->state, MTK_CCCI_STATE_OFFLINE);
++	ccci->boot_thread = kthread_run(mtk_ccci_boot_thread, ccci,
++					"mtk_ccci_boot");
++	if (IS_ERR(ccci->boot_thread)) {
++		ret = PTR_ERR(ccci->boot_thread);
++		ccci->boot_thread = NULL;
++		rproc_remove_subdev(ccci->rproc, &ccci->subdev);
++		destroy_workqueue(ccci->rx_wq);
++		return ret;
++	}
++
++	dev_info(dev, "MT6789 CCCI transport probed (nc=%pa c=%pa md=%pa)\n",
++		 &ccci->nc_smem_phys, &ccci->c_smem_phys, &ccci->md_img_phys);
++	return 0;
++}
++
++static void mtk_ccci_remove(struct platform_device *pdev)
++{
++	struct mtk_ccci_dev *ccci = platform_get_drvdata(pdev);
++
++	if (ccci->boot_thread)
++		kthread_stop(ccci->boot_thread);
++	rproc_remove_subdev(ccci->rproc, &ccci->subdev);
++	WRITE_ONCE(ccci->online, false);
++	if (ccci->irqs_enabled) {
++		disable_irq(ccci->ccif_irq0);
++		disable_irq(ccci->ccif_irq1);
++		ccci->irqs_enabled = false;
++	}
++	cancel_work_sync(&ccci->hs_work);
++	cancel_work_sync(&ccci->rx_work);
++	if (ccci->rx_wq)
++		destroy_workqueue(ccci->rx_wq);
++	if (ccci->clks_enabled) {
++		clk_bulk_disable_unprepare(ccci->num_clks, ccci->clks);
++		ccci->clks_enabled = false;
++	}
++}
++
++static const struct of_device_id mtk_ccci_of_match[] = {
++	{ .compatible = "mediatek,mt6789-ccif" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, mtk_ccci_of_match);
++
++static struct platform_driver mtk_ccci_driver = {
++	.probe = mtk_ccci_probe,
++	.remove = mtk_ccci_remove,
++	.driver = {
++		.name = "mtk-ccci",
++		.of_match_table = mtk_ccci_of_match,
++		.dev_groups = mtk_ccci_groups,
++	},
++};
++module_platform_driver(mtk_ccci_driver);
++
++MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
++MODULE_DESCRIPTION("MediaTek MT6789 CCCI modem transport");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/net/wwan/mtk_ccci/mtk_ccci_ringbuf.c b/drivers/net/wwan/mtk_ccci/mtk_ccci_ringbuf.c
+new file mode 100644
+index 000000000..02a924476
+--- /dev/null
++++ b/drivers/net/wwan/mtk_ccci/mtk_ccci_ringbuf.c
+@@ -0,0 +1,213 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * MediaTek CCCI shared-memory ringbuffer helpers for CCIF queues.
++ *
++ * Copyright (c) 2026 Diky Vinus
++ */
++
++#include <linux/align.h>
++#include <linux/errno.h>
++#include <linux/io.h>
++#include <linux/string.h>
++
++#include "mtk_ccci.h"
++
++/* Ringbuffer layout in non-cacheable SMEM:
++ *   +0x00: u32 header[2] = { 0xee0000ee, 0xee0000ee }
++ *   +0x08: rx_control { u32 read, write, length }
++ *   +0x14: tx_control { u32 read, write, length }
++ *   +0x20: rx_buffer[rx_len]
++ *   +0x20 + rx_len: tx_buffer[tx_len]
++ *   +0x20 + rx_len + tx_len: u32 footer[2] = { 0xff0000ff, 0xff0000ff }
++ */
++#define RBF_OFF_RX_READ		0x08
++#define RBF_OFF_RX_WRITE	0x0c
++#define RBF_OFF_RX_LEN		0x10
++#define RBF_OFF_TX_READ		0x14
++#define RBF_OFF_TX_WRITE	0x18
++#define RBF_OFF_TX_LEN		0x1c
++#define RBF_OFF_DATA		0x20
++
++#define PKG_HDR_LEN		8U
++#define PKG_FTR_LEN		8U
++
++static void rbf_read_wrap(void __iomem *buf, u32 buflen, u32 pos,
++			  void *dst, u32 len)
++{
++	u32 first;
++
++	if (pos + len <= buflen) {
++		memcpy_fromio(dst, buf + pos, len);
++		return;
++	}
++
++	first = buflen - pos;
++	memcpy_fromio(dst, buf + pos, first);
++	memcpy_fromio((u8 *)dst + first, buf, len - first);
++}
++
++static void rbf_write_wrap(void __iomem *buf, u32 buflen, u32 pos,
++			   const void *src, u32 len)
++{
++	u32 first;
++
++	if (pos + len <= buflen) {
++		memcpy_toio(buf + pos, src, len);
++		return;
++	}
++
++	first = buflen - pos;
++	memcpy_toio(buf + pos, src, first);
++	memcpy_toio(buf, (const u8 *)src + first, len - first);
++}
++
++int mtk_ccci_rb_create(struct mtk_ccci_ringbuf *rb, void __iomem *base,
++		       u32 rx_size, u32 tx_size)
++{
++	u32 total = CCCI_RBF_CTL_LEN + rx_size + tx_size;
++	u32 ftr_off = RBF_OFF_DATA + rx_size + tx_size;
++
++	if (!rb || !base)
++		return -EINVAL;
++
++	memset_io(base, 0, total);
++	writel(CCCI_RBF_HEADER_MAGIC, base + 0x00);
++	writel(CCCI_RBF_HEADER_MAGIC, base + 0x04);
++	writel(0, base + RBF_OFF_RX_READ);
++	writel(0, base + RBF_OFF_RX_WRITE);
++	writel(rx_size, base + RBF_OFF_RX_LEN);
++	writel(0, base + RBF_OFF_TX_READ);
++	writel(0, base + RBF_OFF_TX_WRITE);
++	writel(tx_size, base + RBF_OFF_TX_LEN);
++	writel(CCCI_RBF_FOOTER_MAGIC, base + ftr_off);
++	writel(CCCI_RBF_FOOTER_MAGIC, base + ftr_off + 4);
++	/* Ensure ringbuffer metadata is visible to MD before handshake */
++	mb();
++
++	rb->base = base;
++	rb->rx_len = rx_size;
++	rb->tx_len = tx_size;
++	return 0;
++}
++
++int mtk_ccci_rb_readable(struct mtk_ccci_ringbuf *rb)
++{
++	void __iomem *rx_buf;
++	u32 rd, wr, len, avail, pkt_len, total_len, ftr_pos;
++	u32 hdr[2], ftr[2];
++
++	if (!rb || !rb->base || !rb->rx_len)
++		return -EAGAIN;
++
++	/* Observe MD write pointer updates before reading ring payload */
++	rmb();
++	rd = readl(rb->base + RBF_OFF_RX_READ);
++	wr = readl(rb->base + RBF_OFF_RX_WRITE);
++	len = rb->rx_len;
++
++	if (rd >= len || wr >= len)
++		return -EPROTO;
++
++	avail = (wr >= rd) ? (wr - rd) : (len - rd + wr);
++	if (avail < PKG_HDR_LEN + sizeof(struct mtk_ccci_header) + PKG_FTR_LEN)
++		return -EAGAIN;
++
++	rx_buf = rb->base + RBF_OFF_DATA;
++	rbf_read_wrap(rx_buf, len, rd, hdr, sizeof(hdr));
++	if (hdr[0] != CCCI_PKG_HEADER_MAGIC)
++		return -EPROTO;
++
++	pkt_len = hdr[1];
++	total_len = ALIGN(PKG_HDR_LEN + pkt_len + PKG_FTR_LEN, 8);
++	if (pkt_len == 0 || total_len > avail || total_len > len)
++		return -EPROTO;
++
++	ftr_pos = (rd + total_len - PKG_FTR_LEN) % len;
++	rbf_read_wrap(rx_buf, len, ftr_pos, ftr, sizeof(ftr));
++	if (ftr[0] != CCCI_PKG_FOOTER_MAGIC || ftr[1] != CCCI_PKG_FOOTER_MAGIC)
++		return -EPROTO;
++
++	return pkt_len;
++}
++
++int mtk_ccci_rb_read(struct mtk_ccci_ringbuf *rb, void *dst, u32 max_len)
++{
++	void __iomem *rx_buf;
++	u32 rd, len, pkt_len, copy_len, total_len, data_pos, new_rd;
++	int ret;
++
++	ret = mtk_ccci_rb_readable(rb);
++	if (ret < 0)
++		return ret;
++
++	pkt_len = ret;
++	len = rb->rx_len;
++	rd = readl(rb->base + RBF_OFF_RX_READ);
++	rx_buf = rb->base + RBF_OFF_DATA;
++
++	copy_len = min(pkt_len, max_len);
++	data_pos = (rd + PKG_HDR_LEN) % len;
++	if (dst && copy_len)
++		rbf_read_wrap(rx_buf, len, data_pos, dst, copy_len);
++
++	total_len = ALIGN(PKG_HDR_LEN + pkt_len + PKG_FTR_LEN, 8);
++	new_rd = (rd + total_len) % len;
++	/* Complete payload reads before advancing the shared read pointer */
++	mb();
++	writel(new_rd, rb->base + RBF_OFF_RX_READ);
++	/* Flush updated read pointer to non-cacheable SMEM */
++	wmb();
++
++	return pkt_len;
++}
++
++int mtk_ccci_rb_write(struct mtk_ccci_ringbuf *rb, const void *src, u32 len)
++{
++	void __iomem *tx_buf;
++	u32 rd, wr, tx_len, free_sz, aligned_payload, total_len, pos;
++	u32 hdr[2] = { CCCI_PKG_HEADER_MAGIC, len };
++	u32 ftr[2] = { CCCI_PKG_FOOTER_MAGIC, CCCI_PKG_FOOTER_MAGIC };
++
++	if (!rb || !rb->base || !rb->tx_len || !src || !len)
++		return -EINVAL;
++
++	/* Observe MD read pointer updates before computing free space */
++	rmb();
++	rd = readl(rb->base + RBF_OFF_TX_READ);
++	wr = readl(rb->base + RBF_OFF_TX_WRITE);
++	tx_len = rb->tx_len;
++	if (rd >= tx_len || wr >= tx_len)
++		return -EPROTO;
++
++	aligned_payload = ALIGN(len, 8);
++	total_len = PKG_HDR_LEN + aligned_payload + PKG_FTR_LEN;
++	if (rd == wr)
++		free_sz = tx_len - 1;
++	else if (rd < wr)
++		free_sz = (tx_len - wr - 1) + rd;
++	else
++		free_sz = rd - wr - 1;
++
++	if (total_len >= free_sz)
++		return -ENOSPC;
++
++	tx_buf = rb->base + RBF_OFF_DATA + rb->rx_len;
++	pos = wr;
++
++	rbf_write_wrap(tx_buf, tx_len, pos, hdr, sizeof(hdr));
++	pos = (pos + PKG_HDR_LEN) % tx_len;
++
++	rbf_write_wrap(tx_buf, tx_len, pos, src, len);
++	pos = (pos + aligned_payload) % tx_len;
++
++	rbf_write_wrap(tx_buf, tx_len, pos, ftr, sizeof(ftr));
++	pos = (pos + PKG_FTR_LEN) % tx_len;
++
++	/* Ensure packet header, payload, and footer are visible before wr */
++	wmb();
++	writel(pos, rb->base + RBF_OFF_TX_WRITE);
++	/* Flush updated write pointer before CCIF doorbell */
++	wmb();
++
++	return len;
++}
+-- 
+2.47.3
+

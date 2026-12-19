@@ -1,0 +1,63 @@
+From cbc68f0eb4dfe4b23736de5c8cb61071c04f6782 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 07:36:42 +0000
+Subject: [PATCH] arm64: dts: mediatek: add MT6789 CCIF node for modem
+ transport
+
+Describe CCIF0 with its AP/MD register windows, data interrupts, clocks,
+reset and reserved shared-memory regions, link it to the modem
+remoteproc through mediatek,rproc, and enable it on the Advan X1.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     |  4 ++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 22 +++++++++++++++++++
+ 2 files changed, 26 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 4835cc706..400fe500f 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -547,3 +547,7 @@ &modem {
+ 	vsram-supply = <&mt6366_vsram_core_reg>;
+ 	status = "okay";
+ };
++
++&ccif0 {
++	status = "okay";
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index f6e8fe760..c95f73232 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -917,5 +917,27 @@ modem: modem@d0cf000 {
+ 					"mediatek/mt6789/md1dsp.bin";
+ 			status = "disabled";
+ 		};
++
++		ccif0: ccif@10209000 {
++			compatible = "mediatek,mt6789-ccif";
++			reg = <0 0x10209000 0 0x1000>,
++			      <0 0x1020a000 0 0x1000>;
++			reg-names = "ap", "md";
++			interrupts = <GIC_SPI 226 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 227 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&infracfg_ao CLK_IFRAO_CCIF_AP>,
++				 <&infracfg_ao CLK_IFRAO_CCIF_MD>,
++				 <&infracfg_ao CLK_IFRAO_CCIF1_AP>,
++				 <&infracfg_ao CLK_IFRAO_CCIF1_MD>,
++				 <&infracfg_ao CLK_IFRAO_CCIF4_MD>,
++				 <&infracfg_ao CLK_IFRAO_CCIF5_MD>;
++			clock-names = "ccif-ap", "ccif-md", "ccif1-ap",
++				      "ccif1-md", "ccif4-md", "ccif5-md";
++			resets = <&infracfg_ao MT6789_INFRA_CCIF0_SWRST>;
++			mediatek,rproc = <&modem>;
++			memory-region = <&md_nc_smem>, <&md_c_smem>, <&md1_rom>;
++			memory-region-names = "nc-smem", "c-smem", "md-mem0";
++			status = "disabled";
++		};
+ 	};
+ };
+-- 
+2.47.3
+

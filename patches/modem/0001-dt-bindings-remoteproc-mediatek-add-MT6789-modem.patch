@@ -1,4 +1,4 @@
-From 538f20c6fda2fb85a40bd4dbab3f23dc1fb0900c Mon Sep 17 00:00:00 2001
+From 1696148d57c9dc9d36ca091fef98b42cf9725d01 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:09 +0000
 Subject: [PATCH] dt-bindings: remoteproc: mediatek: add MT6789 modem
@@ -8,16 +8,16 @@ regions, power domain, supplies and CCCI boot controls.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../remoteproc/mediatek,mt6789-modem.yaml     | 98 +++++++++++++++++++
- 1 file changed, 98 insertions(+)
+ .../remoteproc/mediatek,mt6789-modem.yaml     | 102 ++++++++++++++++++
+ 1 file changed, 102 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-modem.yaml
 
 diff --git a/Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-modem.yaml b/Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-modem.yaml
 new file mode 100644
-index 000000000..610f3bee8
+index 000000000..f4dc0b264
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-modem.yaml
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,102 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -31,22 +31,31 @@ index 000000000..610f3bee8
 +
 +description:
 +  The MT6789 Gen95 integrated modem is a firmware-driven subsystem booted by
-+  the application processor through the kernel CCCI control interface. The
-+  kernel loads its three firmware images into reserved DRAM regions and
-+  starts the modem while managing its power domain and supplies.
++  the application processor.  The kernel loads its three firmware images into
++  reserved DRAM regions, manages its power domain and supplies, reports modem
++  watchdog crashes to the remoteproc core, and releases the modem through the
++  kernel CCCI SiP interface.  The CCIF mailbox transport is described by a
++  separate node.
 +
 +properties:
 +  compatible:
 +    const: mediatek,mt6789-modem
 +
 +  reg:
-+    minItems: 2
-+    maxItems: 2
++    items:
++      - description: MD TOPRGU / watchdog register region
 +
 +  reg-names:
 +    items:
-+      - const: ccif-ap
-+      - const: ccif-md
++      - const: md-rgu
++
++  interrupts:
++    items:
++      - description: MD watchdog interrupt
++
++  interrupt-names:
++    items:
++      - const: md-wdt
 +
 +  power-domains:
 +    maxItems: 1
@@ -55,21 +64,9 @@ index 000000000..610f3bee8
 +
 +  vsram-supply: true
 +
-+  mediatek,infracfg:
-+    $ref: /schemas/types.yaml#/definitions/phandle
-+    description: Phandle to infracfg_ao for the CCIF0 reset controls.
-+
 +  mediatek,scpsys:
 +    $ref: /schemas/types.yaml#/definitions/phandle
 +    description: Phandle to the SCPSYS syscon for SPM power-on settings.
-+
-+  mediatek,srclken-o1:
-+    $ref: /schemas/types.yaml#/definitions/uint32
-+    description: SRCLKEN O1 mask for the modem power-on sequence.
-+
-+  mediatek,power-flow-config:
-+    $ref: /schemas/types.yaml#/definitions/uint32
-+    description: Modem power flow configuration bits.
 +
 +  memory-region:
 +    minItems: 3
@@ -88,8 +85,10 @@ index 000000000..610f3bee8
 +  - compatible
 +  - reg
 +  - reg-names
++  - interrupts
++  - interrupt-names
 +  - power-domains
-+  - mediatek,infracfg
++  - mediatek,scpsys
 +  - memory-region
 +  - firmware-name
 +
@@ -97,24 +96,29 @@ index 000000000..610f3bee8
 +
 +examples:
 +  - |
++    #include <dt-bindings/interrupt-controller/arm-gic.h>
++    #include <dt-bindings/interrupt-controller/irq.h>
 +    #include <dt-bindings/power/mediatek,mt6789-power.h>
 +
-+    modem@d0cf000 {
-+        compatible = "mediatek,mt6789-modem";
-+        reg = <0x10209000 0x1000>,
-+              <0x1020a000 0x1000>;
-+        reg-names = "ccif-ap", "ccif-md";
-+        power-domains = <&spm MT6789_POWER_DOMAIN_MD>;
-+        vmodem-supply = <&vmodem_reg>;
-+        vsram-supply = <&vsram_core_reg>;
-+        mediatek,infracfg = <&infracfg_ao>;
-+        mediatek,scpsys = <&scpsys>;
-+        mediatek,srclken-o1 = <0x200000>;
-+        mediatek,power-flow-config = <0x12>;
-+        memory-region = <&md1_rom>, <&md1_drdi>, <&md1_dsp>;
-+        firmware-name = "mediatek/mt6789/md1rom.bin",
-+                        "mediatek/mt6789/md1drdi.bin",
-+                        "mediatek/mt6789/md1dsp.bin";
++    soc {
++        #address-cells = <2>;
++        #size-cells = <2>;
++
++        modem@d0cf000 {
++            compatible = "mediatek,mt6789-modem";
++            reg = <0x00 0x0d0cf000 0x00 0x1000>;
++            reg-names = "md-rgu";
++            interrupts = <GIC_SPI 110 IRQ_TYPE_EDGE_RISING>;
++            interrupt-names = "md-wdt";
++            power-domains = <&spm MT6789_POWER_DOMAIN_MD>;
++            vmodem-supply = <&vmodem_reg>;
++            vsram-supply = <&vsram_core_reg>;
++            mediatek,scpsys = <&scpsys>;
++            memory-region = <&md1_rom>, <&md1_drdi>, <&md1_dsp>;
++            firmware-name = "mediatek/mt6789/md1rom.bin",
++                            "mediatek/mt6789/md1drdi.bin",
++                            "mediatek/mt6789/md1dsp.bin";
++        };
 +    };
 -- 
 2.47.3

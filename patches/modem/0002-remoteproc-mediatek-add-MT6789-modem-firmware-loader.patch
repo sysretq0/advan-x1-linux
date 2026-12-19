@@ -1,4 +1,4 @@
-From 862cc22459236f22712630fb077509148e90bc9b Mon Sep 17 00:00:00 2001
+From 617be40d3a87e8bc021b36702eb83defd487ebd0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:09 +0000
 Subject: [PATCH] remoteproc: mediatek: add MT6789 modem firmware loader
@@ -12,8 +12,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/remoteproc/Kconfig     |  16 ++
  drivers/remoteproc/Makefile    |   1 +
- drivers/remoteproc/mtk_modem.c | 369 +++++++++++++++++++++++++++++++++
- 3 files changed, 386 insertions(+)
+ drivers/remoteproc/mtk_modem.c | 367 +++++++++++++++++++++++++++++++++
+ 3 files changed, 384 insertions(+)
  create mode 100644 drivers/remoteproc/mtk_modem.c
 
 diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
@@ -57,10 +57,10 @@ index 8df2f0a18..b8e11445d 100644
  obj-$(CONFIG_DA8XX_REMOTEPROC)		+= da8xx_remoteproc.o
 diff --git a/drivers/remoteproc/mtk_modem.c b/drivers/remoteproc/mtk_modem.c
 new file mode 100644
-index 000000000..333f15f06
+index 000000000..792e7b299
 --- /dev/null
 +++ b/drivers/remoteproc/mtk_modem.c
-@@ -0,0 +1,369 @@
+@@ -0,0 +1,367 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 Gen95 integrated modem firmware loader.
@@ -75,7 +75,9 @@ index 000000000..333f15f06
 +
 +#include <linux/arm-smccc.h>
 +#include <linux/firmware.h>
++#include <linux/interrupt.h>
 +#include <linux/io.h>
++#include <linux/irq.h>
 +#include <linux/mfd/syscon.h>
 +#include <linux/module.h>
 +#include <linux/of.h>
@@ -91,35 +93,23 @@ index 000000000..333f15f06
 +#define MTK_CCCI_SMC_FLIGHT_MODE	7
 +#define MTK_CCCI_PWR_BOOT_UP		0
 +
-+#define MTK_INFRA_AO_RST3_SET		0x150
-+#define MTK_INFRA_AO_RST3_CLR		0x154
-+#define MTK_INFRA_RST3_CCIF0_BIT	BIT(8)
-+
-+#define APCCIF_CON			0x000
-+#define APCCIF_BUSY			0x004
-+#define APCCIF_START			0x008
-+#define APCCIF_TCHNUM			0x00c
-+#define APCCIF_RCHNUM			0x010
-+#define APCCIF_ACK			0x014
-+#define APCCIF_CHDATA			0x100
-+#define CCIF_SRAM_SIZE			512
-+#define CCIF_RTBN_MAGIC			0x7274626e
-+#define MD_NC_SMEM_MD_BASE		0x40000000
-+#define NC_OFF_MDSS_DBG			0x00800800
-+#define NC_SZ_MDSS_DBG			0x3800
-+
 +#define MTK_SPM_POWERON_CONFIG_EN	0x000
 +#define MTK_SPM_POWERON_CONFIG_KEY	0x0b160001
 +#define MTK_SPM_SRCLKEN_O1_REG		0x008
 +
-+struct mtk_modem {
-+	struct device *dev;
-+	void __iomem *ccif_ap;
-+	void __iomem *ccif_md;
-+	struct regmap *infracfg;
-+	struct regmap *scpsys;
++struct mtk_modem_data {
 +	u32 srclken_o1;
 +	u32 power_flow_config;
++};
++
++struct mtk_modem {
++	struct device *dev;
++	struct rproc *rproc;
++	const struct mtk_modem_data *data;
++	void __iomem *rgu;
++	int wdt_irq;
++	bool wdt_irq_enabled;
++	struct regmap *scpsys;
 +	struct regulator *vmodem;
 +	struct regulator *vsram;
 +	void __iomem *rom;
@@ -145,31 +135,23 @@ index 000000000..333f15f06
 +	return ret < 0 ? -EACCES : 0;
 +}
 +
-+static void mtk_modem_ccif_reset(struct mtk_modem *modem)
++static irqreturn_t mtk_modem_wdt_irq(int irq, void *data)
 +{
-+	u32 i;
++	struct mtk_modem *modem = data;
 +
-+	if (modem->infracfg) {
-+		regmap_write(modem->infracfg, MTK_INFRA_AO_RST3_SET,
-+			     MTK_INFRA_RST3_CCIF0_BIT);
-+		usleep_range(10, 20);
-+		regmap_write(modem->infracfg, MTK_INFRA_AO_RST3_CLR,
-+			     MTK_INFRA_RST3_CCIF0_BIT);
-+	}
++	WRITE_ONCE(modem->wdt_irq_enabled, false);
++	disable_irq_nosync(irq);
++	return IRQ_WAKE_THREAD;
++}
 +
-+	for (i = 0; i < CCIF_SRAM_SIZE; i += 4) {
-+		writel(0, modem->ccif_ap + APCCIF_CHDATA + i);
-+		writel(0, modem->ccif_md + APCCIF_CHDATA + i);
-+	}
-+	writel(CCIF_RTBN_MAGIC,
-+	       modem->ccif_ap + APCCIF_CHDATA + CCIF_SRAM_SIZE - 12);
-+	writel(MD_NC_SMEM_MD_BASE + NC_OFF_MDSS_DBG,
-+	       modem->ccif_ap + APCCIF_CHDATA + CCIF_SRAM_SIZE - 8);
-+	writel(NC_SZ_MDSS_DBG,
-+	       modem->ccif_ap + APCCIF_CHDATA + CCIF_SRAM_SIZE - 4);
-+	writel(0xffffffff, modem->ccif_ap + APCCIF_ACK);
-+	/* Publish the CCIF SRAM contents before releasing the reset. */
-+	wmb();
++static irqreturn_t mtk_modem_wdt_thread(int irq, void *data)
++{
++	struct mtk_modem *modem = data;
++	u32 rgu = modem->rgu ? readl(modem->rgu) : 0;
++
++	dev_err(modem->dev, "MD watchdog interrupt (rgu=0x%08x)\n", rgu);
++	rproc_report_crash(modem->rproc, RPROC_WATCHDOG);
++	return IRQ_HANDLED;
 +}
 +
 +static int mtk_modem_load(struct rproc *rproc, const struct firmware *fw)
@@ -234,8 +216,6 @@ index 000000000..333f15f06
 +	struct arm_smccc_res res;
 +	int ret;
 +
-+	mtk_modem_ccif_reset(modem);
-+
 +	if (modem->vmodem) {
 +		ret = regulator_set_voltage(modem->vmodem, 825000, 825000);
 +		if (ret)
@@ -253,12 +233,13 @@ index 000000000..333f15f06
 +			goto err_vmodem;
 +	}
 +
-+	if (modem->scpsys && (modem->power_flow_config & BIT(1)) &&
-+	    modem->srclken_o1) {
++	if (modem->scpsys && (modem->data->power_flow_config & BIT(1)) &&
++	    modem->data->srclken_o1) {
 +		regmap_write(modem->scpsys, MTK_SPM_POWERON_CONFIG_EN,
 +			     MTK_SPM_POWERON_CONFIG_KEY);
 +		regmap_update_bits(modem->scpsys, MTK_SPM_SRCLKEN_O1_REG,
-+				   modem->srclken_o1, modem->srclken_o1);
++				   modem->data->srclken_o1,
++				   modem->data->srclken_o1);
 +	}
 +
 +	mtk_modem_smc(MTK_CCCI_SMC_FLIGHT_MODE, 0, 0, &res);
@@ -267,6 +248,7 @@ index 000000000..333f15f06
 +	if (ret)
 +		goto err_vsram;
 +
++	irq_set_irqchip_state(modem->wdt_irq, IRQCHIP_STATE_PENDING, false);
 +	ret = mtk_modem_smc(MTK_CCCI_SMC_POWER_CONFIG, MTK_CCCI_PWR_BOOT_UP, 0,
 +			    &res);
 +	if (ret) {
@@ -276,6 +258,10 @@ index 000000000..333f15f06
 +	}
 +	dev_info(modem->dev, "modem boot released: status=%#lx/%#lx\n",
 +		 res.a1, res.a2);
++	if (!modem->wdt_irq_enabled) {
++		enable_irq(modem->wdt_irq);
++		modem->wdt_irq_enabled = true;
++	}
 +	pm_runtime_mark_last_busy(modem->dev);
 +	return 0;
 +
@@ -292,6 +278,10 @@ index 000000000..333f15f06
 +{
 +	struct mtk_modem *modem = rproc->priv;
 +
++	if (modem->wdt_irq_enabled) {
++		disable_irq(modem->wdt_irq);
++		modem->wdt_irq_enabled = false;
++	}
 +	if (modem->vsram)
 +		regulator_disable(modem->vsram);
 +	if (modem->vmodem)
@@ -338,25 +328,19 @@ index 000000000..333f15f06
 +	if (!modem)
 +		return -ENOMEM;
 +	modem->dev = dev;
++	modem->data = of_device_get_match_data(dev);
++	if (!modem->data)
++		return dev_err_probe(dev, -EINVAL, "missing modem match data\n");
 +
-+	modem->ccif_ap = devm_platform_ioremap_resource_byname(pdev, "ccif-ap");
-+	if (IS_ERR(modem->ccif_ap))
-+		return PTR_ERR(modem->ccif_ap);
-+	modem->ccif_md = devm_platform_ioremap_resource_byname(pdev, "ccif-md");
-+	if (IS_ERR(modem->ccif_md))
-+		return PTR_ERR(modem->ccif_md);
++	modem->rgu = devm_platform_ioremap_resource_byname(pdev, "md-rgu");
++	if (IS_ERR(modem->rgu))
++		return PTR_ERR(modem->rgu);
++	modem->wdt_irq = platform_get_irq_byname(pdev, "md-wdt");
++	if (modem->wdt_irq < 0)
++		return modem->wdt_irq;
 +
-+	modem->infracfg = syscon_regmap_lookup_by_phandle(dev->of_node,
-+							   "mediatek,infracfg");
-+	if (IS_ERR(modem->infracfg))
-+		return dev_err_probe(dev, PTR_ERR(modem->infracfg),
-+				     "failed to lookup infracfg\n");
 +	modem->scpsys = syscon_regmap_lookup_by_phandle_optional(dev->of_node,
 +								 "mediatek,scpsys");
-+	of_property_read_u32(dev->of_node, "mediatek,srclken-o1",
-+			     &modem->srclken_o1);
-+	of_property_read_u32(dev->of_node, "mediatek,power-flow-config",
-+			     &modem->power_flow_config);
 +
 +	modem->vmodem = devm_regulator_get_optional(dev, "vmodem");
 +	if (IS_ERR(modem->vmodem)) {
@@ -407,13 +391,27 @@ index 000000000..333f15f06
 +	if (!rproc)
 +		return -ENOMEM;
 +	rproc->priv = modem;
++	rproc->auto_boot = false;
++	modem->rproc = rproc;
 +	platform_set_drvdata(pdev, rproc);
++
++	ret = devm_request_threaded_irq(dev, modem->wdt_irq, mtk_modem_wdt_irq,
++					mtk_modem_wdt_thread,
++					IRQF_TRIGGER_RISING | IRQF_NO_AUTOEN,
++					"mtk-md-wdt", modem);
++	if (ret)
++		return ret;
 +
 +	return devm_rproc_add(dev, rproc);
 +}
 +
++static const struct mtk_modem_data mt6789_modem_data = {
++	.srclken_o1 = 0x200000,
++	.power_flow_config = 0x12,
++};
++
 +static const struct of_device_id mtk_modem_of_match[] = {
-+	{ .compatible = "mediatek,mt6789-modem" },
++	{ .compatible = "mediatek,mt6789-modem", .data = &mt6789_modem_data },
 +	{ }
 +};
 +MODULE_DEVICE_TABLE(of, mtk_modem_of_match);

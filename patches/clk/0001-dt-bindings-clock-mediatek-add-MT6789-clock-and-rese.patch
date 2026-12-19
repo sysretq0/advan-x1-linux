@@ -1,8 +1,7 @@
-From d01a38796d033c40587d09f43627363dcf834009 Mon Sep 17 00:00:00 2001
+From 37d3b97459305a1e74b4433cfe4af5e0e77caa5c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 1/9] dt-bindings: clock: mediatek: add MT6789 clock and reset
- IDs
+Subject: [PATCH] dt-bindings: clock: mediatek: add MT6789 clock and reset IDs
 
 Add the clock and reset identifier definitions for the MediaTek MT6789
 SoC. The clock IDs cover the topckgen, apmixedsys, infracfg_ao and
@@ -12,14 +11,14 @@ and LVTS reset lines.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  include/dt-bindings/clock/mt6789-clk.h    | 425 ++++++++++++++++++++++
- include/dt-bindings/reset/mt6789-resets.h |  15 +
- 2 files changed, 440 insertions(+)
+ include/dt-bindings/reset/mt6789-resets.h |  16 +
+ 2 files changed, 441 insertions(+)
  create mode 100644 include/dt-bindings/clock/mt6789-clk.h
  create mode 100644 include/dt-bindings/reset/mt6789-resets.h
 
 diff --git a/include/dt-bindings/clock/mt6789-clk.h b/include/dt-bindings/clock/mt6789-clk.h
 new file mode 100644
-index 000000000..0312fe812
+index 000000000..cd7ef6908
 --- /dev/null
 +++ b/include/dt-bindings/clock/mt6789-clk.h
 @@ -0,0 +1,425 @@
@@ -450,10 +449,10 @@ index 000000000..0312fe812
 +#endif /* _DT_BINDINGS_CLK_MT6789_H */
 diff --git a/include/dt-bindings/reset/mt6789-resets.h b/include/dt-bindings/reset/mt6789-resets.h
 new file mode 100644
-index 000000000..a793dcc12
+index 000000000..b85e41e1c
 --- /dev/null
 +++ b/include/dt-bindings/reset/mt6789-resets.h
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,16 @@
 +/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
 +/*
 + * Copyright (c) 2022 MediaTek Inc.
@@ -467,6 +466,7 @@ index 000000000..a793dcc12
 +#define MT6789_INFRA_UFS_HCI_SWRST		1
 +#define MT6789_INFRA_UFS_UNIPRO_SWRST		2
 +#define MT6789_INFRA_UFS_AES_SWRST		3
++#define MT6789_INFRA_CCIF0_SWRST		4
 +
 +#endif /* _DT_BINDINGS_RESET_CONTROLLER_MT6789 */
 -- 

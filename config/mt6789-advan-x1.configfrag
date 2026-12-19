@@ -121,6 +121,9 @@ CONFIG_MTK_SCP_RV55=y
 CONFIG_IIO=y
 CONFIG_IIO_MTK_SCP_SENSORHUB=y
 CONFIG_MTK_MODEM=y
+CONFIG_GNSS=y
+CONFIG_WWAN=y
+CONFIG_MTK_CCCI=y
 
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y

@@ -1,7 +1,7 @@
-From 4ea06510a9a6981652643918658da79ecabbd915 Mon Sep 17 00:00:00 2001
+From 585b79900cb641a1d1ac9beb14445de15a9411ea Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:23:15 +0700
-Subject: [PATCH 5/9] clk: mediatek: add MT6789 infracfg_ao clock driver
+Subject: [PATCH] clk: mediatek: add MT6789 infracfg_ao clock driver
 
 Add the clock driver for the MT6789 infracfg_ao controller, which
 provides the peripheral infrastructure gates and the software reset
@@ -20,8 +20,8 @@ line is described by the device trees only.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Makefile                 |   3 +-
- drivers/clk/mediatek/clk-mt6789-infracfg_ao.c | 279 ++++++++++++++++++
- 2 files changed, 281 insertions(+), 1 deletion(-)
+ drivers/clk/mediatek/clk-mt6789-infracfg_ao.c | 280 ++++++++++++++++++
+ 2 files changed, 282 insertions(+), 1 deletion(-)
  create mode 100644 drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
 
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
@@ -40,10 +40,10 @@ index d68364378..b2318b962 100644
  obj-$(CONFIG_COMMON_CLK_MT6795_MFGCFG) += clk-mt6795-mfg.o
 diff --git a/drivers/clk/mediatek/clk-mt6789-infracfg_ao.c b/drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
 new file mode 100644
-index 000000000..02bc61212
+index 000000000..b77abee71
 --- /dev/null
 +++ b/drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
-@@ -0,0 +1,279 @@
+@@ -0,0 +1,280 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Copyright (c) 2022 MediaTek Inc.
@@ -289,6 +289,7 @@ index 000000000..02bc61212
 +	[MT6789_INFRA_UFS_HCI_SWRST] = 1 * RST_NR_PER_BANK + 15,
 +	[MT6789_INFRA_UFS_UNIPRO_SWRST] = 2 * RST_NR_PER_BANK + 7,
 +	[MT6789_INFRA_UFS_AES_SWRST] = 3 * RST_NR_PER_BANK + 21,
++	[MT6789_INFRA_CCIF0_SWRST] = 3 * RST_NR_PER_BANK + 8,
 +};
 +
 +static const struct mtk_clk_rst_desc mt6789_infra_rst_desc = {

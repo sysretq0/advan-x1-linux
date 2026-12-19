@@ -1,4 +1,4 @@
-From 62127e534dfc2f6ba80eabb03795b2103dc05e17 Mon Sep 17 00:00:00 2001
+From 45db6d576f8435dabc3fe0e9b0bc75f388164c28 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:39:27 +0000
 Subject: [PATCH] arm64: dts: mediatek: add MT6789 modem firmware regions
@@ -10,8 +10,8 @@ with its vmodem and vsram supplies.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../boot/dts/mediatek/mt6789-advan-x1.dts     | 35 +++++++++++++++++--
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 17 +++++++++
- 2 files changed, 50 insertions(+), 2 deletions(-)
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 15 ++++++++
+ 2 files changed, 48 insertions(+), 2 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 index 307c7a88a..4835cc706 100644
@@ -78,24 +78,22 @@ index 307c7a88a..4835cc706 100644
 +	status = "okay";
 +};
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index eca5833dd..45806e1d9 100644
+index eca5833dd..f6e8fe760 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -902,5 +902,22 @@ scp_sensorhub: sensorhub@10724000 {
+@@ -902,5 +902,20 @@ scp_sensorhub: sensorhub@10724000 {
  			mediatek,infracfg = <&infracfg_ao>;
  			status = "disabled";
  		};
 +
 +		modem: modem@d0cf000 {
 +			compatible = "mediatek,mt6789-modem";
-+			reg = <0 0x10209000 0 0x1000>,
-+			      <0 0x1020a000 0 0x1000>;
-+			reg-names = "ccif-ap", "ccif-md";
++			reg = <0 0xd0cf000 0 0x1000>;
++			reg-names = "md-rgu";
++			interrupts = <GIC_SPI 110 IRQ_TYPE_EDGE_RISING 0>;
++			interrupt-names = "md-wdt";
 +			power-domains = <&spm MT6789_POWER_DOMAIN_MD>;
-+			mediatek,infracfg = <&infracfg_ao>;
 +			mediatek,scpsys = <&scpsys>;
-+			mediatek,srclken-o1 = <0x200000>;
-+			mediatek,power-flow-config = <0x12>;
 +			memory-region = <&md1_rom>, <&md1_drdi>, <&md1_dsp>;
 +			firmware-name = "mediatek/mt6789/md1rom.bin",
 +					"mediatek/mt6789/md1drdi.bin",

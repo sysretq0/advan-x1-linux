@@ -111,3 +111,6 @@ sensorhub/0003-arm64-dts-mediatek-add-MT6789-SCP-and-sensorhub.patch
 modem/0001-dt-bindings-remoteproc-mediatek-add-MT6789-modem.patch
 modem/0002-remoteproc-mediatek-add-MT6789-modem-firmware-loader.patch
 modem/0003-arm64-dts-mediatek-add-MT6789-modem-firmware-regions.patch
+ccci/0001-dt-bindings-soc-mediatek-add-MT6789-CCIF-mailbox.patch
+ccci/0002-net-wwan-mtk_ccci-add-MT6789-CCCI-transport.patch
+ccci/0003-arm64-dts-mediatek-add-MT6789-CCIF-node-for-mo.patch
