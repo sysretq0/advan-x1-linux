@@ -172,11 +172,16 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
 - `wifi/0004-...`: fix the PDMA global config bit (`force_tx_eof` at
   BIT(25) was set instead of `pdma_addr_ext_en` at BIT(26)) and add the
   host CSR programming counter (sampled twice), RGU, power, FW-own and
-  mailbox words to the timeout dump. Compiles cleanly and passes
-  checkpatch; hardware boot verification pending.
+  mailbox words to the timeout dump. Two hardware boots still timed out
+  on `WIFI_START` with `glo_cfg=0x54001a75`.
+- `wifi/0005-...`: zero the PDA scatter second-header PQ ID, ping the
+  ROM with `QUERY_PENDING_ERROR` after the scatter, and log `on_misc`,
+  the programming counter and the AP window around download and start.
+  Compiles cleanly and passes checkpatch; hardware boot verification
+  pending.
 
 Not yet implemented (next, in order):
-1. Hardware-verify the WFSYS firmware load (`wifi/0002`/`wifi/0003`)
+1. Hardware-verify the WFSYS firmware load (`wifi/0002`..`wifi/0005`)
    with a boot log, fix any MCU/ring protocol issues, then add wiphy
    registration and scan/connect. `WMT_SOC.cfg` and `wifi.cfg` are
    staged in the initramfs but not parsed by the driver yet. See
@@ -196,10 +201,12 @@ hvr/fvr=0x00008a00 strap=0x100c0000 on_misc=0x00000000`, DMA pool
 regions and got `DOWNLOAD_CONFIG` ACKs for the three MCU regions on
 hardware, then timed out on `WIFI_START`; `wifi/0003` added RX ring 0,
 scatter pacing and timeout state dumps (tx_done 12/12,
-`on_misc=0x4`, MCU counter nonzero, `RAM[0x77000]` written, no RX
-event); `wifi/0004` fixes the PDMA config bit (`force_tx_eof` vs
-`pdma_addr_ext_en`) but has not been booted yet. `consys/0009`,
-`wifi/0002`..`wifi/0004` compile cleanly with the series config
+`on_misc=0x4`, MCU counter 139230, no RX event, `RAM[0x77000]` varying
+per boot); `wifi/0004` fixes the PDMA config bit (`force_tx_eof` vs
+`pdma_addr_ext_en`) and its two boots still timed out on `WIFI_START`;
+`wifi/0005` zeroes the PDA scatter header PQ ID and pings the ROM after
+the scatter (boot pending). `consys/0009`,
+`wifi/0002`..`wifi/0005` compile cleanly with the series config
 (LLVM=1, W=1) and pass checkpatch --strict. Hardware
 status: CONNSYS power/clock/reset/ROM-patch loading, BTIF, STP/WMT, HCI
 init and BR/EDR discovery are verified on the Advan X1 (`dmesg-9`,

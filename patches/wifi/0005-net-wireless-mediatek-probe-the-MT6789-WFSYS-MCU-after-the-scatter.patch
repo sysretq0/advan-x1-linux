@@ -1,0 +1,128 @@
+From 620a7194d94f3c6b6052199360db6987df53f608 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 21:26:10 +0000
+Subject: [PATCH] net: wireless: mediatek: probe the MT6789 WFSYS MCU after the
+ scatter
+
+Both wifi/0004 boots still timed out on WIFI_START with on_misc showing
+N9_DONE but not INIT_DONE, no RX event, and the same programming counter
+word.  Zero the second header PQ ID of PDA scatter packets to match the
+vendor init TX header, send QUERY_PENDING_ERROR after the scatter and
+before WIFI_START to check whether the ROM command path is still alive,
+and log on_misc, the programming counter and the shared AP window around
+the download and start transitions.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../wireless/mediatek/mt6789/mt6789-wmac.c    | 57 ++++++++++++++++++-
+ 1 file changed, 56 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+index ffab475e7..8af13230a 100644
+--- a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
++++ b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+@@ -125,9 +125,11 @@
+ /* MCU init command IDs */
+ #define MT6789_MCU_CMD_DOWNLOAD_CONFIG	1
+ #define MT6789_MCU_CMD_WIFI_START	2
++#define MT6789_MCU_CMD_QUERY_PENDING_ERROR	4
+ 
+ /* MCU init event IDs */
+ #define MT6789_MCU_EVENT_CMD_RESULT	1
++#define MT6789_MCU_EVENT_PENDING_ERROR	3
+ 
+ /* Firmware download mode bits */
+ #define MT6789_DL_MODE_ENCRYPT		BIT(0)
+@@ -706,6 +708,9 @@ static void mt6789_wmac_dump_state(struct mt6789_wmac *wm)
+ 		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR));
+ 	dev_err(wm->dev, "WFSYS RAM[0x77000]=0x%08x 0x%08x\n",
+ 		readl(wm->base + 0x77000), readl(wm->base + 0x77004));
++	dev_err(wm->dev, "cpupcr=0x%08x dummy=0x%08x\n",
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_ON + 0x104),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_DUMMY_CR));
+ }
+ 
+ static int mt6789_wmac_check_event(struct mt6789_wmac *wm, const u8 *event,
+@@ -800,7 +805,8 @@ static void mt6789_wmac_build_msg(struct mt6789_wmac *wm, u8 *buf, u8 cid,
+ 	hdr->hif.pkt_ft = cid ? 2 : 3;
+ 
+ 	hdr->cmd.tx_count = cpu_to_le16(32 + len);
+-	hdr->cmd.pq_id = cpu_to_le16(0x8000);
++	if (cid)
++		hdr->cmd.pq_id = cpu_to_le16(0x8000);
+ 	hdr->cmd.cid = cid;
+ 	hdr->cmd.pkt_type = 0xa0;
+ 	hdr->cmd.seq = seq;
+@@ -819,6 +825,50 @@ static int mt6789_wmac_mcu_send(struct mt6789_wmac *wm, u8 cid,
+ 				   MT6789_WFSYS_HDR_SIZE + len);
+ }
+ 
++static int mt6789_wmac_ping_mcu(struct mt6789_wmac *wm)
++{
++	unsigned long timeout = jiffies + msecs_to_jiffies(1000);
++	u8 event[64] = {};
++	u8 seq;
++	int ret;
++
++	ret = mt6789_wmac_mcu_send(wm, MT6789_MCU_CMD_QUERY_PENDING_ERROR,
++				   NULL, 0, &seq);
++	if (ret)
++		return ret;
++
++	for (;;) {
++		ret = mt6789_wmac_rx_get(wm, &wm->rx, MT6789_WFSYS_RX_EVT_IDX,
++					 event, sizeof(event));
++		if (!ret) {
++			dev_info(wm->dev,
++				 "MCU ping seq %u: eid=%u eseq=%u status=%u cid=%u\n",
++				 seq, event[MT6789_WFSYS_EVENT_EID],
++				 event[MT6789_WFSYS_EVENT_SEQ],
++				 event[MT6789_WFSYS_EVENT_PAYLOAD],
++				 event[MT6789_WFSYS_EVENT_PAYLOAD + 1]);
++			return 0;
++		}
++		if (ret != -EAGAIN)
++			return ret;
++		if (time_after(jiffies, timeout)) {
++			dev_warn(wm->dev, "MCU ping seq %u timed out\n", seq);
++			return -ETIMEDOUT;
++		}
++		usleep_range(1000, 2000);
++	}
++}
++
++static void mt6789_wmac_log_stage(struct mt6789_wmac *wm, const char *stage)
++{
++	dev_info(wm->dev,
++		 "WFSYS %s: on_misc=0x%08x cpupcr=0x%08x AP77000=0x%08x/0x%08x\n",
++		 stage,
++		 mt6789_wmac_rd(wm, MT6789_WFSYS_CONN_ON_MISC),
++		 mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_ON + 0x104),
++		 readl(wm->base + 0x77000), readl(wm->base + 0x77004));
++}
++
+ static u32 mt6789_wmac_fw_mode(u8 feature)
+ {
+ 	u32 mode = MT6789_DL_MODE_ACK;
+@@ -917,6 +967,7 @@ static int mt6789_wmac_boot_firmware(struct mt6789_wmac *wm)
+ 		goto out;
+ 
+ 	mt6789_wmac_set_fwdl_mode(wm, true);
++	mt6789_wmac_log_stage(wm, "pre-download");
+ 
+ 	for (i = 0; i < trailer->n_region; i++) {
+ 		region = (const void *)((const u8 *)trailer -
+@@ -960,6 +1011,10 @@ static int mt6789_wmac_boot_firmware(struct mt6789_wmac *wm)
+ 		offset += le32_to_cpu(region->len);
+ 	}
+ 
++	mt6789_wmac_log_stage(wm, "post-scatter");
++	mt6789_wmac_ping_mcu(wm);
++	mt6789_wmac_log_stage(wm, "pre-start");
++
+ 	{
+ 		struct mt6789_wifi_start start = {
+ 			.override = cpu_to_le32(override ?
+-- 
+2.47.3
+
