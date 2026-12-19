@@ -1,17 +1,22 @@
 # MT6789 Wi-Fi bring-up plan
 
-Status: **Wi-Fi phase started; a read-only WFSYS probe binds the
-`mediatek,mt6789-wmac` DT node, but no Wi-Fi data path exists yet.**
+Status: **WFSYS probe hardware-verified; firmware load implemented but
+boot verification pending.  No wiphy or Wi-Fi data path exists yet.**
 Bluetooth is hardware-verified (`docs/consys-bt-bringup-findings.md`
 section 12) and the Wi-Fi firmware files are staged in the initramfs.
 This note is the source-level map for the host driver work, derived from
 the vendor gen4m reference (`ref/advan-x1-mainline/.../wlan/core/gen4m`)
-and mainline mt76 (`ref/linux/.../mediatek/mt76`).  The first hardware
-boot reached the probe but failed with `-EBUSY` because its 1 MiB AXI
-window overlaps the CONNSYS sub-block resources claimed by `mtk-connsys`;
-`wifi/0001` now maps the window shared.  The register readback is still
-pending a boot with that fix; do not claim Wi-Fi support in status tables
-until a boot log confirms it.
+and mainline mt76 (`ref/linux/.../mediatek/mt76`).  The probe (`wifi/0001`)
+now reads the WFSYS registers on hardware:
+
+```text
+mt6789-wmac 18000000.wifi: WFSYS probe: hif_on=0x00030001 host_csr=0x272f7006 hvr=0x00008a00 fvr=0x00008a00 hcr=0x00000000 strap=0x100c0000 on_misc=0x00000000
+mt6789-wmac 18000000.wifi: WFSYS DMA pool: 0x00000000bf000000 size 0x0000000000600000
+```
+
+`wifi/0002` adds the RAM-code download and WLAN MCU start path on top of
+the probe; its boot test is pending.  Do not claim Wi-Fi support in status
+tables until the MCU start log is confirmed on hardware.
 
 ## What is already in place
 
@@ -19,7 +24,10 @@ until a boot log confirms it.
   STP/WMT live in `consys/0004`-`0008` on `wip/consys`.  The `wifi@` DT
   node (`consys/0003`, `mediatek,mt6789-wmac`, `reg = 0x18000000 +
   0x100000`, IRQ 409, `power-domains = CONN`) is enabled in the board
-  DTS and is bound by the read-only WFSYS probe (`wifi/0001`).
+  DTS and is bound by the WFSYS bring-up driver (`wifi/0001`,
+  `wifi/0002`).  `consys/0009` exports `mtk_connsys_emi_write()` so the
+  WFSYS driver can write the DL_TO_EMI firmware regions through the EMI
+  window that `mtk-connsys` already mapped and bounds-checks.
 - ROM patches: `consys/0005` loads
   `soc2_2_ram_wifi_1d_1_hdr.bin` into the CONNSYS EMI window at offset
   `0x2a0000` before releasing the conn-MCU reset.
@@ -86,6 +94,18 @@ until a boot log confirms it.
   for `WIFI_RAM_CODE_soc2_2_1d_1.bin`; there is no separate WA firmware
   file like mt7915/mt7986.
 
+## Host path choice after the probe
+
+The probe readback shows `hvr/fvr = 0x8a00`, not mt7915's
+`MT_HW_REV = 0x70010204`, and the SOC2_2 host interface uses the legacy
+connac layout: a 64-byte init header (32-byte hardware-TXD placeholder plus
+`INIT_HIF_TX_HEADER`), WFDMA TX ring 3 shared by init commands and RAM-code
+scatter, and RX event ring 1, with no CR4/WA split.  That differs from
+mt7915's connac2x MCU TXD and ring layout, so the bring-up firmware loader
+stays in the small `mt6789-wmac` driver for now.  The final upstream shape
+(mt76 glue with dedicated legacy-connac HIF ops vs. a standalone cfg80211
+driver) is still open.
+
 ## Upstream-shaped host path options
 
 1. **Preferred: extend mt76's mt7915/connac2 code** with an MT6789 SoC
@@ -105,64 +125,103 @@ until a boot log confirms it.
    Much larger effort; only choose after a hardware register/ID probe
    proves the mt76 family mismatch.
 
-## WFSYS probe patch (`wifi/0001` on `wip/consys`)
+## Bring-up patches (`wifi/0001`, `wifi/0002`, `consys/0009`)
 
 `patches/wifi/0001-net-wireless-mediatek-add-MT6789-WFSYS-probe.patch`
 adds `drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c`
-(`CONFIG_MT6789_WMAC=y`).  It is deliberately a bring-up probe only:
+(`CONFIG_MT6789_WMAC=y`).  It defers until `mtk_connsys_is_ready()`,
+maps the 1 MiB `wifi@18000000` AXI window without requesting the region
+exclusively (the window contains CONNSYS sub-blocks already requested by
+`mtk-connsys`, so `devm_platform_ioremap_resource()` fails with
+`-EBUSY`), runs the `CONN_HIF_ON` clock-check handshake, logs `HOST_CSR`
+(`0x710c`), `TOP_HVR/FVR/HCR`, `STRAP` and `CONN_ON_MISC` (`0xc1140`),
+and reports the `wifi_dma_mem` pool.  This probe is hardware-verified
+(log at the top of this file).
 
-- defers probe until `mtk_connsys_is_ready()` reports that the CONNSYS
-  core has powered the CONN domain and finished STP/WMT initialization;
-- maps the 1 MiB `wifi@18000000` AXI window without requesting the
-  memory region exclusively, because that window contains the CONNSYS
-  MCU/HIF/top-misc sub-blocks already requested by `mtk-connsys`
-  (requesting it with `devm_platform_ioremap_resource()` fails with
-  `-EBUSY`);
-- performs the `CONN_HIF_ON` clock-check handshake (write `0x30000` at
-  offset `0x7000`, read back HCLK/OSCCLK bits 16 and 17);
-- logs the `HOST_CSR_HIF_BUSY_CORQ_WFSYS_ON` (`0x710c`), `TOP_HVR`
-  (`0xb1000`), `TOP_FVR` (`0xb1004`), `TOP_HCR` (`0xb1008`), `STRAP`
-  (`0xb1010`) and `CONN_ON_MISC` (`0xc1140`) registers; and
-- logs the `wifi_dma_mem` reserved-memory pool from `memory-region`.
+`patches/consys/0009-soc-mediatek-mtk-connsys-expose-the-CONNSYS-EMI-window.patch`
+adds `mtk_connsys_emi_write()`, which copies data into the `consys_emi_mem`
+mapping that `mtk-connsys` already owns and bounds-checks.
 
-It does not program PDMA rings, write the RAM code, or register a
-wiphy.  No register write is issued other than the clock-check handshake.
+`patches/wifi/0002-net-wireless-mediatek-load-MT6789-WFSYS-RAM-code.patch`
+extends the driver with the RAM-code loader and MCU start, mirroring the
+SOC2_2 vendor gen4m path:
+
+- requests `mediatek/mt6789/WIFI_RAM_CODE_soc2_2_1d_1.bin`, parses the
+  36-byte trailer and five 40-byte region descriptors, and validates the
+  region table;
+- allocates a 128 KiB coherent block from `wifi_dma_mem` for a 16-entry
+  TX ring on hardware ring 3 (shared by init commands and RAM-code
+  scatter), a 16-entry RX event ring on ring 1, and 2 KiB command buffers;
+- takes driver ownership through `CONN_HIF_ON` LPCTL (`BIT(1)` clear own,
+  poll `BIT(0) == 0`), programs the CONN_HIF DMASHDL at bus offset
+  `0x6000`, resets WFDMA under sleep protect and enables it with
+  `bypass_dmashdl_txring3`;
+- writes the two `FW_FEATURE_DL_TO_EMI` regions (`0xf02f0000`/520464 and
+  `0xf0386000`/163392) through `mtk_connsys_emi_write()` at EMI offsets
+  `0x2f0000` and `0x386000`;
+- sends `DOWNLOAD_CONFIG` (CID 1, ACK bit in `0x8000000f` for encrypted
+  regions) and 2 KiB scatter chunks (CID 0/PDA, 64-byte legacy connac init
+  header) over ring 3, then `WIFI_START` (CID 2, override `0x77000`),
+  polling RX ring 1 for `CMD_RESULT` with the matching sequence number;
+- polls `CONN_ON_MISC` bits `[2:1]` for up to 5 s and logs
+  `WFSYS firmware started: on_misc=... host_csr=...`.
+
+Deliberate bring-up simplifications: polling only (no IRQ handler or mask
+bits), no ROM-patch download or patch semaphore (consys/0005 already
+loaded the WFSYS ROM patch at EMI+`0x2a0000`), no `WMT_SOC.cfg`/`wifi.cfg`
+parsing, and no `wiphy` or 802.11 data path.  The firmware-load patch
+compiles cleanly and passes `checkpatch --strict`; hardware verification
+of the MCU start is still pending.
 
 ## First implementation steps
 
-1. ~~Add a minimal WFSYS probe~~ (done in `wifi/0001`; first hardware
-   boot hit an `-EBUSY` region overlap, fixed by mapping the AXI window
-   shared; register readback boot pending).
-2. Compare the probe readback with mt7915's `MT_HW_REV`/`CONN_CFG`
-   register definitions and choose option 1 or 2.
-3. Implement the RAM-code load path (`request_firmware()` +
-   `MODULE_FIRMWARE("mediatek/mt6789/WIFI_RAM_CODE_soc2_2_1d_1.bin")`,
-   connac2 trailer/regions, PDMA TX ring, `DL_TO_EMI` writes at
-   `0x2f0000`/`0x386000`) and start the WLAN MCU.
-4. Bring up `wiphy` registration and scan/connect; add the WMT_SOC.cfg /
+1. ~~Add a minimal WFSYS probe~~ (done in `wifi/0001`; hardware-verified:
+   `hif_on=0x00030001`, `hvr/fvr=0x8a00`, `strap=0x100c0000`).
+2. ~~Compare the probe readback with mt7915's `MT_HW_REV`/`CONN_CFG`
+   definitions~~ (done; the readback and legacy connac HIF layout do not
+   match mt7915's connac2x assumptions, so the bring-up loader stays in
+   `mt6789-wmac` for now; final upstream shape still open).
+3. ~~Implement the RAM-code load path~~ (`wifi/0002`, boot test pending):
+   `request_firmware()` + trailer/regions, WFDMA TX ring 3 / RX ring 1,
+   `DL_TO_EMI` writes at `0x2f0000`/`0x386000`, `WIFI_START`.
+4. Boot-test the firmware download on the Advan X1 and fix any MCU/ring
+   protocol issues from the dmesg.
+5. Bring up `wiphy` registration and scan/connect; add the WMT_SOC.cfg /
    wifi.cfg handling only if the driver actually reads them (mt76 does
    not; gen4m does).
-5. Update `Documentation/devicetree/bindings/net/wireless/mediatek,mt76.yaml`
+6. Update `Documentation/devicetree/bindings/net/wireless/mediatek,mt76.yaml`
    when the final driver shape is settled.
 
 ## Test contract
 
-For the probe commit, build and boot `wip/consys`, then collect:
+For the firmware-load commit, build and boot `wip/consys`, then collect:
 
 ```sh
 dmesg | grep -E 'mtk-connsys|mt6789-wmac|WFSYS'
 ```
 
-Expect lines from the CONNSYS core (`CONNSYS ready`, `WMT ... ok`,
-`CONNSYS STP/WMT ready`) followed by:
+Expect the CONNSYS core lines (`CONNSYS ready`, `WMT ... ok`,
+`CONNSYS STP/WMT ready`), the verified probe lines:
 
 ```text
-mt6789-wmac 18000000.wifi: WFSYS probe: hif_on=0x0003.... host_csr=... hvr=... fvr=... hcr=... strap=... on_misc=...
-mt6789-wmac 18000000.wifi: WFSYS DMA pool: 0xbf000000 size 0x600000
+mt6789-wmac 18000000.wifi: WFSYS probe: hif_on=0x00030001 host_csr=0x272f7006 hvr=0x00008a00 fvr=0x00008a00 hcr=0x00000000 strap=0x100c0000 on_misc=0x00000000
+mt6789-wmac 18000000.wifi: WFSYS DMA pool: 0x00000000bf000000 size 0x0000000000600000
 ```
 
-The probe requires both `hif_on` bits 16 and 17 (`HCLK`/`OSCCLK`) to be
-set; if they are missing it logs `WFSYS clocks not ready` and fails
-with `-ETIMEDOUT`.  Save the full dmesg as the register-map evidence for
-choosing between the mt76 glue and a standalone cfg80211 driver.  No
-Wi-Fi interface is expected yet.
+then the firmware-load sequence:
+
+```text
+mt6789-wmac 18000000.wifi: WFSYS DMA rings: 0x00000000bf000000 (131072 bytes)
+mt6789-wmac 18000000.wifi: WFSYS firmware: tk__000200 build 20240715113257, 5 regions
+mt6789-wmac 18000000.wifi: region 0: addr 0x00077000 len 3728 feature 0x27
+...
+mt6789-wmac 18000000.wifi: region 3: addr 0xf02f0000 len 520464 feature 0x80
+mt6789-wmac 18000000.wifi: region 4: addr 0xf0386000 len 163392 feature 0x80
+mt6789-wmac 18000000.wifi: WFSYS firmware started: on_misc=0x00000006 host_csr=...
+```
+
+If probing fails, look for `register 0x... timeout`, `MCU response
+timeout (seq ...)`, `MCU command failed: status ... cid ...`, `TX ring
+slot ... stuck` or `WFSYS firmware load failed: ...`.  `on_misc` ready
+bits are `0x6` (`DRV_FM_STAT_SYNC` bits `[2:1]`).  Save the full dmesg.
+No Wi-Fi interface is expected yet.

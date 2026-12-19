@@ -368,9 +368,9 @@ Not verified / still open:
   optional narrow quirk later if the two log lines should be hidden.
 - The `dmesg-8` STP mismatch/retransmit case was not reproduced; root
   cause is not proven, but working captures show no STP errors.
-- Wi-Fi: only ROM patch placement is done.  No Wi-Fi host path or
-  `WIFI_RAM_CODE` download is implemented yet; firmware files are
-  staged for the next phase (`docs/wifi-bringup.md`).
+- Wi-Fi: ROM patch placement and the WFSYS probe are verified; the
+  `wifi/0002` firmware loader adds `WIFI_RAM_CODE` download and MCU
+  start but its boot test is still pending (`docs/wifi-bringup.md`).
 - Plasma Mobile Bluetooth UI visibility.
 - Modem/CCCI: parked; U-Boot owns modem firmware.
 - The `unix_stream_read_generic` crash/soft lockup from the earlier
@@ -394,7 +394,7 @@ Not verified / still open:
 5. Bluetooth is now verified; use `bluetoothctl`/`btmon` from the shell
    when the Plasma Mobile UI does not show the adapter.  A BLE-only
    advertiser is still needed to confirm LE report reception.
-6. Wi-Fi next: follow `docs/wifi-bringup.md` - first decide/implement
-   the host path (mt76 connac2/mt7915-style SoC glue vs new cfg80211
-   driver) and the `WIFI_RAM_CODE` download; test via the staged
-   firmware under `initramfs/lib/firmware/mediatek/mt6789/`.
+6. Wi-Fi next: follow `docs/wifi-bringup.md` - boot-test the `wifi/0002`
+   `WIFI_RAM_CODE` download/MCU start, then bring up the host path
+   (mt76 glue vs new cfg80211 driver) using the staged firmware under
+   `initramfs/lib/firmware/mediatek/mt6789/`.

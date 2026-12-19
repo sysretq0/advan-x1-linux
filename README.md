@@ -47,7 +47,7 @@ Boot-critical support in this series is silicon-verified:
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
 | Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); SCP + sensorhub series works on hardware, upstream cleanup still pending |
 | Bluetooth (CONNSYS STP/WMT) | works on `wip/consys` (WIP) | hardware-verified HCI init and BR/EDR discovery: `Inquiry` succeeds and returns an `Extended Inquiry Result`; `Set Powered` succeeds. Plasma Mobile's UI does not expose Bluetooth yet; test from the shell with `bluetoothctl`/`btmon`. |
-| Wi-Fi (CONNSYS WFSYS) | probe on `wip/consys` (WIP) | read-only `mt6789-wmac` probe logs the WFSYS clock/version registers (`wifi/0001`); not yet hardware-tested. No DMA/firmware download or wiphy yet; see `docs/wifi-bringup.md` |
+| Wi-Fi (CONNSYS WFSYS) | firmware load on `wip/consys` (WIP) | `mt6789-wmac` probe hardware-verified (`hif_on=0x00030001`, `hvr/fvr=0x8a00`, `strap=0x100c0000`); `wifi/0002` adds WIFI_RAM_CODE download and MCU start (boot pending). No wiphy or data path yet; see `docs/wifi-bringup.md` |
 
 The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series are included and
 pass checkpatch, `dt_binding_check`, `dtbs_check` and a cross compile. Display,

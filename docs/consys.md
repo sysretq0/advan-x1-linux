@@ -43,10 +43,11 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
   - Conclusion: the Wi-Fi IP is a connac-class Wi-Fi 5 2x2 block.
     Extending mt76 with an MT6789 SoC/wmac glue (in the style of
     mt7622-wmac / mt7986-wmac, adding connsys power/EMI and the AXI HIF)
-    is the upstream-shaped path. The MCU command set, ring layout and
-    HIF registers still have to be compared against mt7615/mt76_connac
-    before committing to it; if they diverge, a new cfg80211 driver is
-    the fallback (much larger effort).
+    is the upstream-shaped path.  The hardware probe reads `HVR/FVR =
+    0x8a00` (not mt7915's `MT_HW_REV`) and the SOC2_2 host path uses the
+    legacy connac 64-byte init header and WFDMA ring 3, so the current
+    bring-up boot path stays in a small `mt6789-wmac` driver; the final
+    mt76-glue vs. cfg80211-driver decision is still open.
 - **BT:** MT6789 is the connac1x STP/WMT path (MP01 `bt_drv_connac1x`),
   not the connac20 raw-BTIF/`0xfc6f` path. BTIF carries STP-framed HCI
   in WMT Bluetooth task 0; WMT handles BT function on/off. A clean
@@ -140,23 +141,33 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
   over STP Bluetooth task 0 with WMT BT function on/off, replacing the
   earlier raw-BTIF dead end. Auto-registers at late_initcall when
   CONNSYS is ready (`enable` module param, optional `bdaddr` param).
+- `consys/0009-...`: export `mtk_connsys_emi_write()` so the WFSYS
+  driver can copy firmware `FW_FEATURE_DL_TO_EMI` regions into the
+  `consys_emi_mem` mapping owned and bounds-checked by `mtk-connsys`.
 - `wifi/0001-...` (`drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c`):
-  read-only WFSYS bring-up probe bound to `mediatek,mt6789-wmac`. It
-  waits for `mtk_connsys_is_ready()`, maps the 1 MiB AXI window shared
-  (the window overlaps the CONNSYS sub-block resources), runs the
-  `CONN_HIF_ON` clock-check handshake, logs `TOP_HVR/FVR/HCR`, `STRAP`,
-  `HOST_CSR` and `CONN_ON_MISC` through the SOC2 bus2chip mapping, and
-  reports the `wifi_dma_mem` pool. No DMA rings or firmware download yet;
-  first hardware boot fixed from `-EBUSY`, readback pending.
+  WFSYS bring-up driver bound to `mediatek,mt6789-wmac`. It waits for
+  `mtk_connsys_is_ready()`, maps the 1 MiB AXI window shared (the window
+  overlaps the CONNSYS sub-block resources), runs the `CONN_HIF_ON`
+  clock-check handshake and logs `TOP_HVR/FVR/HCR`, `STRAP`, `HOST_CSR`
+  and `CONN_ON_MISC` through the SOC2 bus2chip mapping plus the
+  `wifi_dma_mem` pool. Hardware-verified on the Advan X1:
+  `hif_on=0x00030001`, `host_csr=0x272f7006`, `hvr=0x00008a00`,
+  `fvr=0x00008a00`, `hcr=0x00000000`, `strap=0x100c0000`,
+  `on_misc=0x00000000`.
+- `wifi/0002-...`: extend the driver with the RAM-code loader and WLAN
+  MCU start: request `WIFI_RAM_CODE_soc2_2_1d_1.bin`, parse the connac2
+  trailer/regions, write the two `DL_TO_EMI` regions through
+  `mtk_connsys_emi_write()`, download the three encrypted regions over
+  the legacy connac MCU/FWDL ring 3, set `WIFI_START` and poll
+  `CONN_ON_MISC` ready bits. Compiles cleanly, passes checkpatch and
+  applies with the series; hardware boot verification pending.
 
 Not yet implemented (next, in order):
-1. Wi-Fi host path: `WIFI_RAM_CODE` download and the mt76
-   (connac2/mt7915-style SoC glue) or new cfg80211 path for
-   `mediatek,mt6789-wmac`. `WIFI_RAM_CODE_soc2_2_1d_1.bin`,
-   `WMT_SOC.cfg` and `wifi.cfg` are staged in the initramfs for the
-   next step; the register probe is added (`wifi/0001`) but Wi-Fi
-   runtime code has not been written yet. See `docs/wifi-bringup.md`
-   for the source-level plan and probe test contract.
+1. Hardware-verify the WFSYS firmware load (`wifi/0002`) with a boot
+   log, fix any MCU/ring protocol issues, then add wiphy registration
+   and scan/connect. `WMT_SOC.cfg` and `wifi.cfg` are staged in the
+   initramfs but not parsed by the driver yet. See
+   `docs/wifi-bringup.md` for the source-level plan and test contract.
 
 The DT/binding node details (interrupt names, reg-names, whether CONNSYS
 is a separate core node or folded into the wmac driver) may change once
@@ -165,12 +176,16 @@ not the final upstream shape.
 
 Verification so far: the restored STP/WMT patches apply cleanly on top
 of the main series and checkpatch --strict is clean on the modified
-CONNSYS and WFSYS probe patches. The WFSYS probe compiles with the
-series config, but has not been booted on hardware. Hardware status:
-CONNSYS power/clock/reset/ROM-patch loading, BTIF, STP/WMT, HCI init
-and BR/EDR discovery are verified on the Advan X1 (`dmesg-9`,
-`dmesg-10`). Plasma Mobile's UI does not show Bluetooth; the transport
-itself works from the shell (`bluetoothctl` scan finds devices, `btmon`
-shows `Extended Inquiry Result`). Wi-Fi firmware download and the
-Wi-Fi host path are not implemented yet. This branch is WIP and not
-LKML-ready.
+CONNSYS, EMI-helper and WFSYS patches. The WFSYS probe (`wifi/0001`) is
+hardware-verified on the Advan X1 (`hif_on=0x00030001 host_csr=0x272f7006
+hvr/fvr=0x00008a00 strap=0x100c0000 on_misc=0x00000000`, DMA pool
+`0xbf000000` + 6 MiB). The `consys/0009` EMI write helper and `wifi/0002`
+RAM-code loader compile cleanly with the series config (LLVM=1, W=1)
+and pass checkpatch --strict, but firmware download and WLAN MCU start
+have not been booted on hardware yet. Hardware status: CONNSYS
+power/clock/reset/ROM-patch loading, BTIF, STP/WMT, HCI init and BR/EDR
+discovery are verified on the Advan X1 (`dmesg-9`, `dmesg-10`). Plasma
+Mobile's UI does not show Bluetooth; the transport itself works from the
+shell (`bluetoothctl` scan finds devices, `btmon` shows `Extended Inquiry
+Result`). Wi-Fi firmware download and the Wi-Fi host path are not
+hardware-verified yet. This branch is WIP and not LKML-ready.

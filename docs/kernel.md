@@ -24,8 +24,8 @@ developed and apply-tested on. Bumping the base means re-running
 | touch | 0001-0003 | Chipone ICNL9922C SPI TDDI binding, driver and Advan X1 wiring |
 | scp | 0001-0002 | MT6789 SCP RV55 remoteproc binding and driver |
 | sensorhub | 0001-0003 | MT6789 SCP sensorhub IIO binding, driver and Advan X1 wiring |
-| consys | 0001-0008 | MT6789 CONNSYS bindings/DT, TOPRGU reset, core power/ROM-patch driver, BTIF, STP/WMT and `hci_mtk_stp` (WIP branch) |
-| wifi | 0001 | MT6789 WFSYS read-only bring-up probe (WIP branch) |
+| consys | 0001-0009 | MT6789 CONNSYS bindings/DT, TOPRGU reset, core power/ROM-patch driver, BTIF, STP/WMT, `hci_mtk_stp` and the EMI window write helper (WIP branch) |
+| wifi | 0001-0002 | MT6789 WFSYS probe and WIFI_RAM_CODE download/MCU start bring-up (WIP branch) |
 
 The display fixups were merged from the `display-v2` branch into `main`
 (PR #1); the register work, boot logs and conclusions are kept in

@@ -1,0 +1,58 @@
+From 315f76f55b36c893ffa603946345ece03a5be870 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 20:27:12 +0000
+Subject: [PATCH] soc: mediatek: mtk-connsys: expose the CONNSYS EMI window
+
+The Wi-Fi firmware image carries two regions that must be written
+directly into the CONNSYS EMI buffer instead of being sent through
+the WFSYS MCU: WIFI_RAM_CODE marks them with FW_FEATURE_DL_TO_EMI.
+Add mtk_connsys_emi_write() so the WFSYS driver can copy those regions
+into the EMI window that mtk-connsys already mapped and bounds-checks,
+instead of mapping the reserved memory a second time.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/soc/mediatek/mtk-connsys.c       | 14 ++++++++++++++
+ include/linux/soc/mediatek/mtk-connsys.h |  1 +
+ 2 files changed, 15 insertions(+)
+
+diff --git a/drivers/soc/mediatek/mtk-connsys.c b/drivers/soc/mediatek/mtk-connsys.c
+index 2d9c55e48..5db0fdca9 100644
+--- a/drivers/soc/mediatek/mtk-connsys.c
++++ b/drivers/soc/mediatek/mtk-connsys.c
+@@ -1105,6 +1105,20 @@ bool mtk_connsys_is_ready(void)
+ }
+ EXPORT_SYMBOL_GPL(mtk_connsys_is_ready);
+ 
++int mtk_connsys_emi_write(unsigned int offset, const void *buf, size_t len)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++
++	if (!cs || !cs->emi)
++		return -ENODEV;
++	if (offset > cs->emi_size || len > cs->emi_size - offset)
++		return -EINVAL;
++
++	memcpy_toio(cs->emi + offset, buf, len);
++	return 0;
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_emi_write);
++
+ int mtk_connsys_wmt_func_ctrl(u8 type, bool enable)
+ {
+ 	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
+diff --git a/include/linux/soc/mediatek/mtk-connsys.h b/include/linux/soc/mediatek/mtk-connsys.h
+index 0f8ba07d8..dcfe54137 100644
+--- a/include/linux/soc/mediatek/mtk-connsys.h
++++ b/include/linux/soc/mediatek/mtk-connsys.h
+@@ -20,6 +20,7 @@
+ typedef void (*mtk_connsys_stp_rx_cb_t)(void *ctx, const u8 *data, size_t len);
+ 
+ bool mtk_connsys_is_ready(void);
++int mtk_connsys_emi_write(unsigned int offset, const void *buf, size_t len);
+ int mtk_connsys_wmt_func_ctrl(u8 type, bool enable);
+ int mtk_connsys_stp_send(u8 type, const u8 *data, size_t len);
+ int mtk_connsys_stp_register_rx(u8 type, mtk_connsys_stp_rx_cb_t cb, void *ctx);
+-- 
+2.47.3
+
