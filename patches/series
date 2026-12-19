@@ -98,3 +98,14 @@ display/0058-drm-mediatek-describe-the-MT6789-DDP-quirks-as-match.patch
 display/0059-drm-mediatek-clean-up-the-MT6789-DSI-takeover-and-la.patch
 display/0060-drm-mediatek-clean-up-the-MT6789-display-register-quirks.patch
 display/0061-drm-mediatek-fix-the-MT6789-gamma-LUT-size.patch
+spi/0001-dt-bindings-spi-mediatek-add-MT6789-compatible.patch
+spi/0002-spi-mt65xx-add-MT6789-support.patch
+touch/0001-dt-bindings-input-touchscreen-add-chipone-icnl9922c-ts.patch
+touch/0002-input-add-chipone-icnl9922c-touchscreen-driver.patch
+touch/0003-arm64-dts-mediatek-advan-x1-add-spi0-and-touchscreen.patch
+scp/0001-dt-bindings-remoteproc-mediatek-add-MT6789-SCP.patch
+scp/0002-remoteproc-mediatek-add-MT6789-SCP-RV55-support.patch
+sensorhub/0001-dt-bindings-iio-add-MT6789-SCP-sensorhub.patch
+sensorhub/0002-iio-add-MT6789-SCP-sensorhub-driver.patch
+sensorhub/0003-arm64-dts-mediatek-add-MT6789-SCP-and-sensorhub.patch
+arm64-dts/0014-arm64-dts-mediatek-reserve-MT6789-firmware-regions.patch

@@ -1,0 +1,120 @@
+From 02ef83a1255d784120e40bb0bcb2512a6895ec65 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:20 +0000
+Subject: [PATCH] arm64: dts: mediatek: add MT6789 SCP and sensorhub
+
+Describe the MT6789 SCP RV55, its reserved DRAM and shared-memory
+regions, and the sensorhub mailbox interface; enable both on the Advan
+X1 with the sensorhub bus pinmux and mount matrix.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 38 +++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 32 ++++++++++++++++
+ 2 files changed, 70 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 78418c2a0..307c7a88a 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -46,6 +46,16 @@ ramoops@48090000 {
+ 			ecc-size = <0>;
+ 			no-map;
+ 		};
++
++		scp_share_mem: memory@8f000000 {
++			reg = <0 0x8f000000 0 0x7a0000>;
++			no-map;
++		};
++
++		scp_mem: memory@bf800000 {
++			reg = <0 0xbf800000 0 0x600000>;
++			no-map;
++		};
+ 	};
+ 
+ 	backlight_lcd: backlight-lcd {
+@@ -326,6 +336,22 @@ pins-reset {
+ 			output-high;
+ 		};
+ 	};
++
++	scp_sensorhub_pins: scp-sensorhub-pins {
++		pins-i2c0 {
++			pinmux = <PINMUX_GPIO132__FUNC_SCP_SCL0>,
++				 <PINMUX_GPIO133__FUNC_SCP_SDA0>;
++			bias-pull-up;
++			input-enable;
++		};
++		pins-spi1 {
++			pinmux = <PINMUX_GPIO38__FUNC_SCP_SPI1_CK>,
++				 <PINMUX_GPIO39__FUNC_SCP_SPI1_CS>,
++				 <PINMUX_GPIO40__FUNC_SCP_SPI1_MO>,
++				 <PINMUX_GPIO41__FUNC_SCP_SPI1_MI>;
++			input-enable;
++		};
++	};
+ };
+ 
+ &uart0 {
+@@ -478,3 +504,15 @@ panel_in: endpoint {
+ 	};
+ };
+ 
++&scp {
++	status = "okay";
++};
++
++&scp_sensorhub {
++	pinctrl-names = "default";
++	pinctrl-0 = <&scp_sensorhub_pins>;
++	mount-matrix = "-1", "0", "0",
++		       "0", "-1", "0",
++		       "0", "0", "1";
++	status = "okay";
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 067ca259b..eca5833dd 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -870,5 +870,37 @@ smi_sub_common_u1: smi@1401c000 {
+ 			mediatek,smi = <&smi_common>;
+ 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
+ 		};
++
++		scp: scp@10500000 {
++			compatible = "mediatek,mt6789-scp";
++			reg = <0 0x10500000 0 0xc0000>,
++			      <0 0x10721000 0 0x1000>,
++			      <0 0x10730000 0 0x3000>,
++			      <0 0x10740000 0 0x1000>,
++			      <0 0x107a5080 0 0x100>;
++			reg-names = "sram", "clk", "core0", "core1", "sys";
++			clocks = <&topckgen CLK_TOP_SCP_SEL>;
++			clock-names = "scp";
++			memory-region = <&scp_mem>;
++			firmware-name = "mediatek/mt6789/scp_rv55.bin",
++					"mediatek/mt6789/scp_rv55_dram.bin";
++			status = "disabled";
++		};
++
++		scp_sensorhub: sensorhub@10724000 {
++			compatible = "mediatek,mt6789-scp-sensorhub";
++			reg = <0 0x10724000 0 0x1000>,
++			      <0 0x107fc000 0 0x1000>,
++			      <0 0x107fd000 0 0x1000>,
++			      <0 0x107fe000 0 0x1000>;
++			reg-names = "cfg", "mbox1", "mbox2", "mbox3";
++			interrupts = <GIC_SPI 469 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 470 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 471 IRQ_TYPE_LEVEL_HIGH 0>;
++			interrupt-names = "mbox1", "mbox2", "mbox3";
++			memory-region = <&scp_share_mem>;
++			mediatek,infracfg = <&infracfg_ao>;
++			status = "disabled";
++		};
+ 	};
+ };
+-- 
+2.47.3
+
