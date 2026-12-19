@@ -1,4 +1,4 @@
-From b739c83f1d38410fdabcfad53c5bb4e74aef364b Mon Sep 17 00:00:00 2001
+From 8446d5914abe1c7201ce63a346bc7634081bf9f6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:08 +0000
 Subject: [PATCH] remoteproc: mediatek: add MT6789 SCP RV55 support
@@ -12,8 +12,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/remoteproc/Kconfig        |   9 +
  drivers/remoteproc/Makefile       |   1 +
- drivers/remoteproc/mtk_scp_rv55.c | 280 ++++++++++++++++++++++++++++++
- 3 files changed, 290 insertions(+)
+ drivers/remoteproc/mtk_scp_rv55.c | 301 ++++++++++++++++++++++++++++++
+ 3 files changed, 311 insertions(+)
  create mode 100644 drivers/remoteproc/mtk_scp_rv55.c
 
 diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
@@ -50,10 +50,10 @@ index 689686de0..8df2f0a18 100644
  obj-$(CONFIG_DA8XX_REMOTEPROC)		+= da8xx_remoteproc.o
 diff --git a/drivers/remoteproc/mtk_scp_rv55.c b/drivers/remoteproc/mtk_scp_rv55.c
 new file mode 100644
-index 000000000..b47b7d097
+index 000000000..7d603c35e
 --- /dev/null
 +++ b/drivers/remoteproc/mtk_scp_rv55.c
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,301 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 SCP RV55 remoteproc driver.
@@ -67,6 +67,7 @@ index 000000000..b47b7d097
 + * before reset is released.
 + */
 +
++#include <linux/arm-smccc.h>
 +#include <linux/clk.h>
 +#include <linux/delay.h>
 +#include <linux/firmware.h>
@@ -88,6 +89,17 @@ index 000000000..b47b7d097
 +#define SCP_DRAM_RESV_ADDR	0x44
 +#define SCP_DRAM_RESV_SIZE	0x48
 +#define SCP_SYS_MAGIC		0x11111011
++
++#define MTK_SIP_SCP_DVFS_CONTROL \
++	ARM_SMCCC_CALL_VAL(ARM_SMCCC_FAST_CALL, ARM_SMCCC_SMC_64, \
++			   ARM_SMCCC_OWNER_SIP, 0x232)
++#define SCP_DVFS_RESOURCE_REQ	1
++#define SCP_REQ_26M		1
++#define SCP_REQ_RELEASE		0
++#define MTK_SIP_TINYSYS_SCP_CONTROL \
++	ARM_SMCCC_CALL_VAL(ARM_SMCCC_FAST_CALL, ARM_SMCCC_SMC_64, \
++			   ARM_SMCCC_OWNER_SIP, 0x528)
++#define SCP_KERNEL_OP_RESET_RELEASE	3
 +
 +struct mtk_scp_rv55 {
 +	struct device *dev;
@@ -165,6 +177,7 @@ index 000000000..b47b7d097
 +static int mtk_scp_rv55_start(struct rproc *rproc)
 +{
 +	struct mtk_scp_rv55 *scp = rproc->priv;
++	struct arm_smccc_res res;
 +	u32 dram_end, off;
 +
 +	if (!scp->image_size || !scp->dram_image_size)
@@ -173,6 +186,9 @@ index 000000000..b47b7d097
 +	writel(1, scp->core0 + SCP_CORE_RST_SET);
 +	writel(1, scp->core1 + SCP_CORE_RST_SET);
 +	dsb(sy);
++	/* Keep the 26 MHz SCP clock resource alive while the core runs. */
++	arm_smccc_smc(MTK_SIP_SCP_DVFS_CONTROL, SCP_DVFS_RESOURCE_REQ,
++		      SCP_REQ_26M, 0, 0, 0, 0, 0, &res);
 +	mtk_scp_rv55_sram_power_on(scp);
 +
 +	memset_io(scp->sram, 0, scp->sram_size);
@@ -207,6 +223,8 @@ index 000000000..b47b7d097
 +	wmb();
 +	writel(1, scp->core0 + SCP_CORE_RST_CLR);
 +	dsb(sy);
++	arm_smccc_smc(MTK_SIP_TINYSYS_SCP_CONTROL, SCP_KERNEL_OP_RESET_RELEASE,
++		      0, 0, 0, 0, 0, 0, &res);
 +
 +	return 0;
 +}
@@ -214,10 +232,13 @@ index 000000000..b47b7d097
 +static int mtk_scp_rv55_stop(struct rproc *rproc)
 +{
 +	struct mtk_scp_rv55 *scp = rproc->priv;
++	struct arm_smccc_res res;
 +
 +	writel(1, scp->core0 + SCP_CORE_RST_SET);
 +	writel(1, scp->core1 + SCP_CORE_RST_SET);
 +	dsb(sy);
++	arm_smccc_smc(MTK_SIP_SCP_DVFS_CONTROL, SCP_DVFS_RESOURCE_REQ,
++		      SCP_REQ_RELEASE, 0, 0, 0, 0, 0, &res);
 +	return 0;
 +}
 +

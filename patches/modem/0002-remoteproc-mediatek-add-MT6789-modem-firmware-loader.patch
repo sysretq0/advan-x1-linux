@@ -1,4 +1,4 @@
-From 8493396e785735e4d44bf741983fc4f374cdbdb5 Mon Sep 17 00:00:00 2001
+From 862cc22459236f22712630fb077509148e90bc9b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:09 +0000
 Subject: [PATCH] remoteproc: mediatek: add MT6789 modem firmware loader
@@ -12,8 +12,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/remoteproc/Kconfig     |  16 ++
  drivers/remoteproc/Makefile    |   1 +
- drivers/remoteproc/mtk_modem.c | 374 +++++++++++++++++++++++++++++++++
- 3 files changed, 391 insertions(+)
+ drivers/remoteproc/mtk_modem.c | 369 +++++++++++++++++++++++++++++++++
+ 3 files changed, 386 insertions(+)
  create mode 100644 drivers/remoteproc/mtk_modem.c
 
 diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
@@ -57,10 +57,10 @@ index 8df2f0a18..b8e11445d 100644
  obj-$(CONFIG_DA8XX_REMOTEPROC)		+= da8xx_remoteproc.o
 diff --git a/drivers/remoteproc/mtk_modem.c b/drivers/remoteproc/mtk_modem.c
 new file mode 100644
-index 000000000..cd43ac59d
+index 000000000..333f15f06
 --- /dev/null
 +++ b/drivers/remoteproc/mtk_modem.c
-@@ -0,0 +1,374 @@
+@@ -0,0 +1,369 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 Gen95 integrated modem firmware loader.
@@ -81,7 +81,6 @@ index 000000000..cd43ac59d
 +#include <linux/of.h>
 +#include <linux/of_reserved_mem.h>
 +#include <linux/platform_device.h>
-+#include <linux/pm_domain.h>
 +#include <linux/pm_runtime.h>
 +#include <linux/regmap.h>
 +#include <linux/regulator/consumer.h>
@@ -123,7 +122,6 @@ index 000000000..cd43ac59d
 +	u32 power_flow_config;
 +	struct regulator *vmodem;
 +	struct regulator *vsram;
-+	struct dev_pm_domain_list *pd_list;
 +	void __iomem *rom;
 +	void __iomem *drdi;
 +	void __iomem *dsp;
@@ -400,9 +398,6 @@ index 000000000..cd43ac59d
 +	if (ret)
 +		return dev_err_probe(dev, ret, "missing md1dsp firmware-name\n");
 +
-+	ret = devm_pm_domain_attach_list(dev, NULL, &modem->pd_list);
-+	if (ret)
-+		return ret;
 +	ret = devm_pm_runtime_enable(dev);
 +	if (ret)
 +		return ret;
