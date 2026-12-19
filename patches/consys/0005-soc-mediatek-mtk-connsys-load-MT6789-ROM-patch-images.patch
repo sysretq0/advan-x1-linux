@@ -1,0 +1,183 @@
+From 87924c24f7796a98b286634c6e0452928c9d27f8 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH] soc: mediatek: mtk-connsys: load MT6789 ROM patch images into
+ EMI
+
+On MT6789 the connectivity ROM loads its patch images from the
+CONNSYS EMI window: the MCU, Bluetooth and Wi-Fi patches are placed at
+offsets 0x0, 0x170000 and 0x2a0000 before the MCU reset is released.
+Load the soc2_2_ram_*_<flavor>_hdr.bin files with request_firmware(),
+strip their 48-byte header and copy the payload into the reserved
+CONNSYS EMI region during power-on.
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/soc/mediatek/mtk-connsys.c | 111 +++++++++++++++++++++++++++++
+ 1 file changed, 111 insertions(+)
+
+diff --git a/drivers/soc/mediatek/mtk-connsys.c b/drivers/soc/mediatek/mtk-connsys.c
+index 9e3330a..555de2f 100644
+--- a/drivers/soc/mediatek/mtk-connsys.c
++++ b/drivers/soc/mediatek/mtk-connsys.c
+@@ -15,6 +15,7 @@
+ 
+ #include <linux/clk.h>
+ #include <linux/delay.h>
++#include <linux/firmware.h>
+ #include <linux/io.h>
+ #include <linux/mfd/mt6397/core.h>
+ #include <linux/module.h>
+@@ -85,6 +86,29 @@
+ 
+ /* MT6631 (primary A-die) and MT6635 (secondary A-die) IDs */
+ #define MT6789_ADIE_PRIMARY		0x6631
++#define MT6789_ADIE_SECONDARY		0x6635
++
++/* CONNSYS EMI layout for the ROM patch images */
++#define CONN_EMI_MCU_OFFSET		0x000000
++#define CONN_EMI_BT_OFFSET		0x170000
++#define CONN_EMI_WIFI_OFFSET		0x2a0000
++
++/*
++ * Header of the soc2_2_ram_*_hdr.bin ROM patch files. The payload follows
++ * the header and is copied to the corresponding offset in the reserved
++ * CONNSYS EMI region before the MCU reset is released.
++ */
++struct mtk_connsys_rom_patch_hdr {
++	u8 date_time[16];
++	u8 platform[4];
++	__le16 hw_ver;
++	__le16 sw_ver;
++	__le32 patch_addr;
++	__le32 patch_type;
++	__le32 crc[4];
++} __packed;
++
++static_assert(sizeof(struct mtk_connsys_rom_patch_hdr) == 48);
+ 
+ struct mtk_connsys {
+ 	struct device *dev;
+@@ -109,6 +133,7 @@ struct mtk_connsys {
+ 	struct reset_control *consys_rst;
+ 	phys_addr_t emi_base;
+ 	size_t emi_size;
++	void __iomem *emi;
+ 	u32 adie_id;
+ 	bool domain_on;
+ 	bool powered;
+@@ -316,6 +341,78 @@ static int mtk_connsys_poll_chipid(struct mtk_connsys *cs)
+ 	return 0;
+ }
+ 
++static int mtk_connsys_load_rom_patch(struct mtk_connsys *cs, const char *name,
++				      unsigned int offset)
++{
++	const struct mtk_connsys_rom_patch_hdr *hdr;
++	const struct firmware *fw;
++	const u8 *body;
++	size_t body_len;
++	int ret;
++
++	ret = request_firmware(&fw, name, cs->dev);
++	if (ret) {
++		dev_err(cs->dev, "failed to request %s: %d\n", name, ret);
++		return ret;
++	}
++
++	if (fw->size < sizeof(*hdr)) {
++		dev_err(cs->dev, "%s is too small (%zu bytes)\n", name, fw->size);
++		ret = -EINVAL;
++		goto out;
++	}
++
++	hdr = (const struct mtk_connsys_rom_patch_hdr *)fw->data;
++	body = fw->data + sizeof(*hdr);
++	body_len = fw->size - sizeof(*hdr);
++
++	if (offset + body_len > cs->emi_size) {
++		dev_err(cs->dev, "%s does not fit in CONNSYS EMI\n", name);
++		ret = -EINVAL;
++		goto out;
++	}
++
++	memcpy_toio(cs->emi + offset, body, body_len);
++
++	dev_info(cs->dev,
++		 "loaded %s: %zu bytes at EMI+0x%x (hw 0x%04x sw 0x%04x type %u)\n",
++		 name, body_len, offset,
++		 le16_to_cpu(hdr->hw_ver), le16_to_cpu(hdr->sw_ver),
++		 le32_to_cpu(hdr->patch_type));
++
++out:
++	release_firmware(fw);
++	return ret;
++}
++
++static int mtk_connsys_load_rom_patches(struct mtk_connsys *cs)
++{
++	const char *flavor;
++	char name[64];
++	int ret;
++
++	if (!cs->emi)
++		return -ENOMEM;
++
++	flavor = cs->adie_id == MT6789_ADIE_SECONDARY ? "1e_1" : "1d_1";
++
++	snprintf(name, sizeof(name), "mediatek/mt6789/soc2_2_ram_mcu_%s_hdr.bin",
++		 flavor);
++	ret = mtk_connsys_load_rom_patch(cs, name, CONN_EMI_MCU_OFFSET);
++	if (ret)
++		return ret;
++
++	snprintf(name, sizeof(name), "mediatek/mt6789/soc2_2_ram_bt_%s_hdr.bin",
++		 flavor);
++	ret = mtk_connsys_load_rom_patch(cs, name, CONN_EMI_BT_OFFSET);
++	if (ret)
++		return ret;
++
++	snprintf(name, sizeof(name), "mediatek/mt6789/soc2_2_ram_wifi_%s_hdr.bin",
++		 flavor);
++	return mtk_connsys_load_rom_patch(cs, name, CONN_EMI_WIFI_OFFSET);
++}
++
+ static void mtk_connsys_program_regs(struct mtk_connsys *cs)
+ {
+ 	/* conn2ap access EMI hardware mode with sleep protect */
+@@ -411,6 +508,10 @@ static int mtk_connsys_power_on(struct mtk_connsys *cs)
+ 	if (ret)
+ 		goto err_power;
+ 
++	ret = mtk_connsys_load_rom_patches(cs);
++	if (ret)
++		goto err_power;
++
+ 	mtk_connsys_program_regs(cs);
+ 
+ 	ret = mtk_connsys_reset_deassert(cs);
+@@ -582,6 +683,10 @@ static int mtk_connsys_probe(struct platform_device *pdev)
+ 	}
+ 	if (!cs->emi_base)
+ 		dev_warn(dev, "no CONNSYS reserved memory found\n");
++	else
++		cs->emi = devm_ioremap(dev, cs->emi_base, cs->emi_size);
++	if (cs->emi_base && !cs->emi)
++		return dev_err_probe(dev, -ENOMEM, "failed to map CONNSYS EMI\n");
+ 
+ 	/* MT6789 boards pair the SoC with the primary MT6631 A-die */
+ 	cs->adie_id = MT6789_ADIE_PRIMARY;
+@@ -625,5 +730,11 @@ static struct platform_driver mtk_connsys_driver = {
+ };
+ module_platform_driver(mtk_connsys_driver);
+ 
++MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_mcu_1d_1_hdr.bin");
++MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_bt_1d_1_hdr.bin");
++MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_wifi_1d_1_hdr.bin");
++MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_mcu_1e_1_hdr.bin");
++MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_bt_1e_1_hdr.bin");
++MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_wifi_1e_1_hdr.bin");
+ MODULE_DESCRIPTION("MediaTek MT6789 CONNSYS core power sequencing driver");
+ MODULE_LICENSE("GPL");
+-- 
+2.47.3
+

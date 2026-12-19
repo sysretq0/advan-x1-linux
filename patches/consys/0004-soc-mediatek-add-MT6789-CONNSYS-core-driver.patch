@@ -1,0 +1,707 @@
+From e741409dad011ffc89624ccac4f6bf871104c9f8 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH] soc: mediatek: add MT6789 CONNSYS core driver
+
+Add a driver for the MT6789 CONNSYS connectivity subsystem core.  It
+sequences the CONN SCPSYS power domain, MT6366 VCN rails, CCIF clock,
+GPIO/IOCFG pinmux and TOPRGU reset, reprograms the EMI remap and MCU
+bring-up registers and validates the CONNSYS version and ROM idle loop
+at probe time.  The device has no runtime PM callbacks of its own; the
+CONN domain is powered on explicitly through runtime PM after the
+external rails and clock are ready, relying on
+GENPD_FLAG_NO_ATTACH_POWER_ON from the power-domain driver.
+
+The MT6631 primary A-die is assumed; the RF SPI A-die detection flow
+will follow with the WMT firmware download driver.
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ MAINTAINERS                        |   1 +
+ drivers/soc/mediatek/Kconfig       |  10 +
+ drivers/soc/mediatek/Makefile      |   1 +
+ drivers/soc/mediatek/mtk-connsys.c | 629 +++++++++++++++++++++++++++++
+ 4 files changed, 641 insertions(+)
+ create mode 100644 drivers/soc/mediatek/mtk-connsys.c
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 1680036..76e2714 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3261,6 +3261,7 @@ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ F:	drivers/soc/mediatek/mt6789-mmsys.h
++F:	drivers/soc/mediatek/mtk-connsys.c
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
+ F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
+ 
+diff --git a/drivers/soc/mediatek/Kconfig b/drivers/soc/mediatek/Kconfig
+index d729397..915b403 100644
+--- a/drivers/soc/mediatek/Kconfig
++++ b/drivers/soc/mediatek/Kconfig
+@@ -17,6 +17,16 @@ config MTK_CMDQ
+ 	  time limitation, such as updating display configuration during the
+ 	  vblank.
+ 
++config MTK_CONNSYS
++	tristate "MediaTek MT6789 CONNSYS core support"
++	depends on ARCH_MEDIATEK || COMPILE_TEST
++	select REGMAP
++	help
++	  Say yes here to add support for the MediaTek MT6789 CONNSYS
++	  connectivity subsystem core. This driver sequences the CONN
++	  power domain, PMIC rails, CCIF clock, pinmux and TOPRGU reset
++	  and brings the connectivity MCU ROM to its idle loop.
++
+ config MTK_DEVAPC
+ 	tristate "Mediatek Device APC Support"
+ 	help
+diff --git a/drivers/soc/mediatek/Makefile b/drivers/soc/mediatek/Makefile
+index 0665573..6f38c34 100644
+--- a/drivers/soc/mediatek/Makefile
++++ b/drivers/soc/mediatek/Makefile
+@@ -1,5 +1,6 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ obj-$(CONFIG_MTK_CMDQ) += mtk-cmdq-helper.o
++obj-$(CONFIG_MTK_CONNSYS) += mtk-connsys.o
+ obj-$(CONFIG_MTK_DEVAPC) += mtk-devapc.o
+ obj-$(CONFIG_MTK_DVFSRC) += mtk-dvfsrc.o
+ obj-$(CONFIG_MTK_INFRACFG) += mtk-infracfg.o
+diff --git a/drivers/soc/mediatek/mtk-connsys.c b/drivers/soc/mediatek/mtk-connsys.c
+new file mode 100644
+index 0000000..9e3330a
+--- /dev/null
++++ b/drivers/soc/mediatek/mtk-connsys.c
+@@ -0,0 +1,629 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * MediaTek MT6789 CONNSYS core power sequencing driver
++ *
++ * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
++ *
++ * The CONNSYS block hosts the connectivity MCU shared by Wi-Fi and
++ * Bluetooth.  Its power-on sequence combines the SCPSYS CONN power
++ * domain, the CCIF clock, the MT6366 VCN PMIC rails, GPIO/IOCFG pinmux
++ * settings and TOPRGU reset, followed by register programming that brings
++ * the MCU ROM to its idle loop.  This driver performs that sequence once
++ * at probe time to validate the hardware path and exposes the sequencing
++ * for the WMT/BTIF/Wi-Fi consumers.
++ */
++
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/io.h>
++#include <linux/mfd/mt6397/core.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/of_platform.h>
++#include <linux/of_reserved_mem.h>
++#include <linux/platform_device.h>
++#include <linux/pm_runtime.h>
++#include <linux/regmap.h>
++#include <linux/regulator/consumer.h>
++#include <linux/reset.h>
++#include <linux/mfd/syscon.h>
++
++/* Infracfg AO registers */
++#define CONN_INFRACFG_CON_STA		0x0c14
++#define CONN_INFRACFG_EMI_MAP		0x0380
++#define CONN_INFRACFG_PERI_MAP		0x0388
++
++/* SCPSYS registers */
++#define CONN_SCPSYS_POWERON_CFG		0x0000
++
++/* AP GPIO registers */
++#define CONN_GPIO_MODE22		0x0460
++#define CONN_GPIO_MODE23		0x0470
++#define CONN_GPIO_DRV_CFG1		0x0010	/* in iocfg-rt */
++
++/* CONNSYS MCU registers */
++#define CONN_MCU_HW_VER			0x0000
++#define CONN_MCU_FW_VER			0x0004
++#define CONN_MCU_BUSHANGCR		0x0440
++#define CONN_MCU_BT_EMI_ENTRY		0x0504
++#define CONN_MCU_WF_EMI_ENTRY		0x0508
++#define CONN_MCU_COM_REG0		0x0600
++
++/* CONNSYS top-misc-on registers */
++#define CONN_TOP_MISC_ON_RSV		0x0130
++#define CONN_TOP_MISC_ON_EMI_SLPPROT	0x0168
++#define CONN_TOP_MISC_ON_OSC_CTL	0x0200
++#define CONN_TOP_MISC_ON_OSC_CTL_2	0x0204
++#define CONN_TOP_MISC_ON_RC_OSC_CTL_0	0x0240
++
++/* CONNSYS HIF on registers */
++#define CONN_HIF_ON_CFG_RSV		0x001c
++
++/* CONN RGU on registers */
++#define CONN_RGU_ON_MCU_MEM_PDN_DELAY	0x0284
++
++/* CONNSYS top-misc-off registers */
++#define CONN_TOP_MISC_OFF_VERSION	0x0010
++#define CONN_TOP_MISC_OFF_CONFIG	0x001c
++#define CONN_HW_VER_ID			0x100c0000
++#define CONN_HW_VER_EXPECT		0x8a00
++
++/* AP to MD PCCIF4 registers */
++#define CONN_AP_PCCIF4_ACK		0x0014
++
++/* MT6366 PMIC LDO registers (pwrap address space) */
++#define MT6366_LDO_VCN18_EN		0x1c58
++#define MT6366_LDO_VCN18_SW_OP_EN	0x1c5a
++#define MT6366_LDO_VCN18_HW0_OP_CFG	0x1c60
++#define MT6366_LDO_VCN28_HW0_OP_EN	0x1d8a
++#define MT6366_LDO_VCN28_OP_EN_SET	0x1d8c
++#define MT6366_LDO_VCN28_OP_EN_CLR	0x1d8e
++#define MT6366_LDO_VCN28_HW0_OP_CFG	0x1d90
++#define MT6366_LDO_VCN33_EN_0		0x1d1c
++#define MT6366_LDO_VCN33_SW_OP_EN	0x1d1e
++#define MT6366_LDO_VCN33_HW0_OP_CFG	0x1d24
++
++/* MT6631 (primary A-die) and MT6635 (secondary A-die) IDs */
++#define MT6789_ADIE_PRIMARY		0x6631
++
++struct mtk_connsys {
++	struct device *dev;
++	void __iomem *mcu;
++	void __iomem *hif_pdma;
++	void __iomem *hif_on;
++	void __iomem *mcu_cfg_on;
++	void __iomem *cirq;
++	void __iomem *top_misc_off;
++	void __iomem *top_misc_on;
++	void __iomem *ap_pccif4;
++	void __iomem *ap_gpio;
++	void __iomem *iocfg_rt;
++	void __iomem *conn_rgu_on;
++	struct regmap *infracfg;
++	struct regmap *scpsys;
++	struct regmap *pmic;
++	struct clk *ccif_clk;
++	struct regulator *vcn18;
++	struct regulator *vcn28;
++	struct regulator *vcn33_bt;
++	struct reset_control *consys_rst;
++	phys_addr_t emi_base;
++	size_t emi_size;
++	u32 adie_id;
++	bool domain_on;
++	bool powered;
++};
++
++static inline void connsys_set_bits(void __iomem *base, u32 offs, u32 bits)
++{
++	writel(readl(base + offs) | bits, base + offs);
++}
++
++static inline void connsys_clr_bits(void __iomem *base, u32 offs, u32 bits)
++{
++	writel(readl(base + offs) & ~bits, base + offs);
++}
++
++static inline void connsys_update(void __iomem *base, u32 offs, u32 mask, u32 val)
++{
++	u32 cur = readl(base + offs);
++
++	writel((cur & ~mask) | (val & mask), base + offs);
++}
++
++/*
++ * Some windows (AP GPIO and IOCFG_RT) are shared with the pinctrl
++ * controller and already claimed by it, so map them without requesting
++ * the memory resource exclusively.
++ */
++static void __iomem *mtk_connsys_map_shared(struct platform_device *pdev,
++					    const char *name)
++{
++	struct resource *res;
++	void __iomem *base;
++
++	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, name);
++	if (!res)
++		return ERR_PTR(-ENOENT);
++
++	base = devm_ioremap(&pdev->dev, res->start, resource_size(res));
++	return base ?: ERR_PTR(-ENOMEM);
++}
++
++static void mtk_connsys_pinmux(struct mtk_connsys *cs, bool enable)
++{
++	if (enable) {
++		/* D-die to A-die interface (Aux1) */
++		connsys_update(cs->ap_gpio, CONN_GPIO_MODE22,
++			       0x77777770, 0x11111110);
++		connsys_update(cs->ap_gpio, CONN_GPIO_MODE23,
++			       0x77, 0x11);
++		/* BT_SPI and TOP_SPI pads drive strength */
++		connsys_update(cs->iocfg_rt, CONN_GPIO_DRV_CFG1,
++			       0x3ffffff8, 0x9048);
++	} else {
++		connsys_update(cs->ap_gpio, CONN_GPIO_MODE22,
++			       0x77777770, 0);
++		connsys_update(cs->ap_gpio, CONN_GPIO_MODE23,
++			       0x77, 0);
++	}
++}
++
++static int mtk_connsys_vcn33_ctrl(struct mtk_connsys *cs, bool enable)
++{
++	int ret;
++
++	if (enable) {
++		regulator_set_voltage(cs->vcn33_bt, 3300000, 3300000);
++		ret = regulator_enable(cs->vcn33_bt);
++		if (ret)
++			return ret;
++		regmap_write(cs->pmic, MT6366_LDO_VCN33_EN_0, 1);
++		regmap_write(cs->pmic, MT6366_LDO_VCN33_SW_OP_EN, 3);
++		regmap_write(cs->pmic, MT6366_LDO_VCN33_HW0_OP_CFG, 2);
++	} else {
++		regulator_disable(cs->vcn33_bt);
++	}
++
++	return 0;
++}
++
++static int mtk_connsys_vcn28_ctrl(struct mtk_connsys *cs, bool enable)
++{
++	int ret;
++
++	if (enable) {
++		regmap_write(cs->pmic, MT6366_LDO_VCN28_HW0_OP_EN, 3);
++		regmap_write(cs->pmic, MT6366_LDO_VCN28_HW0_OP_CFG, 0);
++		regulator_set_voltage(cs->vcn28, 2800000, 2800000);
++		ret = regulator_enable(cs->vcn28);
++		if (ret)
++			return ret;
++	} else {
++		regmap_write(cs->pmic, MT6366_LDO_VCN28_HW0_OP_EN, 0);
++		regmap_write(cs->pmic, MT6366_LDO_VCN28_HW0_OP_CFG, 0);
++		regulator_disable(cs->vcn28);
++	}
++
++	return 0;
++}
++
++static void mtk_connsys_vcn28_mode(struct mtk_connsys *cs, bool hw_mode)
++{
++	if (hw_mode) {
++		regmap_write(cs->pmic, MT6366_LDO_VCN28_OP_EN_SET, 1);
++		regmap_write(cs->pmic, MT6366_LDO_VCN28_HW0_OP_CFG, 0);
++	} else {
++		regmap_write(cs->pmic, MT6366_LDO_VCN28_OP_EN_CLR, 1);
++		regmap_write(cs->pmic, MT6366_LDO_VCN28_HW0_OP_CFG, 0);
++	}
++}
++
++static int mtk_connsys_vcn18_ctrl(struct mtk_connsys *cs, bool enable)
++{
++	int ret;
++
++	if (enable) {
++		regmap_write(cs->pmic, MT6366_LDO_VCN18_EN, 1);
++		regmap_write(cs->pmic, MT6366_LDO_VCN18_SW_OP_EN, 3);
++		regmap_write(cs->pmic, MT6366_LDO_VCN18_HW0_OP_CFG, 2);
++		regulator_set_voltage(cs->vcn18, 1800000, 1800000);
++		ret = regulator_enable(cs->vcn18);
++		if (ret)
++			return ret;
++		ret = mtk_connsys_vcn33_ctrl(cs, true);
++		if (ret) {
++			regulator_disable(cs->vcn18);
++			return ret;
++		}
++	} else {
++		mtk_connsys_vcn33_ctrl(cs, false);
++		udelay(300);
++		regulator_disable(cs->vcn18);
++	}
++
++	return 0;
++}
++
++static void mtk_connsys_emi_remap(struct mtk_connsys *cs)
++{
++	u32 val;
++
++	if (!cs->emi_base || !cs->emi_size)
++		return;
++
++	/* CONNSYS EMI window remap: bits [19:0] = phys addr [35:16] */
++	val = (cs->emi_base >> 16) & GENMASK(19, 0);
++	regmap_update_bits(cs->infracfg, CONN_INFRACFG_EMI_MAP,
++			   GENMASK(19, 0), val);
++
++	/* Pericfg window remap */
++	val = (0x10003000 >> 16) & GENMASK(19, 0);
++	regmap_update_bits(cs->infracfg, CONN_INFRACFG_PERI_MAP,
++			   GENMASK(19, 0), val);
++}
++
++static void mtk_connsys_reset_assert(struct mtk_connsys *cs)
++{
++	reset_control_assert(cs->consys_rst);
++}
++
++static int mtk_connsys_reset_deassert(struct mtk_connsys *cs)
++{
++	int ret;
++
++	ret = reset_control_deassert(cs->consys_rst);
++	if (ret)
++		return ret;
++
++	/* De-assert CONNSYS CPU SW reset in host CSR as well */
++	connsys_set_bits(cs->hif_on, CONN_HIF_ON_CFG_RSV, BIT(7));
++	return 0;
++}
++
++static int mtk_connsys_poll_chipid(struct mtk_connsys *cs)
++{
++	u32 ver, cfg, hw_ver, fw_ver;
++	int retry = 11;
++
++	while (retry-- > 0) {
++		ver = readl(cs->top_misc_off + CONN_TOP_MISC_OFF_VERSION);
++		if (ver == CONN_HW_VER_ID)
++			break;
++		msleep(20);
++	}
++
++	if (ver != CONN_HW_VER_ID) {
++		dev_err(cs->dev,
++			"CONNSYS version mismatch: expected 0x%08x got 0x%08x\n",
++			CONN_HW_VER_ID, ver);
++		return -ETIMEDOUT;
++	}
++
++	cfg = readl(cs->top_misc_off + CONN_TOP_MISC_OFF_CONFIG);
++	hw_ver = readl(cs->mcu + CONN_MCU_HW_VER);
++	fw_ver = readl(cs->mcu + CONN_MCU_FW_VER);
++
++	dev_info(cs->dev,
++		 "CONNSYS ready: ver=0x%08x cfg=0x%08x hw=0x%08x fw=0x%08x adie=0x%x\n",
++		 ver, cfg, hw_ver, fw_ver, cs->adie_id);
++
++	if ((cfg & 0xf) != 0x1)
++		dev_warn(cs->dev, "unexpected CONNSYS config id 0x%x\n", cfg & 0xf);
++	if ((hw_ver & 0xffff) != CONN_HW_VER_EXPECT)
++		dev_warn(cs->dev, "unexpected CONNSYS hw ver 0x%08x\n", hw_ver);
++
++	return 0;
++}
++
++static void mtk_connsys_program_regs(struct mtk_connsys *cs)
++{
++	/* conn2ap access EMI hardware mode with sleep protect */
++	connsys_set_bits(cs->top_misc_on, CONN_TOP_MISC_ON_EMI_SLPPROT, BIT(0));
++
++	/* BT and Wi-Fi firmware entry points */
++	writel(0xf0170000, cs->mcu + CONN_MCU_BT_EMI_ENTRY);
++	writel(0xf02a0000, cs->mcu + CONN_MCU_WF_EMI_ENTRY);
++
++	/* XO oscillator control (co-clock mode) */
++	connsys_clr_bits(cs->top_misc_on, CONN_TOP_MISC_ON_RC_OSC_CTL_0,
++			 BIT(7));
++	connsys_update(cs->top_misc_on, CONN_TOP_MISC_ON_OSC_CTL_2,
++		       0xff00, 0x600);
++	connsys_update(cs->top_misc_on, CONN_TOP_MISC_ON_OSC_CTL,
++		       0xffff, 0x708);
++	connsys_clr_bits(cs->top_misc_on, CONN_TOP_MISC_ON_OSC_CTL_2, BIT(0));
++
++	/* Identify primary A-die (MT6631) to the MCU */
++	connsys_set_bits(cs->top_misc_on, CONN_TOP_MISC_ON_RSV, BIT(8));
++
++	/* Bus timeout and MCU memory power-down delay */
++	writel(0x90000002, cs->mcu + CONN_MCU_BUSHANGCR);
++	connsys_update(cs->conn_rgu_on, CONN_RGU_ON_MCU_MEM_PDN_DELAY,
++		       0xf0000, 0x40000);
++}
++
++static int mtk_connsys_poll_idle(struct mtk_connsys *cs)
++{
++	u32 val;
++	int i;
++
++	for (i = 0; i < 40; i++) {
++		val = readl(cs->mcu + CONN_MCU_COM_REG0);
++		if (val == 0x1d1e)
++			return 0;
++		usleep_range(5000, 6000);
++	}
++
++	dev_err(cs->dev, "CONNSYS MCU did not reach idle loop (0x%08x)\n", val);
++	return -ETIMEDOUT;
++}
++
++static int mtk_connsys_power_on(struct mtk_connsys *cs)
++{
++	u32 val;
++	int ret;
++
++	mtk_connsys_emi_remap(cs);
++
++	ret = mtk_connsys_vcn18_ctrl(cs, true);
++	if (ret) {
++		dev_err(cs->dev, "failed to enable VCN18/VCN33 rails: %d\n", ret);
++		return ret;
++	}
++	mtk_connsys_pinmux(cs, true);
++	udelay(150);
++
++	/* co-clock mode: VCN28 is not under hardware control */
++	mtk_connsys_vcn28_mode(cs, false);
++	ret = mtk_connsys_vcn28_ctrl(cs, true);
++	if (ret) {
++		dev_err(cs->dev, "failed to enable VCN28 rail: %d\n", ret);
++		goto err_rails;
++	}
++
++	mtk_connsys_reset_assert(cs);
++
++	/* Unlock SPM CONNSYS power control registers */
++	regmap_update_bits(cs->scpsys, CONN_SCPSYS_POWERON_CFG,
++			   0xffff0001, 0x0b160001);
++
++	ret = clk_prepare_enable(cs->ccif_clk);
++	if (ret) {
++		dev_err(cs->dev, "failed to enable CCIF clock: %d\n", ret);
++		goto err_regs;
++	}
++
++	ret = pm_runtime_get_sync(cs->dev);
++	if (ret < 0) {
++		dev_err(cs->dev, "failed to power on CONN domain: %d\n", ret);
++		goto err_clk;
++	}
++	cs->domain_on = true;
++
++	val = readl(cs->ap_pccif4 + CONN_AP_PCCIF4_ACK);
++	dev_dbg(cs->dev, "AP_PCCIF_ACK before power-on: 0x%x\n", val);
++	regmap_write(cs->infracfg, CONN_INFRACFG_CON_STA, 0);
++	mdelay(5);
++	udelay(10);
++
++	ret = mtk_connsys_poll_chipid(cs);
++	if (ret)
++		goto err_power;
++
++	mtk_connsys_program_regs(cs);
++
++	ret = mtk_connsys_reset_deassert(cs);
++	if (ret) {
++		dev_err(cs->dev, "failed to release CONNSYS reset: %d\n", ret);
++		goto err_power;
++	}
++
++	ret = mtk_connsys_poll_idle(cs);
++	if (ret)
++		goto err_power;
++
++	msleep(20);
++	cs->powered = true;
++	return 0;
++
++err_power:
++	regmap_write(cs->infracfg, CONN_INFRACFG_CON_STA, 0);
++	pm_runtime_put_sync(cs->dev);
++	cs->domain_on = false;
++err_clk:
++	clk_disable_unprepare(cs->ccif_clk);
++err_regs:
++	mtk_connsys_vcn28_ctrl(cs, false);
++	mtk_connsys_pinmux(cs, false);
++	mtk_connsys_vcn18_ctrl(cs, false);
++	return ret;
++err_rails:
++	mtk_connsys_pinmux(cs, false);
++	mtk_connsys_vcn18_ctrl(cs, false);
++	return ret;
++}
++
++static int mtk_connsys_power_off(struct mtk_connsys *cs)
++{
++	if (!cs->powered)
++		return 0;
++
++	regmap_write(cs->infracfg, CONN_INFRACFG_CON_STA, 0);
++	if (cs->domain_on) {
++		pm_runtime_put_sync(cs->dev);
++		cs->domain_on = false;
++	}
++
++	/* Wait for any ongoing CCIF transaction before clearing the ACK */
++	udelay(100);
++	writel(0xff, cs->ap_pccif4 + CONN_AP_PCCIF4_ACK);
++
++	clk_disable_unprepare(cs->ccif_clk);
++
++	mtk_connsys_vcn28_ctrl(cs, false);
++	mtk_connsys_pinmux(cs, false);
++	mtk_connsys_vcn18_ctrl(cs, false);
++
++	cs->powered = false;
++	return 0;
++}
++
++static int mtk_connsys_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct device_node *pmic_np;
++	struct platform_device *pmic_pdev;
++	struct mt6397_chip *pmic;
++	struct reserved_mem *rmem;
++	struct device_node *rmem_np;
++	struct mtk_connsys *cs;
++	int ret;
++
++	cs = devm_kzalloc(dev, sizeof(*cs), GFP_KERNEL);
++	if (!cs)
++		return -ENOMEM;
++	cs->dev = dev;
++
++	cs->mcu = devm_platform_ioremap_resource_byname(pdev, "conn-mcu");
++	if (IS_ERR(cs->mcu))
++		return PTR_ERR(cs->mcu);
++	cs->hif_pdma = devm_platform_ioremap_resource_byname(pdev, "conn-hif-pdma");
++	if (IS_ERR(cs->hif_pdma))
++		return PTR_ERR(cs->hif_pdma);
++	cs->hif_on = devm_platform_ioremap_resource_byname(pdev, "conn-hif-on");
++	if (IS_ERR(cs->hif_on))
++		return PTR_ERR(cs->hif_on);
++	cs->mcu_cfg_on = devm_platform_ioremap_resource_byname(pdev, "conn-mcu-cfg-on");
++	if (IS_ERR(cs->mcu_cfg_on))
++		return PTR_ERR(cs->mcu_cfg_on);
++	cs->cirq = devm_platform_ioremap_resource_byname(pdev, "conn-cirq");
++	if (IS_ERR(cs->cirq))
++		return PTR_ERR(cs->cirq);
++	cs->top_misc_off = devm_platform_ioremap_resource_byname(pdev,
++								"conn-top-misc-off");
++	if (IS_ERR(cs->top_misc_off))
++		return PTR_ERR(cs->top_misc_off);
++	cs->top_misc_on = devm_platform_ioremap_resource_byname(pdev,
++							       "conn-top-misc-on");
++	if (IS_ERR(cs->top_misc_on))
++		return PTR_ERR(cs->top_misc_on);
++	cs->ap_pccif4 = devm_platform_ioremap_resource_byname(pdev, "ap-pccif4");
++	if (IS_ERR(cs->ap_pccif4))
++		return PTR_ERR(cs->ap_pccif4);
++	cs->ap_gpio = mtk_connsys_map_shared(pdev, "ap-gpio");
++	if (IS_ERR(cs->ap_gpio))
++		return PTR_ERR(cs->ap_gpio);
++	cs->iocfg_rt = mtk_connsys_map_shared(pdev, "iocfg-rt");
++	if (IS_ERR(cs->iocfg_rt))
++		return PTR_ERR(cs->iocfg_rt);
++	cs->conn_rgu_on = devm_platform_ioremap_resource_byname(pdev, "conn-rgu-on");
++	if (IS_ERR(cs->conn_rgu_on))
++		return PTR_ERR(cs->conn_rgu_on);
++
++	cs->infracfg = syscon_regmap_lookup_by_phandle(dev->of_node,
++						       "mediatek,infracfg");
++	if (IS_ERR(cs->infracfg))
++		return dev_err_probe(dev, PTR_ERR(cs->infracfg),
++				     "failed to get infracfg regmap\n");
++
++	cs->scpsys = syscon_regmap_lookup_by_phandle(dev->of_node,
++						     "mediatek,scpsys");
++	if (IS_ERR(cs->scpsys))
++		return dev_err_probe(dev, PTR_ERR(cs->scpsys),
++				     "failed to get scpsys regmap\n");
++
++	pmic_np = of_parse_phandle(dev->of_node, "mediatek,pmic", 0);
++	if (!pmic_np)
++		return dev_err_probe(dev, -EINVAL, "missing mediatek,pmic phandle\n");
++
++	pmic_pdev = of_find_device_by_node(pmic_np);
++	of_node_put(pmic_np);
++	if (!pmic_pdev)
++		return dev_err_probe(dev, -EPROBE_DEFER, "PMIC device not ready\n");
++
++	pmic = dev_get_drvdata(&pmic_pdev->dev);
++	put_device(&pmic_pdev->dev);
++	if (!pmic || !pmic->regmap)
++		return dev_err_probe(dev, -EPROBE_DEFER, "PMIC regmap not ready\n");
++	cs->pmic = pmic->regmap;
++
++	cs->ccif_clk = devm_clk_get(dev, "ccif");
++	if (IS_ERR(cs->ccif_clk))
++		return dev_err_probe(dev, PTR_ERR(cs->ccif_clk),
++				     "failed to get CCIF clock\n");
++
++	cs->vcn18 = devm_regulator_get(dev, "vcn18");
++	if (IS_ERR(cs->vcn18))
++		return dev_err_probe(dev, PTR_ERR(cs->vcn18),
++				     "failed to get vcn18 supply\n");
++	cs->vcn28 = devm_regulator_get(dev, "vcn28");
++	if (IS_ERR(cs->vcn28))
++		return dev_err_probe(dev, PTR_ERR(cs->vcn28),
++				     "failed to get vcn28 supply\n");
++	cs->vcn33_bt = devm_regulator_get(dev, "vcn33-bt");
++	if (IS_ERR(cs->vcn33_bt))
++		return dev_err_probe(dev, PTR_ERR(cs->vcn33_bt),
++				     "failed to get vcn33-bt supply\n");
++
++	cs->consys_rst = devm_reset_control_get_exclusive(dev, "consys");
++	if (IS_ERR(cs->consys_rst))
++		return dev_err_probe(dev, PTR_ERR(cs->consys_rst),
++				     "failed to get CONNSYS reset\n");
++
++	rmem_np = of_parse_phandle(dev->of_node, "memory-region", 0);
++	if (rmem_np) {
++		rmem = of_reserved_mem_lookup(rmem_np);
++		of_node_put(rmem_np);
++		if (rmem) {
++			cs->emi_base = rmem->base;
++			cs->emi_size = rmem->size;
++		}
++	}
++	if (!cs->emi_base)
++		dev_warn(dev, "no CONNSYS reserved memory found\n");
++
++	/* MT6789 boards pair the SoC with the primary MT6631 A-die */
++	cs->adie_id = MT6789_ADIE_PRIMARY;
++
++	platform_set_drvdata(pdev, cs);
++	pm_runtime_enable(dev);
++
++	/* Bring the subsystem up once to validate the hardware path */
++	ret = mtk_connsys_power_on(cs);
++	if (ret) {
++		dev_err(dev, "CONNSYS power-on self-test failed: %d\n", ret);
++		pm_runtime_disable(dev);
++		return ret;
++	}
++
++	mtk_connsys_power_off(cs);
++	return 0;
++}
++
++static void mtk_connsys_remove(struct platform_device *pdev)
++{
++	struct mtk_connsys *cs = platform_get_drvdata(pdev);
++
++	mtk_connsys_power_off(cs);
++	pm_runtime_disable(cs->dev);
++}
++
++static const struct of_device_id mtk_connsys_of_match[] = {
++	{ .compatible = "mediatek,mt6789-consys" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, mtk_connsys_of_match);
++
++static struct platform_driver mtk_connsys_driver = {
++	.probe = mtk_connsys_probe,
++	.remove = mtk_connsys_remove,
++	.driver = {
++		.name = "mtk-connsys",
++		.of_match_table = mtk_connsys_of_match,
++	},
++};
++module_platform_driver(mtk_connsys_driver);
++
++MODULE_DESCRIPTION("MediaTek MT6789 CONNSYS core power sequencing driver");
++MODULE_LICENSE("GPL");
+-- 
+2.47.3
+

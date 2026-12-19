@@ -20,6 +20,7 @@ pmdomain/0002-dt-bindings-mfd-mediatek-add-MT6789-SCPSYS-compatibl.patch
 pmdomain/0003-pmdomain-mediatek-add-MT6789-power-domains.patch
 pmdomain/0004-pmdomain-mediatek-add-MT6789-MFG-domain-supplies-and.patch
 pmdomain/0005-soc-mediatek-regulator-coupler-add-MT6789-support.patch
+pmdomain/0006-pmdomain-mediatek-add-MT6789-CONN-power-domain-sequencing.patch
 ufs/0001-dt-bindings-ufs-mediatek-describe-the-MT6789-host.patch
 gpu/0001-dt-bindings-gpu-arm-mali-bifrost-add-MT6789-compatible.patch
 gpu/0002-drm-panfrost-add-MT6789-Mali-G57-MC2-compatible.patch
@@ -110,3 +111,11 @@ sensorhub/0002-iio-add-MT6789-SCP-sensorhub-driver.patch
 sensorhub/0003-arm64-dts-mediatek-add-MT6789-SCP-and-sensorhub.patch
 arm64-dts/0014-arm64-dts-mediatek-reserve-MT6789-firmware-regions.patch
 arm64-dts/0015-arm64-dts-mediatek-add-MT6789-CONNSYS-reserved-memory.patch
+consys/0001-dt-bindings-soc-mediatek-add-MT6789-CONNSYS-BTIF-and-Wi-Fi.patch
+consys/0002-watchdog-mediatek-add-MT6789-TOPRGU-reset-data.patch
+consys/0003-arm64-dts-mediatek-add-MT6789-CONNSYS-Wi-Fi-and-BTIF.patch
+consys/0004-soc-mediatek-add-MT6789-CONNSYS-core-driver.patch
+consys/0005-soc-mediatek-mtk-connsys-load-MT6789-ROM-patch-images.patch
+consys/0006-soc-mediatek-add-MT6789-BTIF-serial-transport-driver.patch
+consys/0007-soc-mediatek-mtk-connsys-expose-the-BTIF-Bluetooth-transport.patch
+consys/0008-Bluetooth-hci_mtk_btif-add-MT6789-CONNSYS-BTIF-HCI-transport.patch
