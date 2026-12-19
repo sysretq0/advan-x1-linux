@@ -1,9 +1,11 @@
 # Upstream submission
 
-The MT6789 work is split into nine series under `patches/`.
-Each directory is a standalone series with its own cover letter
-(`0000-cover-letter.patch`) and `base-commit: v7.4-rc6`. Cover letters are
-documentation only and are not listed in `patches/series`; the
+The MT6789 work is split into thirteen series under `patches/`.
+Each directory is a standalone series with `base-commit: v7.4-rc6`.
+The existing base series carry their own cover letter
+(`0000-cover-letter.patch`); the newer SPI, touch, SCP and sensorhub series
+still need cover letters and per-patch numbering before sending. Cover
+letters are documentation only and are not listed in `patches/series`; the
 `base-commit` is the v7.4-rc6 commit hash
 `292ac9b693fa0ccb541abb54c60a8507507ce364`.
 
@@ -18,13 +20,20 @@ documentation only and are not listed in `patches/series`; the
 | 5 | `ufs/` | 1 | UFS host binding |
 | 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
 | 7 | `watchdog/` | 1 | MTK watchdog binding |
-| 8 | `arm64-dts/` | 13 | board/SoC device trees, GPU/watchdog, fixes |
+| 8 | `arm64-dts/` | 14 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts |
 | 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
+| 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
+| 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (depends on display panel label) |
+| 12 | `scp/` | 2 | MT6789 SCP RV55 remoteproc |
+| 13 | `sensorhub/` | 3 | MT6789 SCP sensorhub IIO |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
 the GPU/watchdog compatibles), so send it only after they are accepted (or at
 least reviewed). `display` uses the bindings and drivers of all preceding
-series, so send it last. The first five series are independent of each other.
+series, so send it last among those; `touch` depends on the display panel
+label and should follow it. `scp` and `sensorhub` are independent of display
+but sensorhub depends on the SCP driver. The first five series are
+independent of each other.
 
 ## Recipients
 
@@ -216,13 +225,17 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 - [x] `patches/series` applies cleanly to `v7.4-rc6` / current mainline.
 - [x] `checkpatch --strict` reports no errors; expected new-file MAINTAINERS
-      warnings, the pinctrl pin-table `MTK_PIN(` CHECKs and four intentional `udelay()`
-      CHECKs in atomic paths remain.
+      warnings, the pinctrl pin-table `MTK_PIN(` CHECKs, the `display/0052`
+      alignment CHECKs and four intentional `udelay()` CHECKs in atomic paths
+      remain.
 - [x] `dt_binding_check` and `dtbs_check` are clean.
 - [x] The board boots from a healthy rootfs and the result is quoted in the
       cover letter ("Tested-by" only if someone else ran it). The display
       series boots the Gentoo f2fs rootfs to the Plasma Mobile desktop with
       correct colour after the 1024-entry gamma LUT fix (`display/0061`).
+      Display, touch and the SCP RV55 sensorhub are hardware-verified and
+      working; the SCP/sensorhub series still needs upstream cleanup before
+      it is ready to send.
 - [ ] Provenance of the MediaTek-copyright files is resolved (permission
       and `Co-developed-by:` / sign-offs from the original authors).
 - [x] Each cover letter has a real subject, a summary and `base-commit`.

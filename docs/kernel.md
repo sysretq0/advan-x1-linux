@@ -18,8 +18,12 @@ developed and apply-tested on. Bumping the base means re-running
 | ufs | 0001 | MT6789 UFS host binding |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | watchdog | 0001 | MTK watchdog MT6789 compatible |
-| arm64-dts | 0001-0013 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl |
+| arm64-dts | 0001-0014 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl, firmware-region carveouts |
 | display | 0001-0061 | MT6789 display pipeline (mmsys, mutex, DRM/KMS DDP/DSI/DSC, panel, PHY, I2C6, PWM, SMI/IOMMU, GCE, DTS wiring) |
+| spi | 0001-0002 | MT6789 SPI binding and spi-mt65xx compatible/data |
+| touch | 0001-0003 | Chipone ICNL9922C SPI TDDI binding, driver and Advan X1 wiring |
+| scp | 0001-0002 | MT6789 SCP RV55 remoteproc binding and driver |
+| sensorhub | 0001-0003 | MT6789 SCP sensorhub IIO binding, driver and Advan X1 wiring |
 
 The display fixups were merged from the `display-v2` branch into `main`
 (PR #1); the register work, boot logs and conclusions are kept in
@@ -27,6 +31,13 @@ The display fixups were merged from the `display-v2` branch into `main`
 series includes the full 1024-entry 12-bit gamma LUT fix (`display/0061`):
 with it the board boots to the Plasma Mobile desktop with correct colour,
 superseding the earlier rainbow-colour/gamma issue.
+
+Touch (Chipone ICNL9922C SPI TDDI) and the SCP RV55 sensorhub are also
+hardware-verified and working, including the IIO accelerometer, gyroscope,
+magnetometer, light and proximity sensors. The SCP/sensorhub series is not
+yet upstream-ready (bootloader SCP handover, SiP/IIO cleanup and
+reserved-memory audit still pending); see `patches/scp/` and
+`patches/sensorhub/`.
 
 Notes:
 
@@ -82,9 +93,9 @@ structure or user-visible policy and need on-device validation first:
 | Watchdog reboot-mode | `07-dts` watchdog node / MTK watchdog binding | Adds bootloader/recovery reboot-reason support through a `syscon`/`simple-mfd` compatible tuple and `reboot-mode` child. It is a feature and a binding-shape choice rather than a correctness fix; revisit if userspace needs reboot-reason reporting. |
 | DSI suspend/resume refinements | `06-display/0010` and related patches | The current series already has runtime-PM/error-path, takeover and polling fixes; remaining cold-restore and suspend ordering differences (`mtk_dsi_poweroff()` mode guard, takeover clock-lane LP state and PM put ordering) need real s2idle/DPMS hardware runs before changing the sequence. |
 
-Not included in this series: the touchscreen (`chipone,icnl9922c-ts`) and the
-old calibrated 113-step backlight brightness curve; both are peripheral or
-UI policy outside display-pipeline bring-up.
+Not included in this series: the old calibrated 113-step backlight
+brightness curve (UI policy outside display-pipeline bring-up; the
+touchscreen is included in the separate `touch/` series).
 
 Also keep the current binding rule: do not absorb unrelated maintainer
 names from the older tree into new bindings; new bindings remain authored
@@ -100,7 +111,8 @@ ownership.
   watchdog, pstore, pwrap/MT6366, SCPSYS, UFS, rootfs basics (ext4/f2fs
   including f2fs compression codecs, exFAT), USB gadget, plus build-speed
   settings (no debug info, no lockdep), plus the Mali-G57 MC2 GPU
-  (Panfrost and the MT6789 MFGCFG gate clock).
+  (Panfrost and the MT6789 MFGCFG gate clock), SPI, Chipone ICNL9922C
+  touchscreen, SCP RV55 remoteproc and SCP sensorhub IIO drivers.
 - `mobile-perf.configfrag` - distro policy: uclamp, PSI, MGLRU, built-in
   zram/zswap (lz4/zstd backends for systemd-zram-generator), compressed
   firmware and AF_ALG crypto, LSM/hardening baseline, BBR, nftables NAT,
