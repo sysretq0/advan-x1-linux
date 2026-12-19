@@ -35,8 +35,21 @@ PDA scatter packets to match the vendor TX header, sends
 `QUERY_PENDING_ERROR` after the scatter and before `WIFI_START` to check
 whether the ROM command path is still alive, and logs `on_misc`, the MCU
 programming counter and the AP window before the download, after the
-scatter and before the start.  Its boot test is pending.  Do not claim
-Wi-Fi support in status tables until the MCU start log is confirmed on
+scatter and before the start.  Its hardware boot (2026-12-20) answered
+the ping (eid=3, status=0), so the ROM command path is alive after the
+scatter, but `WIFI_START` (seq 13) still timed out after 3 s with
+`on_misc` moving `0x2 -> 0x4` (INIT_DONE cleared, N9_DONE set), no
+CMD_RESULT and the programming counter frozen at 139230.  A vendor
+gen4m trace confirmed the sequence matches on region order, EMI
+offsets, download mode, start payload and CMD_RESULT wait, with no
+extra step between scatter and start and no EMI MPU toggle on MT6789.
+`wifi/0006` readback-verifies both DL_TO_EMI regions against the
+firmware image and logs the EMI remap register immediately before
+`WIFI_START`, diagnostic only.  A mismatch points at the EMI write
+path; a match exonerates EMI content and leaves the start transition
+itself as the suspect, with the second-header PQ ID (vendor 0, ours
+`0x8000`) as the next separate one-variable test.  Do not claim Wi-Fi
+support in status tables until the MCU start log is confirmed on
 hardware.
 
 ## What is already in place
@@ -210,9 +223,16 @@ mailbox words.
 zeros the second-header PQ ID of PDA scatter packets to match the vendor
 init header, sends `QUERY_PENDING_ERROR` after the scatter and before
 `WIFI_START`, and logs `on_misc`, the programming counter and the AP
-window around the download and start transitions.  All five patches
-compile cleanly and pass `checkpatch --strict`; hardware verification of
-`wifi/0005` is pending.
+window around the download and start transitions.  Hardware-verified
+2026-12-20: ping answered, `WIFI_START` still timed out (see status
+above).
+
+`patches/wifi/0006-net-wireless-mediatek-verify-MT6789-WFSYS-EMI-regions-before-start.patch`
+readback-verifies the DL_TO_EMI regions and logs the EMI remap state
+before `WIFI_START`.  All six patches pass `checkpatch --strict`;
+hardware verification of `wifi/0006` is pending.  Expect either
+`EMI verify ok` for both regions (EMI content exonerated) or
+`EMI verify mismatch` with the first bad offset (EMI write path bug).
 
 ## First implementation steps
 

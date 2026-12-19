@@ -1,0 +1,169 @@
+From 0f7202059724382129f692bcb06bc28a5c034dbc Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 04:59:32 +0700
+Subject: [PATCH] net: wireless: mediatek: verify MT6789 WFSYS EMI regions
+ before start
+
+The wifi/0005 boot answered the post-scatter QUERY_PENDING_ERROR
+ping (eid=3, status=0), so the ROM command path is alive after the
+scatter, but WIFI_START still timed out with on_misc moving
+0x2 -> 0x4 (INIT_DONE cleared, N9_DONE set), no CMD_RESULT, and the
+programming counter frozen. The vendor gen4m sequence matches this
+driver on region order, EMI offsets, download mode, start payload
+and CMD_RESULT wait, with no extra step between scatter and start.
+
+Readback-verify both DL_TO_EMI regions against the firmware image
+and log the EMI remap register immediately before WIFI_START.
+Diagnostic only: log and continue either way. A mismatch points at
+the EMI write path (base, offset or mapping); a match exonerates EMI
+content and leaves the start transition itself as the suspect, with
+the second-header PQ ID as the next separate test.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../wireless/mediatek/mt6789/mt6789-wmac.c    | 38 ++++++++++++++
+ drivers/soc/mediatek/mtk-connsys.c            | 52 +++++++++++++++++++
+ include/linux/soc/mediatek/mtk-connsys.h      |  1 +
+ 3 files changed, 91 insertions(+)
+
+diff --git a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+index 8af13230a..86d50be4e 100644
+--- a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
++++ b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+@@ -919,6 +919,43 @@ static int mt6789_wmac_download_region(struct mt6789_wmac *wm,
+ 	return mt6789_wmac_tx_wait_last(wm);
+ }
+ 
++/*
++ * Readback-verify the DL_TO_EMI regions against the firmware image,
++ * immediately before WIFI_START.  Diagnostic only: log the result and
++ * continue either way, so the boot behaviour is otherwise unchanged.
++ * A mismatch points at the EMI write path; a match exonerates EMI
++ * content and leaves the start transition itself as the suspect.
++ */
++static void mt6789_wmac_verify_emi_regions(struct mt6789_wmac *wm,
++					   const struct firmware *fw,
++					   const struct mt6789_fw_trailer *trailer)
++{
++	u32 offset = 0;
++	int i;
++
++	for (i = 0; i < trailer->n_region; i++) {
++		const struct mt6789_fw_region *region =
++			(const void *)((const u8 *)trailer -
++				       (trailer->n_region - i) *
++				       sizeof(*region));
++		u32 len = le32_to_cpu(region->len);
++
++		if (!(region->feature_set & MT6789_FW_FEATURE_NOT_DL) &&
++		    (region->feature_set & MT6789_FW_FEATURE_DL_TO_EMI)) {
++			u32 addr = le32_to_cpu(region->addr);
++			int ret;
++
++			ret = mtk_connsys_emi_verify(addr &
++						     MT6789_WFSYS_EMI_ADDR_MASK,
++						     fw->data + offset, len);
++			dev_info(wm->dev,
++				 "EMI region %d verify %s (ret %d)\n",
++				 i, ret ? "FAILED" : "ok", ret);
++		}
++		offset += len;
++	}
++}
++
+ static int mt6789_wmac_boot_firmware(struct mt6789_wmac *wm)
+ {
+ 	const struct firmware *fw;
+@@ -1012,6 +1049,7 @@ static int mt6789_wmac_boot_firmware(struct mt6789_wmac *wm)
+ 	}
+ 
+ 	mt6789_wmac_log_stage(wm, "post-scatter");
++	mt6789_wmac_verify_emi_regions(wm, fw, trailer);
+ 	mt6789_wmac_ping_mcu(wm);
+ 	mt6789_wmac_log_stage(wm, "pre-start");
+ 
+diff --git a/drivers/soc/mediatek/mtk-connsys.c b/drivers/soc/mediatek/mtk-connsys.c
+index d1b05b37e..ac311081a 100644
+--- a/drivers/soc/mediatek/mtk-connsys.c
++++ b/drivers/soc/mediatek/mtk-connsys.c
+@@ -29,6 +29,7 @@
+ #include <linux/pm_runtime.h>
+ #include <linux/regmap.h>
+ #include <linux/slab.h>
++#include <linux/unaligned.h>
+ #include <linux/wait.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/reset.h>
+@@ -1119,6 +1120,57 @@ int mtk_connsys_emi_write(unsigned int offset, const void *buf, size_t len)
+ }
+ EXPORT_SYMBOL_GPL(mtk_connsys_emi_write);
+ 
++/*
++ * Readback-verify a region previously written with mtk_connsys_emi_write()
++ * and log the EMI window state.  Bring-up diagnostic: the Wi-Fi firmware
++ * start path dies before replying, and this separates a wrong EMI write
++ * (base, offset or mapping) from a firmware-side failure.  Returns 0 on
++ * match, -EBADMSG on the first mismatching word.
++ */
++int mtk_connsys_emi_verify(unsigned int offset, const void *buf, size_t len)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++	const u8 *want = buf;
++	u32 emi_map = 0;
++	size_t i;
++
++	if (!cs || !cs->emi)
++		return -ENODEV;
++	if (offset > cs->emi_size || len > cs->emi_size - offset)
++		return -EINVAL;
++
++	regmap_read(cs->infracfg, CONN_INFRACFG_EMI_MAP, &emi_map);
++
++	for (i = 0; i + 4 <= len; i += 4) {
++		u32 got = readl(cs->emi + offset + i);
++		u32 exp = get_unaligned_le32(want + i);
++
++		if (got != exp) {
++			dev_err(cs->dev,
++				"EMI verify mismatch at +0x%zx: got 0x%08x want 0x%08x (emi_base %pa size %zu emi_map 0x%08x)\n",
++				offset + i, got, exp, &cs->emi_base,
++				cs->emi_size, emi_map);
++			return -EBADMSG;
++		}
++	}
++	for (; i < len; i++) {
++		u8 got = readb(cs->emi + offset + i);
++
++		if (got != want[i]) {
++			dev_err(cs->dev,
++				"EMI verify mismatch at +0x%zx: got 0x%02x want 0x%02x (emi_base %pa size %zu emi_map 0x%08x)\n",
++				offset + i, got, want[i], &cs->emi_base,
++				cs->emi_size, emi_map);
++			return -EBADMSG;
++		}
++	}
++
++	dev_info(cs->dev,
++		 "EMI verify ok: offset 0x%x len %zu emi_base %pa emi_map 0x%08x\n",
++		 offset, len, &cs->emi_base, emi_map);
++	return 0;
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_emi_verify);
+ 
+ int mtk_connsys_wmt_func_ctrl(u8 type, bool enable)
+ {
+diff --git a/include/linux/soc/mediatek/mtk-connsys.h b/include/linux/soc/mediatek/mtk-connsys.h
+index dcfe54137..cc2de2a20 100644
+--- a/include/linux/soc/mediatek/mtk-connsys.h
++++ b/include/linux/soc/mediatek/mtk-connsys.h
+@@ -21,6 +21,7 @@ typedef void (*mtk_connsys_stp_rx_cb_t)(void *ctx, const u8 *data, size_t len);
+ 
+ bool mtk_connsys_is_ready(void);
+ int mtk_connsys_emi_write(unsigned int offset, const void *buf, size_t len);
++int mtk_connsys_emi_verify(unsigned int offset, const void *buf, size_t len);
+ int mtk_connsys_wmt_func_ctrl(u8 type, bool enable);
+ int mtk_connsys_stp_send(u8 type, const u8 *data, size_t len);
+ int mtk_connsys_stp_register_rx(u8 type, mtk_connsys_stp_rx_cb_t cb, void *ctx);
+-- 
+2.43.0
+

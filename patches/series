@@ -125,3 +125,4 @@ wifi/0002-net-wireless-mediatek-load-MT6789-WFSYS-RAM-code.patch
 wifi/0003-net-wireless-mediatek-extend-the-MT6789-WFSYS-load-diagnostics.patch
 wifi/0004-net-wireless-mediatek-fix-the-MT6789-WFSYS-PDMA-global-config.patch
 wifi/0005-net-wireless-mediatek-probe-the-MT6789-WFSYS-MCU-after-the-scatter.patch
+wifi/0006-net-wireless-mediatek-verify-MT6789-WFSYS-EMI-regions-before-start.patch
