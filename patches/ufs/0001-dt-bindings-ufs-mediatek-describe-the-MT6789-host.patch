@@ -1,7 +1,7 @@
 From 22665d0a245ad5e3e11845d91847aa302a8fce95 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 20:27:30 +0700
-Subject: [PATCH] dt-bindings: ufs: mediatek: describe the MT6789 host
+Subject: [PATCH 1/1] dt-bindings: ufs: mediatek: describe the MT6789 host
 
 Add a MT6789-specific compatible with the MT8183 fallback. The MT6789
 UFS host uses seven clocks, has no separate PHY node, and exposes HCI,

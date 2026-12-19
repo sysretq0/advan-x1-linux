@@ -18,11 +18,11 @@ fault in the display IOMMU.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 77 +++++++++++++++++++++++--
- 1 file changed, 73 insertions(+), 4 deletions(-)
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 82 ++++++++++++++++++++++++++++++---
+ 1 file changed, 76 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index 14921e24a..065aef57e 100644
+index 14921e24a..7ecb3b863 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 @@ -24,14 +24,19 @@
@@ -67,7 +67,7 @@ index 14921e24a..065aef57e 100644
  	const u32 blend_modes;
  	const u32 *formats;
  	size_t num_formats;
-@@ -260,22 +273,56 @@ void mtk_ovl_clk_disable(struct device *dev)
+@@ -260,22 +273,57 @@ void mtk_ovl_clk_disable(struct device *dev)
  void mtk_ovl_start(struct device *dev)
  {
  	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
@@ -75,11 +75,14 @@ index 14921e24a..065aef57e 100644
 +	unsigned int reg;
 +	unsigned int i;
  
- 	if (ovl->data->smi_id_en) {
+-	if (ovl->data->smi_id_en) {
 -		unsigned int reg;
 -
++	if (ovl->data->smi_id_en || ovl->data->force_relay_mode) {
  		reg = readl(ovl->regs + DISP_REG_OVL_DATAPATH_CON);
- 		reg = reg | OVL_LAYER_SMI_ID_EN;
+-		reg = reg | OVL_LAYER_SMI_ID_EN;
++		if (ovl->data->smi_id_en)
++			reg |= OVL_LAYER_SMI_ID_EN;
 +		if (ovl->data->force_relay_mode)
 +			reg |= OVL_GCLAST_EN | OVL_OUTPUT_CLAMP;
  		writel_relaxed(reg, ovl->regs + DISP_REG_OVL_DATAPATH_CON);
@@ -128,7 +131,7 @@ index 14921e24a..065aef57e 100644
  	if (ovl->data->smi_id_en) {
  		unsigned int reg;
  
-@@ -637,6 +684,26 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+@@ -637,6 +685,26 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
  	priv->data = of_device_get_match_data(dev);
  	platform_set_drvdata(pdev, priv);
  
@@ -155,7 +158,7 @@ index 14921e24a..065aef57e 100644
  	ret = devm_request_irq(dev, irq, mtk_disp_ovl_irq_handler,
  			       IRQF_TRIGGER_NONE, dev_name(dev), priv);
  	if (ret < 0)
-@@ -757,6 +824,8 @@ static const struct mtk_disp_ovl_data mt6789_ovl_driver_data = {
+@@ -757,6 +825,8 @@ static const struct mtk_disp_ovl_data mt6789_ovl_driver_data = {
  	.layer_nr = 4,
  	.fmt_rgb565_is_0 = true,
  	.smi_id_en = true,
