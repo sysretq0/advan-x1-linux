@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 initramfs/src/init
 initramfs/src/test_init
+
+# Local stock-extracted firmware blobs staged for bring-up testing
+initramfs/lib/firmware/
