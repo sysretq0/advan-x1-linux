@@ -1,0 +1,440 @@
+From 8493396e785735e4d44bf741983fc4f374cdbdb5 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:47:09 +0000
+Subject: [PATCH] remoteproc: mediatek: add MT6789 modem firmware loader
+
+Add a remoteproc driver that loads md1rom, md1drdi and md1dsp from
+/lib/firmware into reserved memory, controls the MD power domain and
+supplies, resets CCIF0 and releases the modem through the kernel CCCI
+SiP interface.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/remoteproc/Kconfig     |  16 ++
+ drivers/remoteproc/Makefile    |   1 +
+ drivers/remoteproc/mtk_modem.c | 374 +++++++++++++++++++++++++++++++++
+ 3 files changed, 391 insertions(+)
+ create mode 100644 drivers/remoteproc/mtk_modem.c
+
+diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
+index 48c12d1c5..a3603758c 100644
+--- a/drivers/remoteproc/Kconfig
++++ b/drivers/remoteproc/Kconfig
+@@ -84,6 +84,22 @@ config MTK_SCP_RV55
+ 	  If unsure, say N.
+ 
+ 
++config MTK_MODEM
++	tristate "MediaTek MT6789 Gen95 integrated modem firmware loader"
++	depends on (ARCH_MEDIATEK && OF) || COMPILE_TEST
++	depends on HAVE_ARM_SMCCC
++	select REGMAP
++	select REGULATOR
++	help
++	  Say y here to load and start the firmware of the integrated Gen95
++	  modem on MediaTek MT6789 SoCs.  The driver loads md1rom, md1drdi and
++	  md1dsp into reserved memory, controls the modem power domain and
++	  supplies, and releases the modem through the kernel CCCI interface.
++
++	  To compile this driver as a module, choose M here: the module will
++	  be called mtk_modem.
++
++
+ config OMAP_REMOTEPROC
+ 	tristate "OMAP remoteproc support"
+ 	depends on ARCH_OMAP4 || SOC_OMAP5 || SOC_DRA7XX
+diff --git a/drivers/remoteproc/Makefile b/drivers/remoteproc/Makefile
+index 8df2f0a18..b8e11445d 100644
+--- a/drivers/remoteproc/Makefile
++++ b/drivers/remoteproc/Makefile
+@@ -17,6 +17,7 @@ obj-$(CONFIG_IMX_DSP_REMOTEPROC)	+= imx_dsp_rproc.o
+ obj-$(CONFIG_INGENIC_VPU_RPROC)		+= ingenic_rproc.o
+ obj-$(CONFIG_MTK_SCP)			+= mtk_scp.o mtk_scp_ipi.o
+ obj-$(CONFIG_MTK_SCP_RV55)		+= mtk_scp_rv55.o
++obj-$(CONFIG_MTK_MODEM)			+= mtk_modem.o
+ obj-$(CONFIG_OMAP_REMOTEPROC)		+= omap_remoteproc.o
+ obj-$(CONFIG_WKUP_M3_RPROC)		+= wkup_m3_rproc.o
+ obj-$(CONFIG_DA8XX_REMOTEPROC)		+= da8xx_remoteproc.o
+diff --git a/drivers/remoteproc/mtk_modem.c b/drivers/remoteproc/mtk_modem.c
+new file mode 100644
+index 000000000..cd43ac59d
+--- /dev/null
++++ b/drivers/remoteproc/mtk_modem.c
+@@ -0,0 +1,374 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * MediaTek MT6789 Gen95 integrated modem firmware loader.
++ *
++ * Copyright (c) 2026 Diky Vinus
++ *
++ * The modem is represented as a remoteproc because its firmware images are
++ * loaded by the application processor and its execution is controlled by
++ * the same power and reset resources as a coprocessor.  The transport
++ * protocol is provided separately.
++ */
++
++#include <linux/arm-smccc.h>
++#include <linux/firmware.h>
++#include <linux/io.h>
++#include <linux/mfd/syscon.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/of_reserved_mem.h>
++#include <linux/platform_device.h>
++#include <linux/pm_domain.h>
++#include <linux/pm_runtime.h>
++#include <linux/regmap.h>
++#include <linux/regulator/consumer.h>
++#include <linux/remoteproc.h>
++#include <linux/soc/mediatek/mtk_sip_svc.h>
++
++#define MTK_CCCI_SMC_POWER_CONFIG	6
++#define MTK_CCCI_SMC_FLIGHT_MODE	7
++#define MTK_CCCI_PWR_BOOT_UP		0
++
++#define MTK_INFRA_AO_RST3_SET		0x150
++#define MTK_INFRA_AO_RST3_CLR		0x154
++#define MTK_INFRA_RST3_CCIF0_BIT	BIT(8)
++
++#define APCCIF_CON			0x000
++#define APCCIF_BUSY			0x004
++#define APCCIF_START			0x008
++#define APCCIF_TCHNUM			0x00c
++#define APCCIF_RCHNUM			0x010
++#define APCCIF_ACK			0x014
++#define APCCIF_CHDATA			0x100
++#define CCIF_SRAM_SIZE			512
++#define CCIF_RTBN_MAGIC			0x7274626e
++#define MD_NC_SMEM_MD_BASE		0x40000000
++#define NC_OFF_MDSS_DBG			0x00800800
++#define NC_SZ_MDSS_DBG			0x3800
++
++#define MTK_SPM_POWERON_CONFIG_EN	0x000
++#define MTK_SPM_POWERON_CONFIG_KEY	0x0b160001
++#define MTK_SPM_SRCLKEN_O1_REG		0x008
++
++struct mtk_modem {
++	struct device *dev;
++	void __iomem *ccif_ap;
++	void __iomem *ccif_md;
++	struct regmap *infracfg;
++	struct regmap *scpsys;
++	u32 srclken_o1;
++	u32 power_flow_config;
++	struct regulator *vmodem;
++	struct regulator *vsram;
++	struct dev_pm_domain_list *pd_list;
++	void __iomem *rom;
++	void __iomem *drdi;
++	void __iomem *dsp;
++	size_t rom_size;
++	size_t drdi_size;
++	size_t dsp_size;
++	const char *drdi_fw;
++	const char *dsp_fw;
++};
++
++static int mtk_modem_smc(u32 req, u32 subop, u32 arg,
++			 struct arm_smccc_res *res)
++{
++	long ret;
++
++	arm_smccc_smc(MTK_SIP_KERNEL_CCCI_CONTROL, req, subop, arg, 0, 0, 0, 0,
++		      res);
++	ret = (long)res->a0;
++	if (ret == SMCCC_RET_NOT_SUPPORTED)
++		return -EOPNOTSUPP;
++	return ret < 0 ? -EACCES : 0;
++}
++
++static void mtk_modem_ccif_reset(struct mtk_modem *modem)
++{
++	u32 i;
++
++	if (modem->infracfg) {
++		regmap_write(modem->infracfg, MTK_INFRA_AO_RST3_SET,
++			     MTK_INFRA_RST3_CCIF0_BIT);
++		usleep_range(10, 20);
++		regmap_write(modem->infracfg, MTK_INFRA_AO_RST3_CLR,
++			     MTK_INFRA_RST3_CCIF0_BIT);
++	}
++
++	for (i = 0; i < CCIF_SRAM_SIZE; i += 4) {
++		writel(0, modem->ccif_ap + APCCIF_CHDATA + i);
++		writel(0, modem->ccif_md + APCCIF_CHDATA + i);
++	}
++	writel(CCIF_RTBN_MAGIC,
++	       modem->ccif_ap + APCCIF_CHDATA + CCIF_SRAM_SIZE - 12);
++	writel(MD_NC_SMEM_MD_BASE + NC_OFF_MDSS_DBG,
++	       modem->ccif_ap + APCCIF_CHDATA + CCIF_SRAM_SIZE - 8);
++	writel(NC_SZ_MDSS_DBG,
++	       modem->ccif_ap + APCCIF_CHDATA + CCIF_SRAM_SIZE - 4);
++	writel(0xffffffff, modem->ccif_ap + APCCIF_ACK);
++	/* Publish the CCIF SRAM contents before releasing the reset. */
++	wmb();
++}
++
++static int mtk_modem_load(struct rproc *rproc, const struct firmware *fw)
++{
++	struct mtk_modem *modem = rproc->priv;
++	const struct firmware *drdi_fw, *dsp_fw;
++	int ret;
++
++	if (fw->size > modem->rom_size) {
++		dev_err(modem->dev, "md1rom too large: %zu > %zu\n",
++			fw->size, modem->rom_size);
++		return -EFBIG;
++	}
++
++	ret = request_firmware(&drdi_fw, modem->drdi_fw, modem->dev);
++	if (ret)
++		return dev_err_probe(modem->dev, ret, "failed to request %s\n",
++				     modem->drdi_fw);
++	if (drdi_fw->size > modem->drdi_size) {
++		dev_err(modem->dev, "md1drdi too large: %zu > %zu\n",
++			drdi_fw->size, modem->drdi_size);
++		ret = -EFBIG;
++		goto put_drdi;
++	}
++
++	ret = request_firmware(&dsp_fw, modem->dsp_fw, modem->dev);
++	if (ret) {
++		dev_err_probe(modem->dev, ret, "failed to request %s\n",
++			      modem->dsp_fw);
++		goto put_drdi;
++	}
++	if (dsp_fw->size > modem->dsp_size) {
++		dev_err(modem->dev, "md1dsp too large: %zu > %zu\n",
++			dsp_fw->size, modem->dsp_size);
++		ret = -EFBIG;
++		goto put_dsp;
++	}
++
++	memset_io(modem->rom, 0, modem->rom_size);
++	memset_io(modem->drdi, 0, modem->drdi_size);
++	memset_io(modem->dsp, 0, modem->dsp_size);
++	memcpy_toio(modem->rom, fw->data, fw->size);
++	memcpy_toio(modem->drdi, drdi_fw->data, drdi_fw->size);
++	memcpy_toio(modem->dsp, dsp_fw->data, dsp_fw->size);
++	/* Ensure all three firmware images are visible before boot. */
++	wmb();
++
++	release_firmware(dsp_fw);
++	release_firmware(drdi_fw);
++	return 0;
++
++put_dsp:
++	release_firmware(dsp_fw);
++put_drdi:
++	release_firmware(drdi_fw);
++	return ret;
++}
++
++static int mtk_modem_start(struct rproc *rproc)
++{
++	struct mtk_modem *modem = rproc->priv;
++	struct arm_smccc_res res;
++	int ret;
++
++	mtk_modem_ccif_reset(modem);
++
++	if (modem->vmodem) {
++		ret = regulator_set_voltage(modem->vmodem, 825000, 825000);
++		if (ret)
++			dev_warn(modem->dev, "failed to set vmodem: %d\n", ret);
++		ret = regulator_enable(modem->vmodem);
++		if (ret)
++			return ret;
++	}
++	if (modem->vsram) {
++		ret = regulator_set_voltage(modem->vsram, 825000, 825000);
++		if (ret)
++			dev_warn(modem->dev, "failed to set vsram: %d\n", ret);
++		ret = regulator_enable(modem->vsram);
++		if (ret)
++			goto err_vmodem;
++	}
++
++	if (modem->scpsys && (modem->power_flow_config & BIT(1)) &&
++	    modem->srclken_o1) {
++		regmap_write(modem->scpsys, MTK_SPM_POWERON_CONFIG_EN,
++			     MTK_SPM_POWERON_CONFIG_KEY);
++		regmap_update_bits(modem->scpsys, MTK_SPM_SRCLKEN_O1_REG,
++				   modem->srclken_o1, modem->srclken_o1);
++	}
++
++	mtk_modem_smc(MTK_CCCI_SMC_FLIGHT_MODE, 0, 0, &res);
++
++	ret = pm_runtime_resume_and_get(modem->dev);
++	if (ret)
++		goto err_vsram;
++
++	ret = mtk_modem_smc(MTK_CCCI_SMC_POWER_CONFIG, MTK_CCCI_PWR_BOOT_UP, 0,
++			    &res);
++	if (ret) {
++		dev_err(modem->dev, "modem boot SMC failed: %d\n", ret);
++		pm_runtime_put_sync(modem->dev);
++		goto err_vsram;
++	}
++	dev_info(modem->dev, "modem boot released: status=%#lx/%#lx\n",
++		 res.a1, res.a2);
++	pm_runtime_mark_last_busy(modem->dev);
++	return 0;
++
++err_vsram:
++	if (modem->vsram)
++		regulator_disable(modem->vsram);
++err_vmodem:
++	if (modem->vmodem)
++		regulator_disable(modem->vmodem);
++	return ret;
++}
++
++static int mtk_modem_stop(struct rproc *rproc)
++{
++	struct mtk_modem *modem = rproc->priv;
++
++	if (modem->vsram)
++		regulator_disable(modem->vsram);
++	if (modem->vmodem)
++		regulator_disable(modem->vmodem);
++	pm_runtime_put_sync(modem->dev);
++	return 0;
++}
++
++static const struct rproc_ops mtk_modem_ops = {
++	.start = mtk_modem_start,
++	.stop = mtk_modem_stop,
++	.load = mtk_modem_load,
++};
++
++static int mtk_modem_get_region(struct mtk_modem *modem, int index,
++				void __iomem **base, size_t *size)
++{
++	struct device_node *np = of_parse_phandle(modem->dev->of_node,
++						  "memory-region", index);
++	struct reserved_mem *rmem;
++
++	if (!np)
++		return -ENODEV;
++	rmem = of_reserved_mem_lookup(np);
++	of_node_put(np);
++	if (!rmem || !rmem->size)
++		return -EINVAL;
++	*base = devm_ioremap_wc(modem->dev, rmem->base, rmem->size);
++	if (!*base)
++		return -ENOMEM;
++	*size = rmem->size;
++	return 0;
++}
++
++static int mtk_modem_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct mtk_modem *modem;
++	const char *fw_name;
++	struct rproc *rproc;
++	int ret;
++
++	modem = devm_kzalloc(dev, sizeof(*modem), GFP_KERNEL);
++	if (!modem)
++		return -ENOMEM;
++	modem->dev = dev;
++
++	modem->ccif_ap = devm_platform_ioremap_resource_byname(pdev, "ccif-ap");
++	if (IS_ERR(modem->ccif_ap))
++		return PTR_ERR(modem->ccif_ap);
++	modem->ccif_md = devm_platform_ioremap_resource_byname(pdev, "ccif-md");
++	if (IS_ERR(modem->ccif_md))
++		return PTR_ERR(modem->ccif_md);
++
++	modem->infracfg = syscon_regmap_lookup_by_phandle(dev->of_node,
++							   "mediatek,infracfg");
++	if (IS_ERR(modem->infracfg))
++		return dev_err_probe(dev, PTR_ERR(modem->infracfg),
++				     "failed to lookup infracfg\n");
++	modem->scpsys = syscon_regmap_lookup_by_phandle_optional(dev->of_node,
++								 "mediatek,scpsys");
++	of_property_read_u32(dev->of_node, "mediatek,srclken-o1",
++			     &modem->srclken_o1);
++	of_property_read_u32(dev->of_node, "mediatek,power-flow-config",
++			     &modem->power_flow_config);
++
++	modem->vmodem = devm_regulator_get_optional(dev, "vmodem");
++	if (IS_ERR(modem->vmodem)) {
++		if (PTR_ERR(modem->vmodem) == -ENODEV)
++			modem->vmodem = NULL;
++		else
++			return dev_err_probe(dev, PTR_ERR(modem->vmodem),
++					     "failed to get vmodem\n");
++	}
++	modem->vsram = devm_regulator_get_optional(dev, "vsram");
++	if (IS_ERR(modem->vsram)) {
++		if (PTR_ERR(modem->vsram) == -ENODEV)
++			modem->vsram = NULL;
++		else
++			return dev_err_probe(dev, PTR_ERR(modem->vsram),
++					     "failed to get vsram\n");
++	}
++
++	ret = mtk_modem_get_region(modem, 0, &modem->rom, &modem->rom_size);
++	if (ret)
++		return dev_err_probe(dev, ret, "invalid md1rom region\n");
++	ret = mtk_modem_get_region(modem, 1, &modem->drdi, &modem->drdi_size);
++	if (ret)
++		return dev_err_probe(dev, ret, "invalid md1drdi region\n");
++	ret = mtk_modem_get_region(modem, 2, &modem->dsp, &modem->dsp_size);
++	if (ret)
++		return dev_err_probe(dev, ret, "invalid md1dsp region\n");
++
++	ret = of_property_read_string_index(dev->of_node, "firmware-name", 0,
++					    &fw_name);
++	if (ret)
++		return dev_err_probe(dev, ret, "missing md1rom firmware-name\n");
++	ret = of_property_read_string_index(dev->of_node, "firmware-name", 1,
++					    &modem->drdi_fw);
++	if (ret)
++		return dev_err_probe(dev, ret, "missing md1drdi firmware-name\n");
++	ret = of_property_read_string_index(dev->of_node, "firmware-name", 2,
++					    &modem->dsp_fw);
++	if (ret)
++		return dev_err_probe(dev, ret, "missing md1dsp firmware-name\n");
++
++	ret = devm_pm_domain_attach_list(dev, NULL, &modem->pd_list);
++	if (ret)
++		return ret;
++	ret = devm_pm_runtime_enable(dev);
++	if (ret)
++		return ret;
++
++	rproc = devm_rproc_alloc(dev, "mt6789-modem", &mtk_modem_ops,
++				 fw_name, 0);
++	if (!rproc)
++		return -ENOMEM;
++	rproc->priv = modem;
++	platform_set_drvdata(pdev, rproc);
++
++	return devm_rproc_add(dev, rproc);
++}
++
++static const struct of_device_id mtk_modem_of_match[] = {
++	{ .compatible = "mediatek,mt6789-modem" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, mtk_modem_of_match);
++
++static struct platform_driver mtk_modem_driver = {
++	.probe = mtk_modem_probe,
++	.driver = {
++		.name = "mtk-modem",
++		.of_match_table = mtk_modem_of_match,
++	},
++};
++module_platform_driver(mtk_modem_driver);
++
++MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
++MODULE_DESCRIPTION("MediaTek MT6789 Gen95 modem firmware loader");
++MODULE_LICENSE("GPL");
+-- 
+2.47.3
+

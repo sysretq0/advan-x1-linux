@@ -1,0 +1,121 @@
+From 538f20c6fda2fb85a40bd4dbab3f23dc1fb0900c Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:47:09 +0000
+Subject: [PATCH] dt-bindings: remoteproc: mediatek: add MT6789 modem
+
+Document the MT6789 Gen95 modem firmware loader, its reserved firmware
+regions, power domain, supplies and CCCI boot controls.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../remoteproc/mediatek,mt6789-modem.yaml     | 98 +++++++++++++++++++
+ 1 file changed, 98 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-modem.yaml
+
+diff --git a/Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-modem.yaml b/Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-modem.yaml
+new file mode 100644
+index 000000000..610f3bee8
+--- /dev/null
++++ b/Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-modem.yaml
+@@ -0,0 +1,98 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/remoteproc/mediatek,mt6789-modem.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: MediaTek MT6789 integrated modem firmware loader
++
++maintainers:
++  - Diky Vinus <dikyvinus@gmail.com>
++
++description:
++  The MT6789 Gen95 integrated modem is a firmware-driven subsystem booted by
++  the application processor through the kernel CCCI control interface. The
++  kernel loads its three firmware images into reserved DRAM regions and
++  starts the modem while managing its power domain and supplies.
++
++properties:
++  compatible:
++    const: mediatek,mt6789-modem
++
++  reg:
++    minItems: 2
++    maxItems: 2
++
++  reg-names:
++    items:
++      - const: ccif-ap
++      - const: ccif-md
++
++  power-domains:
++    maxItems: 1
++
++  vmodem-supply: true
++
++  vsram-supply: true
++
++  mediatek,infracfg:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description: Phandle to infracfg_ao for the CCIF0 reset controls.
++
++  mediatek,scpsys:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description: Phandle to the SCPSYS syscon for SPM power-on settings.
++
++  mediatek,srclken-o1:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: SRCLKEN O1 mask for the modem power-on sequence.
++
++  mediatek,power-flow-config:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description: Modem power flow configuration bits.
++
++  memory-region:
++    minItems: 3
++    maxItems: 3
++    description:
++      Reserved regions for the modemd1rom, md1drdi and md1dsp firmware images,
++      in that order.
++
++  firmware-name:
++    items:
++      - description: md1rom firmware image
++      - description: md1drdi firmware image
++      - description: md1dsp firmware image
++
++required:
++  - compatible
++  - reg
++  - reg-names
++  - power-domains
++  - mediatek,infracfg
++  - memory-region
++  - firmware-name
++
++additionalProperties: false
++
++examples:
++  - |
++    #include <dt-bindings/power/mediatek,mt6789-power.h>
++
++    modem@d0cf000 {
++        compatible = "mediatek,mt6789-modem";
++        reg = <0x10209000 0x1000>,
++              <0x1020a000 0x1000>;
++        reg-names = "ccif-ap", "ccif-md";
++        power-domains = <&spm MT6789_POWER_DOMAIN_MD>;
++        vmodem-supply = <&vmodem_reg>;
++        vsram-supply = <&vsram_core_reg>;
++        mediatek,infracfg = <&infracfg_ao>;
++        mediatek,scpsys = <&scpsys>;
++        mediatek,srclken-o1 = <0x200000>;
++        mediatek,power-flow-config = <0x12>;
++        memory-region = <&md1_rom>, <&md1_drdi>, <&md1_dsp>;
++        firmware-name = "mediatek/mt6789/md1rom.bin",
++                        "mediatek/mt6789/md1drdi.bin",
++                        "mediatek/mt6789/md1dsp.bin";
++    };
+-- 
+2.47.3
+

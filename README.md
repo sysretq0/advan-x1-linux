@@ -7,8 +7,8 @@ on upstream Linux, with a distro-neutral build/deploy layer.
 This repository is the distro-facing layer:
 
 - `patches/` - per-subsystem MT6789 series (clk, pinctrl, pwrap, pmdomain,
-  UFS, GPU, watchdog, arm64 DTS, display), applied in the order listed in
-  `patches/series`.
+  UFS, GPU, watchdog, arm64 DTS, display, SPI, touch, SCP, sensorhub, modem),
+  applied in the order listed in `patches/series`.
 - `config/` - kernel fragments: one scoped to the series, one for generic
   mobile tuning.
 - `build/` - prepare/configure/build/pack/deploy scripts.
@@ -45,9 +45,14 @@ Boot-critical support in this series is silicon-verified:
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
 | Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop with correct colour; 61-patch display series (GCE/CMDQ, MIPI-DSI/DSC, Chipone ICNL9922C, 1024-entry gamma LUT) merged from `display-v2`; see `docs/display-bringup.md` |
 
-Deferred (documented, not in the series yet): touch, audio, sensors,
-modem, camera, MMC (no SD card owned), LVTS, PMIC keys. Remaining display
-suspend/resume polish and vendor-quirk follow-ups are tracked in
+The SPI, touch, SCP RV55 sensorhub and modem firmware-handling series are
+included and pass checkpatch, `dt_binding_check`, `dtbs_check` and a cross
+compile; they are not yet hardware-validated. The kernel owns firmware upload
+and boot for the SCP and modem instead of relying on a bootloader preload.
+
+Still deferred (documented, not in the series yet): audio, camera, MMC (no SD
+card owned), LVTS, PMIC keys. Remaining display suspend/resume polish and
+vendor-quirk follow-ups are tracked in
 [`docs/kernel.md`](docs/kernel.md#deferred-absorption-from-advan-x1-mainline).
 
 ## Quick start

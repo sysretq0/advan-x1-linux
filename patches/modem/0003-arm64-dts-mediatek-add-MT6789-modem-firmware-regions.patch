@@ -1,0 +1,109 @@
+From 62127e534dfc2f6ba80eabb03795b2103dc05e17 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH] arm64: dts: mediatek: add MT6789 modem firmware regions
+
+Describe the MT6789 Gen95 modem firmware loader node and its md1rom,
+md1drdi and md1dsp reserved regions; enable the modem on the Advan X1
+with its vmodem and vsram supplies.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 35 +++++++++++++++++--
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 17 +++++++++
+ 2 files changed, 50 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 307c7a88a..4835cc706 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -56,6 +56,31 @@ scp_mem: memory@bf800000 {
+ 			reg = <0 0xbf800000 0 0x600000>;
+ 			no-map;
+ 		};
++
++		md_c_smem: memory@8c000000 {
++			reg = <0 0x8c000000 0 0x16a0000>;
++			no-map;
++		};
++
++		md_nc_smem: memory@8e000000 {
++			reg = <0 0x8e000000 0 0xe10000>;
++			no-map;
++		};
++
++		md1_rom: memory@dc000000 {
++			reg = <0 0xdc000000 0 0x13f0000>;
++			no-map;
++		};
++
++		md1_drdi: memory@e1400000 {
++			reg = <0 0xe1400000 0 0x80000>;
++			no-map;
++		};
++
++		md1_dsp: memory@e3200000 {
++			reg = <0 0xe3200000 0 0x6a0000>;
++			no-map;
++		};
+ 	};
+ 
+ 	backlight_lcd: backlight-lcd {
+@@ -138,7 +163,7 @@ vs2 {
+ 				regulator-always-on;
+ 			};
+ 
+-			vmodem {
++			mt6366_vmodem_reg: vmodem {
+ 				regulator-name = "vmodem";
+ 				regulator-min-microvolt = <500000>;
+ 				regulator-max-microvolt = <1293750>;
+@@ -222,7 +247,7 @@ vsram-others {
+ 				regulator-always-on;
+ 			};
+ 
+-			vsram-core {
++			mt6366_vsram_core_reg: vsram-core {
+ 				regulator-name = "vsram_core";
+ 				regulator-min-microvolt = <500000>;
+ 				regulator-max-microvolt = <1293750>;
+@@ -516,3 +541,9 @@ &scp_sensorhub {
+ 		       "0", "0", "1";
+ 	status = "okay";
+ };
++
++&modem {
++	vmodem-supply = <&mt6366_vmodem_reg>;
++	vsram-supply = <&mt6366_vsram_core_reg>;
++	status = "okay";
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index eca5833dd..45806e1d9 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -902,5 +902,22 @@ scp_sensorhub: sensorhub@10724000 {
+ 			mediatek,infracfg = <&infracfg_ao>;
+ 			status = "disabled";
+ 		};
++
++		modem: modem@d0cf000 {
++			compatible = "mediatek,mt6789-modem";
++			reg = <0 0x10209000 0 0x1000>,
++			      <0 0x1020a000 0 0x1000>;
++			reg-names = "ccif-ap", "ccif-md";
++			power-domains = <&spm MT6789_POWER_DOMAIN_MD>;
++			mediatek,infracfg = <&infracfg_ao>;
++			mediatek,scpsys = <&scpsys>;
++			mediatek,srclken-o1 = <0x200000>;
++			mediatek,power-flow-config = <0x12>;
++			memory-region = <&md1_rom>, <&md1_drdi>, <&md1_dsp>;
++			firmware-name = "mediatek/mt6789/md1rom.bin",
++					"mediatek/mt6789/md1drdi.bin",
++					"mediatek/mt6789/md1dsp.bin";
++			status = "disabled";
++		};
+ 	};
+ };
+-- 
+2.47.3
+
