@@ -26,19 +26,27 @@ need_sleepout_ulps and poll_for_idle driver-data flags:
   also explains the intermittent panel-init failures seen on this
   SoC: init commands raced each other.
 
-Use WRITE_ONCE() for the shared irq_data bitmask now that the polling
-paths read it with READ_ONCE().
+Use atomic operations for the shared irq_data bitmask now that the
+polling paths read it concurrently with the IRQ handler.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_dsi.c | 157 +++++++++++++++++++++++++++--
- 1 file changed, 152 insertions(+), 9 deletions(-)
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 166 ++++++++++++++++++++++++++++++++++---
+ 1 file changed, 155 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 08f532be5..b657a168e 100644
+index d1c1cca84..19378ce6f 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
-@@ -171,6 +171,15 @@
+@@ -3,6 +3,7 @@
+  * Copyright (c) 2015 MediaTek Inc.
+  */
+ 
++#include <linux/atomic.h>
+ #include <linux/bitfield.h>
+ #include <linux/clk.h>
+ #include <linux/component.h>
+@@ -171,6 +172,15 @@
  #define BYPASS_SHADOW			BIT(1)
  #define READ_WORKING			BIT(2)
  
@@ -54,7 +62,7 @@ index 08f532be5..b657a168e 100644
  /* CMDQ related bits */
  #define CONFIG				GENMASK(7, 0)
  #define SHORT_PACKET			0
-@@ -225,6 +234,8 @@ struct mtk_dsi_driver_data {
+@@ -225,6 +235,8 @@ struct mtk_dsi_driver_data {
  	bool need_wait_fifo;
  	bool mm_rst_sel;
  	bool mt6789_dphy_timing;
@@ -63,21 +71,40 @@ index 08f532be5..b657a168e 100644
  };
  
  struct mtk_dsi {
-@@ -787,11 +798,11 @@ static void mtk_dsi_irq_data_set(struct mtk_dsi *dsi, u32 irq_bit)
+@@ -255,7 +267,7 @@ struct mtk_dsi {
+ 	int refcount;
+ 	bool enabled;
+ 	bool lanes_ready;
+-	u32 irq_data;
++	atomic_t irq_data;
+ 	wait_queue_head_t irq_wait_queue;
+ 	const struct mtk_dsi_driver_data *driver_data;
+ };
+@@ -786,12 +798,12 @@ static void mtk_dsi_set_interrupt_enable(struct mtk_dsi *dsi)
+ 
  static void mtk_dsi_irq_data_set(struct mtk_dsi *dsi, u32 irq_bit)
  {
 -	dsi->irq_data |= irq_bit;
-+	WRITE_ONCE(dsi->irq_data, dsi->irq_data | irq_bit);
++	atomic_or(irq_bit, &dsi->irq_data);
  }
  
  static void mtk_dsi_irq_data_clear(struct mtk_dsi *dsi, u32 irq_bit)
  {
 -	dsi->irq_data &= ~irq_bit;
-+	WRITE_ONCE(dsi->irq_data, dsi->irq_data & ~irq_bit);
++	atomic_andnot(irq_bit, &dsi->irq_data);
  }
  
  static s32 mtk_dsi_wait_for_irq_done(struct mtk_dsi *dsi, u32 irq_flag,
-@@ -837,16 +848,41 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+@@ -802,7 +814,7 @@ static s32 mtk_dsi_wait_for_irq_done(struct mtk_dsi *dsi, u32 irq_flag,
+ 	struct drm_device *drm = dsi->bridge.dev;
+ 
+ 	ret = wait_event_timeout(dsi->irq_wait_queue,
+-				 dsi->irq_data & irq_flag, jiffies);
++				 atomic_read(&dsi->irq_data) & irq_flag, jiffies);
+ 	if (ret == 0) {
+ 		drm_warn(drm, "Wait DSI IRQ(0x%08x) Timeout\n", irq_flag);
+ 
+@@ -837,16 +849,41 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
  
  static s32 mtk_dsi_switch_to_cmd_mode(struct mtk_dsi *dsi, u8 irq_flag, u32 t)
  {
@@ -122,7 +149,7 @@ index 08f532be5..b657a168e 100644
  }
  
  static void mtk_dsi_lane_ready(struct mtk_dsi *dsi)
-@@ -855,9 +891,55 @@ static void mtk_dsi_lane_ready(struct mtk_dsi *dsi)
+@@ -855,9 +892,55 @@ static void mtk_dsi_lane_ready(struct mtk_dsi *dsi)
  		dsi->lanes_ready = true;
  		mtk_dsi_rxtx_control(dsi);
  		usleep_range(30, 100);
@@ -180,7 +207,7 @@ index 08f532be5..b657a168e 100644
  		mtk_dsi_clk_hs_mode(dsi, 0);
  		usleep_range(1000, 3000);
  		/* The reaction time after pulling up the mipi signal for dsi_rx */
-@@ -1012,8 +1094,32 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+@@ -1012,8 +1095,32 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
  
  	mtk_dsi_switch_to_cmd_mode(dsi, VM_DONE_INT_FLAG, 500);
  	mtk_dsi_reset_engine(dsi);
@@ -215,7 +242,7 @@ index 08f532be5..b657a168e 100644
  	/* set the lane number as 0 to pull down mipi */
  	writel(0, dsi->regs + DSI_TXRX_CTRL);
  
-@@ -1370,9 +1476,44 @@ static ssize_t mtk_dsi_host_send_cmd(struct mtk_dsi *dsi,
+@@ -1370,9 +1477,44 @@ static ssize_t mtk_dsi_host_send_cmd(struct mtk_dsi *dsi,
  {
  	mtk_dsi_wait_for_idle(dsi);
  	mtk_dsi_irq_data_clear(dsi, flag);
@@ -237,7 +264,7 @@ index 08f532be5..b657a168e 100644
 +		int ret;
 +
 +		ret = read_poll_timeout(readl, val,
-+					((val | READ_ONCE(dsi->irq_data)) &
++					((val | atomic_read(&dsi->irq_data)) &
 +					 flag) == flag,
 +					10, 500000, false,
 +					dsi->regs + DSI_INTSTA);
@@ -260,7 +287,7 @@ index 08f532be5..b657a168e 100644
  	if (!mtk_dsi_wait_for_irq_done(dsi, flag, 2000))
  		return -ETIME;
  	else
-@@ -1558,6 +1699,8 @@ static const struct mtk_dsi_driver_data mt6789_dsi_driver_data = {
+@@ -1558,6 +1700,8 @@ static const struct mtk_dsi_driver_data mt6789_dsi_driver_data = {
  	.need_wait_fifo = true,
  	.mm_rst_sel = true,
  	.mt6789_dphy_timing = true,

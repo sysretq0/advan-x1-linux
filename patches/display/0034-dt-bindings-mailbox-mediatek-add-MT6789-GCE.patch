@@ -9,10 +9,9 @@ GCE header of the downstream driver.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../mailbox/mediatek,gce-mailbox.yaml         |   1 +
- include/dt-bindings/gce/mt6789-gce.h          | 121 ++++++++++++++++++
+ .../bindings/mailbox/mediatek,gce-mailbox.yaml     |   1 +
+ include/dt-bindings/gce/mt6789-gce.h               | 121 +++++++++++++++++++++
  2 files changed, 122 insertions(+)
- create mode 100644 include/dt-bindings/gce/mt6789-gce.h
 
 diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
 index 587126d03..1aab35660 100644
@@ -28,7 +27,7 @@ index 587126d03..1aab35660 100644
            - mediatek,mt8186-gce
 diff --git a/include/dt-bindings/gce/mt6789-gce.h b/include/dt-bindings/gce/mt6789-gce.h
 new file mode 100644
-index 000000000..2f7abaf12
+index 000000000..0e71ea180
 --- /dev/null
 +++ b/include/dt-bindings/gce/mt6789-gce.h
 @@ -0,0 +1,121 @@
@@ -86,8 +85,8 @@ index 000000000..2f7abaf12
 +#define SUBSYS_1804XXXX		25
 +#define SUBSYS_1805XXXX		26
 +#define SUBSYS_1808XXXX		27
-+#define SUBSYS_180aXXXX		28
-+#define SUBSYS_180bXXXX		29
++#define SUBSYS_180AXXXX		28
++#define SUBSYS_180BXXXX		29
 +#define SUBSYS_NO_SUPPORT	99
 +
 +/* Display events */

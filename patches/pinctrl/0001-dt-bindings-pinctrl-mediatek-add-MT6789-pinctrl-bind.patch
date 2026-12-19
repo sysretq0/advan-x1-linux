@@ -16,19 +16,17 @@ number are taken from the running board device tree.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../pinctrl/mediatek,mt6789-pinctrl.yaml      | 191 ++++
- MAINTAINERS                                   |   1 +
- .../pinctrl/mediatek,mt6789-pinfunc.h         | 949 ++++++++++++++++++
- 3 files changed, 1141 insertions(+)
- create mode 100644 Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
- create mode 100644 include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
+ .../bindings/pinctrl/mediatek,mt6789-pinctrl.yaml  | 194 +++++
+ MAINTAINERS                                        |   1 +
+ .../dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h  | 949 +++++++++++++++++++++
+ 3 files changed, 1144 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
 new file mode 100644
-index 000000000..339b293d1
+index 000000000..3f8f3b11d
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
-@@ -0,0 +1,191 @@
+@@ -0,0 +1,194 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -179,6 +177,9 @@ index 000000000..339b293d1
 +  - '#gpio-cells'
 +  - gpio-ranges
 +
++allOf:
++  - $ref: pinctrl.yaml#
++
 +additionalProperties: false
 +
 +examples:
@@ -234,7 +235,7 @@ index 2f49dfb82..68fc9f2c5 100644
  F:	drivers/pinctrl/mediatek/
 diff --git a/include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h b/include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
 new file mode 100644
-index 000000000..dc0f47509
+index 000000000..a4e30921f
 --- /dev/null
 +++ b/include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
 @@ -0,0 +1,949 @@
@@ -247,7 +248,7 @@ index 000000000..dc0f47509
 +#ifndef __MEDIATEK_MT6789_PINFUNC_H
 +#define __MEDIATEK_MT6789_PINFUNC_H
 +
-+#include "mt65xx.h"
++#include <dt-bindings/pinctrl/mt65xx.h>
 +
 +#define PINMUX_GPIO0__FUNC_GPIO0 (MTK_PIN_NO(0) | 0)
 +#define PINMUX_GPIO0__FUNC_I2S0_MCK (MTK_PIN_NO(0) | 1)

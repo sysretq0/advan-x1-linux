@@ -10,13 +10,17 @@ rate/POSDIV changes, then restores and verifies the selector. This
 avoids live PLL glitches during Panfrost devfreq scaling while leaving
 the initial 0 -> 1 parent switch untouched.
 
+Register the notifier without devres and unregister it before tearing
+down the clocks in both the probe error path and the remove callback,
+so it can never run against a freed struct clk.
+
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/clk/mediatek/clk-mt6789-topckgen.c | 153 +++++++++++++++++++--
- 1 file changed, 142 insertions(+), 11 deletions(-)
+ drivers/clk/mediatek/clk-mt6789-topckgen.c | 159 +++++++++++++++++++++++++++--
+ 1 file changed, 148 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/clk/mediatek/clk-mt6789-topckgen.c b/drivers/clk/mediatek/clk-mt6789-topckgen.c
-index 6936c4a6d..291942f54 100644
+index 6936c4a6d..56bc8a3ae 100644
 --- a/drivers/clk/mediatek/clk-mt6789-topckgen.c
 +++ b/drivers/clk/mediatek/clk-mt6789-topckgen.c
 @@ -4,7 +4,10 @@
@@ -30,7 +34,7 @@ index 6936c4a6d..291942f54 100644
  #include <linux/platform_device.h>
  
  #include "clk-gate.h"
-@@ -1201,25 +1204,153 @@ static const struct mtk_composite top_composites[] = {
+@@ -1201,25 +1204,159 @@ static const struct mtk_composite top_composites[] = {
  		 16),
  };
  
@@ -46,6 +50,8 @@ index 6936c4a6d..291942f54 100644
 +
 +struct mt6789_mfg_mux_nb {
 +	struct notifier_block nb;
++	struct clk *clk;
++	struct clk_hw_onecell_data *clk_data;
 +	void __iomem *base;
 +	bool parked;
  };
@@ -140,21 +146,23 @@ index 6936c4a6d..291942f54 100644
 +		goto unregister_composites;
 +	}
 +	mfg_nb->base = base;
++	mfg_nb->clk_data = top_clk_data;
++	mfg_nb->clk = top_clk_data->hws[CLK_TOP_MFGPLL]->clk;
 +	mfg_nb->nb.notifier_call = mt6789_mfg_mux_notifier_cb;
-+	r = devm_clk_notifier_register(&pdev->dev,
-+				       top_clk_data->hws[CLK_TOP_MFGPLL]->clk,
-+				       &mfg_nb->nb);
++	r = clk_notifier_register(mfg_nb->clk, &mfg_nb->nb);
 +	if (r)
 +		goto unregister_composites;
 +
 +	r = of_clk_add_hw_provider(node, of_clk_hw_onecell_get, top_clk_data);
 +	if (r)
-+		goto unregister_composites;
++		goto unregister_notifier;
 +
-+	platform_set_drvdata(pdev, top_clk_data);
++	platform_set_drvdata(pdev, mfg_nb);
 +
 +	return 0;
 +
++unregister_notifier:
++	clk_notifier_unregister(mfg_nb->clk, &mfg_nb->nb);
 +unregister_composites:
 +	mtk_clk_unregister_composites(top_composites, ARRAY_SIZE(top_composites),
 +				      top_clk_data);
@@ -169,10 +177,12 @@ index 6936c4a6d..291942f54 100644
 +
 +static void clk_mt6789_topck_remove(struct platform_device *pdev)
 +{
-+	struct clk_hw_onecell_data *top_clk_data = platform_get_drvdata(pdev);
++	struct mt6789_mfg_mux_nb *mfg_nb = platform_get_drvdata(pdev);
++	struct clk_hw_onecell_data *top_clk_data = mfg_nb->clk_data;
 +	struct device_node *node = pdev->dev.of_node;
 +
 +	of_clk_del_provider(node);
++	clk_notifier_unregister(mfg_nb->clk, &mfg_nb->nb);
 +	mtk_clk_unregister_composites(top_composites, ARRAY_SIZE(top_composites),
 +				      top_clk_data);
 +	mtk_clk_unregister_muxes(top_muxes, ARRAY_SIZE(top_muxes), top_clk_data);
