@@ -140,14 +140,22 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
   over STP Bluetooth task 0 with WMT BT function on/off, replacing the
   earlier raw-BTIF dead end. Auto-registers at late_initcall when
   CONNSYS is ready (`enable` module param, optional `bdaddr` param).
+- `wifi/0001-...` (`drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c`):
+  read-only WFSYS bring-up probe bound to `mediatek,mt6789-wmac`. It
+  waits for `mtk_connsys_is_ready()`, runs the `CONN_HIF_ON` clock-check
+  handshake, logs `TOP_HVR/FVR/HCR`, `STRAP`, `HOST_CSR` and
+  `CONN_ON_MISC` through the SOC2 bus2chip mapping, and reports the
+  `wifi_dma_mem` pool. No DMA rings or firmware download yet; not
+  hardware-tested.
 
 Not yet implemented (next, in order):
 1. Wi-Fi host path: `WIFI_RAM_CODE` download and the mt76
    (connac2/mt7915-style SoC glue) or new cfg80211 path for
    `mediatek,mt6789-wmac`. `WIFI_RAM_CODE_soc2_2_1d_1.bin`,
    `WMT_SOC.cfg` and `wifi.cfg` are staged in the initramfs for the
-   next step; Wi-Fi runtime code has not been written yet. See
-   `docs/wifi-bringup.md` for the source-level plan.
+   next step; the register probe is added (`wifi/0001`) but Wi-Fi
+   runtime code has not been written yet. See `docs/wifi-bringup.md`
+   for the source-level plan and probe test contract.
 
 The DT/binding node details (interrupt names, reg-names, whether CONNSYS
 is a separate core node or folded into the wmac driver) may change once
@@ -156,10 +164,12 @@ not the final upstream shape.
 
 Verification so far: the restored STP/WMT patches apply cleanly on top
 of the main series and checkpatch --strict is clean on the modified
-CONNSYS patches. Hardware status: CONNSYS power/clock/reset/ROM-patch
-loading, BTIF, STP/WMT, HCI init and BR/EDR discovery are verified on
-the Advan X1 (`dmesg-9`, `dmesg-10`). Plasma Mobile's UI does not show
-Bluetooth; the transport itself works from the shell (`bluetoothctl`
-scan finds devices, `btmon` shows `Extended Inquiry Result`). Wi-Fi
-firmware download and the Wi-Fi host path are not implemented yet.
-This branch is WIP and not LKML-ready.
+CONNSYS and WFSYS probe patches. The WFSYS probe compiles with the
+series config, but has not been booted on hardware. Hardware status:
+CONNSYS power/clock/reset/ROM-patch loading, BTIF, STP/WMT, HCI init
+and BR/EDR discovery are verified on the Advan X1 (`dmesg-9`,
+`dmesg-10`). Plasma Mobile's UI does not show Bluetooth; the transport
+itself works from the shell (`bluetoothctl` scan finds devices, `btmon`
+shows `Extended Inquiry Result`). Wi-Fi firmware download and the
+Wi-Fi host path are not implemented yet. This branch is WIP and not
+LKML-ready.
