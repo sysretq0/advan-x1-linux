@@ -18,11 +18,27 @@ word count and the compressed width unit were confirmed on the Advan
 X1: PSCTRL reads back a word count of 1080 (three 360-byte slices) and
 SIZE_CON a width of 360.
 
+Select DRM_DISPLAY_DSC_HELPER so that minimal and COMPILE_TEST configs
+resolve drm_dsc_get_bpp_int().
+
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
+ drivers/gpu/drm/mediatek/Kconfig   | 1 +
  drivers/gpu/drm/mediatek/mtk_dsi.c | 110 ++++++++++++++++++++++-------
- 1 file changed, 83 insertions(+), 27 deletions(-)
+ 2 files changed, 84 insertions(+), 27 deletions(-)
 
+diff --git a/drivers/gpu/drm/mediatek/Kconfig b/drivers/gpu/drm/mediatek/Kconfig
+index ad8c8b8..6b6eb94 100644
+--- a/drivers/gpu/drm/mediatek/Kconfig
++++ b/drivers/gpu/drm/mediatek/Kconfig
+@@ -10,6 +10,7 @@ config DRM_MEDIATEK
+ 	select DRM_CLIENT_SELECTION
+ 	select DRM_GEM_DMA_HELPER
+ 	select DRM_KMS_HELPER
++	select DRM_DISPLAY_DSC_HELPER
+ 	select DRM_DISPLAY_HELPER
+ 	select DRM_BRIDGE_CONNECTOR
+ 	select DRM_MIPI_DSI
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
 index 07231dd71..abccccdfd 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
