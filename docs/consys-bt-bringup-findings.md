@@ -1,77 +1,353 @@
-# CONNSYS Bluetooth bring-up findings (2026-12-19)
+# MT6789 CONNSYS / Bluetooth bring-up session record (2026-12-19)
 
-Status: not working yet.  This documents what was verified on hardware
-and in the vendor MP01 reference so the next session does not repeat the
-dead ends.
+This is the full session record: every attempt, its result, and the
+artifacts left behind.  It supersedes the shorter findings note that
+only covered the late MP01/raw-BTIF pivot.
 
-## Verified on hardware
+Status at the end of the session: **Bluetooth is not working yet and
+Wi-Fi has not been started**.  CONNSYS power sequencing, ROM patch
+loading and BTIF communication are verified on hardware.  The current
+published branch is on a dead-end raw-BTIF attempt; the working design
+direction is the earlier STP/WMT/connac1x path.
 
-- `dmesg-3` (build 14:51 UTC): CONNSYS power-on, chip-ID/version checks
-  and ROM patch loading work:
-  - MCU 197960 B at EMI+0x0
-  - BT 687612 B at EMI+0x170000
-  - Wi-Fi 241372 B at EMI+0x2a0000
-  - hw/sw version 0x008a, A-die 0x6631.
-- `dmesg-4`/`dmesg-5` (builds 15:15 and 15:43 UTC, STP path):
-  - STP/WMT initialization over BTIF completed.
-  - On `dmesg-5`, `hci0` was registered by `hci_mtk_stp`.
-  - HCI init then failed: HCI command `0x100d` (read local supported
-    codecs V2) returned `-95`/unexpected event, followed by repeated
-    `0x0c52` (write EIR) tx timeouts, STP TX window full (`STP send
-    failed ... -110`), and repeated `STP sequence mismatch: got 3,
-    expected 4`.
-  - A later kernel oops in `unix_stream_read_generic` and a soft lockup
-    also appeared in that log; causality is not established.
-- `dmesg-6` (build 16:22 UTC, raw BTIF path):
-  - `hci_mtk_btif: registered hci0 over CONNSYS BTIF` succeeded.
-  - `WMT BT function on timed out`, no vendor event `0xe4`; nothing
-    reached HCI init.
+## Starting point and constraints
 
-## Vendor reference facts (MP01)
+- Repository: `/opt/data/advan-x1/advan-x1-linux` (GitHub
+  `sysretq0/advan-x1-linux`), branch `wip/consys`; `main` untouched.
+- Upstream-style patch series under `patches/` with `patches/series`;
+  author/committer `Diky Vinus <dikyvinus@gmail.com>`, author date
+  `Sat, 19 Dec 2026 05:39:27 +0000`.
+- Hardware is tested only when the user asks and flashes the build;
+  build/debug output comes from the user's boot logs
+  (`dmesg-*`, `console-ramoops-*`).
+- Target: mainline MT6789 (Advan X1) with CONNSYS core in the kernel,
+  SCP/SPM/DPM/modem firmware still loaded by Loki-U-Boot, kernel-side
+  modem/CCCI stack parked.
 
-- MT6789 is a **connac1x** BT platform in the MP01 product makefiles
-  (`bluetooth_product_package-kernel.mk` lists mt6855/mt6789 for
-  `bt_drv_connac1x.ko`).  The connac1x BT path uses the WMT/STP stack:
-  `connectivity/bt/mt66xx/wmt/stp_chrdev_bt.c` sends HCI H4 data through
-  `mtk_wcn_stp_send_data(..., BT_TASK_INDX)` and power control through
-  `mtk_wcn_wmt_func_on(WMTDRV_TYPE_BT)`.
-- The raw-BTIF + WMT-over-HCI path (`0xfc6f` command, `0xe4` event) is
-  the **connac20** BTIF driver (`connectivity/bt/mt66xx/btif/`, selected
-  for platform 6879/6885/etc.), not the MT6789/connac1x path.  That
-  explains the raw-BTIF timeout in `dmesg-6`.
-- Vendor BTIF PIO writes use `btif_reg_sync_writeb()` = `writeb()`
-  followed by `mb()` for every byte (`btif_plat.c`/`plat_common.h`).
-  Our `mtk-btif.c` PIO loop wrote consecutive bytes without the barrier,
-  which can truncate/corrupt larger STP frames such as HCI `0x0c52`.
-- Vendor STP full mode implements TX reliability that our port omitted:
-  - keeps per-`txseq` TX slots until ACKed,
-  - validates/advances `rxack` only within the outstanding window,
-  - on timeout (180 ms) sends four `0x7f` resync bytes and retransmits
-    unacknowledged frames in order, refreshing their ACK field/checksum,
-  - retry limit is 10.
-  Vendor also rejects packets whose CRC is bad and ACKs/NAKs duplicates
-  from the last accepted `txack`.
+## Chronological attempts
 
-## Current repository state
+### 1. Modem/CCCI gate investigation (pre-CONNSYS; parked)
 
-- Branch `wip/consys` at `ab14db9` contains the **raw BTIF** attempt
-  (`consys/0007` exposes raw BTIF; `consys/0008` is
-  `hci_mtk_btif.c`, config `CONFIG_BT_HCI_MTK_BTIF`).  This path timed
-  out in `dmesg-6` and is the wrong transport for MT6789/connac1x.
-- The pre-raw STP implementation is in reflog/previous commit `906d472`
-  (patches `consys/0007` STP/WMT init, `0008` STP API, `0009`
-  `hci_mtk_stp.c`, config `CONFIG_BT_HCI_MTK_STP=y`).
-- Scratch work under `/opt/data/cache/scratch/seriesbase` and
-  `/tmp/stpfix` contains an uncommitted STP-restored attempt adding the
-  BTIF write barrier and STP TX retransmission, but checkpatch still had
-  warnings (memory-barrier comment, spelling, MAINTAINERS header file
-  entry) and the patches were **not** copied back to the repo or tested
-  on hardware.
+- Extracted the CCCI gate bundle and established that Loki-U-Boot loads
+  SCP/SPM/DPM/modem firmware; the kernel does not need to load them.
+- Kernel `modem`/`ccci` patch directories were parked on branch
+  `wip/modem-ccci`, not part of `wip/consys`.
+- Observed earlier gate failure: `HS1 timeout (30000 ms)!`,
+  `10209000.ccif state=failed hs1_done=0 hs2_done=0`; this path was
+  intentionally left alone after parking.
 
-## Recommended next step
+### 2. CONNSYS DT, bindings, watchdog and power-domain policy
 
-Restore the STP/connac1x series (from `906d472`), fold in the two
-missing vendor behaviours (BTIF `writeb` + `mb()` and STP TX slot
-retransmission with `0x7f` resync), then rebuild/boot and capture a new
-log before further changes.  Do not use the raw BTIF `hci_mtk_btif`
-path on MT6789.
+Created the first CONNSYS patch layers and validated them with
+`checkpatch --strict --no-tree`, `git apply` against clean v7.4-rc6 and
+clang module compiles:
+
+- `patches/arm64-dts/0014-...`: reserved-memory carveouts (SPM
+  0x77ff0000/0x10000, modem regions `md_c_smem`, `md_nc_smem`,
+  `md1_rom`, `md1_drdi`, `md1_dsp`).
+- `patches/arm64-dts/0015-...`: CONNSYS EMI (`consys_emi_mem` 5 MiB at
+  0x7f000000) and Wi-Fi DMA pool (`wifi_dma_mem` 6 MiB at 0xbf000000,
+  `shared-dma-pool`).
+- `patches/consys/0001-...`: new bindings
+  `mediatek,mt6789-consys.yaml`, `mediatek,mt6789-btif.yaml`, new
+  `include/dt-bindings/reset/mediatek,mt6789-wdt.h`
+  (`MT6789_TOPRGU_CONNSYS_SW_RST 12`), `mediatek,mt6789-wmac` added to
+  `mediatek,mt76.yaml`, MAINTAINERS entries.
+- `patches/consys/0002-...`: `mtk_wdt.c` MT6789 TOPRGU data and
+  `mediatek,mt6789-wdt` compatible (32 software resets; bit 12 CONNSYS).
+- `patches/pmdomain/0006-...`: CONN power sequencing with
+  `GENPD_FLAG_NO_ATTACH_POWER_ON` (`1U << 12`), MT6789 CONN bus-protect
+  entries and `MTK_SCPD_KEEP_DEFAULT_OFF | ACTIVE_WAKEUP |
+  NO_ATTACH_POWER_ON`.
+- `patches/consys/0003-...`: MT6789 DT nodes (consys, wifi, btif),
+  MT6366 `vcn18`/`vcn28`/`vcn33` regulator labels and board supplies,
+  `memory-region` and `mediatek,btif` phandles, extra reg windows
+  (`ap-gpio`, `iocfg-rt`, `conn-rgu-on`), `mediatek,infracfg`,
+  `mediatek,scpsys`, `mediatek,pmic`, `access-controllers = <&infracfg_ao>`.
+- IDs: TOPRGU reset bit 12 (U-Boot writes `0x10007018 |= 0x88001000`),
+  CONNSYS node `18002000.consys`, wifi node `18000000.wifi`, btif
+  `btif@1100c000` (0x1100c000).
+
+### 3. CONNSYS core driver bring-up (`0004`)
+
+- `drivers/soc/mediatek/mtk-connsys.c` maps the CONNSYS windows,
+  sequences VCN rails/PMIC LDOs, pinmux, TOPRGU reset, CCIF clock and
+  CONN power domain, programs EMI remap/MCU registers, checks chip ID
+  `0x100c0000`, version expect `0x8a00` (hw 0x8a00/fw 0x8a00) and
+  A-die `0x6631`, then polls the MCU ROM idle loop (`0x1d1e`).
+- Fixes made while bringing the driver up:
+  - `.remove` signature changed to `void` for v7.4 platform drivers.
+  - `-EBUSY` probe failure on `ap-gpio` 0x10005000 / `iocfg-rt`
+    0x11ea0000 (pinctrl owns them) fixed with `mtk_connsys_map_shared()`
+    (`devm_ioremap()` over the resource, no exclusive request).
+  - TOPRGU CONNSYS software reset validated via watchdog reset
+    controller (bit 12).
+- Environment quirks recorded: clang-r614150 + host `flex`/`bison`/`m4`
+  need `PATH`, `BISON_PKGDATADIR=/opt/data/toolchains/host/usr/share/bison`,
+  `M4=/opt/data/toolchains/host/usr/bin/m4`; `dtschema` absent so only
+  YAML syntax checked; `xxd` absent (`od` used); module modpost in the
+  scratch build reports missing `Module.symvers` (compile itself clean).
+
+### 4. ROM patch image loading (`0005`) — **verified on hardware**
+
+- Added `mtk_connsys_load_rom_patches()`: reads
+  `mediatek/mt6789/soc2_2_ram_{mcu,bt,wifi}_1d_1_hdr.bin` (or `1e_1`
+  for MT6635), strips the 48-byte header, copies the payload into the
+  reserved `consys_emi_mem` at:
+  - MCU 0x000000
+  - BT 0x170000
+  - Wi-Fi 0x2a0000
+- Header parsed with `struct mtk_connsys_rom_patch_hdr` (48 bytes,
+  `static_assert`), bounds checked, `memcpy_toio()`.
+- Firmware files staged under
+  `initramfs/lib/firmware/mediatek/mt6789/` (initramfs stages 6
+  firmware files into `/run/firmware`).
+- Hardware `dmesg-3` (build `Sat Dec 19 14:51:23 UTC 2026`) confirmed:
+  `CONNSYS ready: ver=0x100c0000 ... adie=0x6631`, all three images
+  loaded with payload sizes 197960 / 687612 / 241372 bytes at the
+  expected EMI offsets, MCU reset released and idle poll succeeded.
+- Also confirmed MP01 `btmtk_mt66xx.c` uses the same EMI header layout
+  (`EMI_BT_START` computed from `emi_addr` in header = 0x170000; the
+  header + payload copying matched).
+
+### 5. BTIF PIO driver (`0006`)
+
+- New `drivers/soc/mediatek/mtk-btif.c`, binding
+  `mediatek,mt6789-btif`: 16550-style FIFO setup (FIFO clear, fake LCR
+  normal, new handshake, TX threshold 8, RX threshold 1, loopback off,
+  PIO mode, AUTORST, RX interrupt enabled), clocks `btifc`/`apdmac`,
+  threaded IRQ RX handler, polled TX, open/close/write API.
+- Kconfig `MTK_BTIF`; `MTK_CONNSYS` selects it; header
+  `include/linux/soc/mediatek/mtk-btif.h`.
+- checkpatch fixes: Kconfig help paragraph length, mutex comments,
+  `udelay`→`usleep_range`, `msleep`→`usleep_range`.
+- **Later discovered gap:** vendor `btif_plat.c` uses
+  `btif_reg_sync_writeb()` = `writeb()` + `mb()` for each byte; our
+  PIO loop wrote bytes with no barrier.
+
+### 6. STP/WMT initialization, API and HCI-over-STP (`0007`–`0009`)
+
+- `0007`: STP protocol in `mtk-connsys`:
+  - mandatory mode → WMT query STP (command `01 04 01 00 04`),
+  - WMT set STP (`01 04 05 00 03 db 0e 68 01`) then switch to BTIF full
+    mode (CRC16, 4-byte header, ACK/sequence window),
+  - full-mode query STP and set chip ID (`CONN_WMT_CHIP_ID 0x6789`),
+  - WMT function on/off over STP task 4 (`WMT_OPCODE_FUNC_CTRL 0x06`),
+    timeout raised from 1000 ms to 3000 ms (reference comments say BT
+    function on takes ~830 ms; 1000 ms was too short),
+  - `WIFI` WMT driver type corrected from 4 to 3
+    (`WMTDRV_TYPE_WIFI = 3`, BT = 0).
+- `0008`: kept BTIF open and CONNSYS powered after WMT init; exported
+  `mtk_connsys_is_ready()`, `mtk_connsys_wmt_func_ctrl()`,
+  `mtk_connsys_stp_send()`, `mtk_connsys_stp_register_rx()` via
+  `include/linux/soc/mediatek/mtk-connsys.h`.
+- `0009`: `drivers/bluetooth/hci_mtk_stp.c`:
+  - `hdev->send` wraps HCI frames in STP BT task 0 (H4 type byte pushed),
+  - RX callback parses H4 in STP payload, `hci_recv_frame()`,
+  - `hdev->open` registers RX and calls WMT BT function-on; close calls
+    function-off; auto-registers at `late_initcall` if CONNSYS ready,
+    module params `enable`, optional `bdaddr`,
+  - quirks `NON_PERSISTENT_SETUP` and
+    `BROKEN_LOCAL_EXT_FEATURES_PAGE_2`.
+- Config fragment fix: arm64 defconfig has `CONFIG_RFKILL=m`, which
+  downgraded `CONFIG_BT=y` to `m`; added `CONFIG_RFKILL=y` so
+  `CONFIG_BT=y`, `CONFIG_BT_BREDR=y`, `CONFIG_BT_LE=y`,
+  `CONFIG_BT_HCI_MTK_STP=y` survive olddefconfig.
+- Validation: patch series applied cleanly on v7.4-rc6; checkpatch
+  clean; modules compiled.
+
+### 7. Hardware STP boots (`dmesg-4`, `dmesg-5`, `console-ramoops-0-8`)
+
+- Early STP boot (`dmesg-4`): WMT function-on timed out at 1000 ms;
+  fixed to 3000 ms (above).
+- Next boot (`dmesg-5`, build `15:43:59 UTC 2026`; later captured
+  console as `console-ramoops-0-8`):
+  - WMT init and WMT BT function-on succeeded.
+  - `hci_mtk_stp` registered `hci0` at ~0.81 s.
+  - HCI init failed partway:
+    - `Bluetooth: hci0: Failed to read local supported codecs (-95)`
+    - `Bluetooth: hci0: unexpected event for opcode 0x100d`
+    - repeated `command 0x0c52 tx timeout` / `Opcode 0x0c52 failed: -110`
+    - `STP send failed (len=7, err=-110)` once 7 unacknowledged TX
+      frames filled the STP window
+    - repeated `mtk-connsys ...: STP sequence mismatch: got 3, expected 4`
+      every ~0.361 s
+    - kernel `Unable to handle kernel NULL pointer dereference` in
+      `unix_stream_read_generic` (gdbus) at ~26 s, followed by RCU stall
+      and soft lockup in unix socket send; causality to the BT driver
+      was not established.
+  - Important: the HCI failure happened at the large HCI command
+    `0x0c52` (Write EIR, ~246-byte STP payload); earlier smaller HCI
+    commands succeeded.  This pointed to a loss/corruption of one host
+    STP frame and no TX retransmission.
+- A first hypothesis was a wrong timeout (fixed) and then reasoning
+  about HCI codecs; this did not solve the STP stall.
+
+### 8. MP01 pivot to raw BTIF (wrong turn; commit `ab14db9`)
+
+- The user said: "Stop with the pointless thinking there's literally
+  vendor mp01 to reference."
+- Reading the MP01 `btif` driver (`connectivity/bt/mt66xx/btif/` and
+  `btmtk_btif_main.c`) showed a different architecture:
+  - HCI H4 frames written raw over BTIF (`mtk_wcn_btif_write`), no
+    STP framing;
+  - WMT BT function control sent as vendor HCI command `0xfc6f`
+    (`WMT_OVER_HCI_CMD_HDR = 01 6f fc 06`, WMT dir 1/opcode 6/len 2/
+    subsys 0/on 1) and completed by vendor HCI event `0xe4`;
+  - power-on paths `bgfsys_power_on()` etc. for connac20 platforms.
+- Based on this, patches `0007`–`0009` (STP) were replaced by:
+  - `0007-soc-mediatek-mtk-connsys-expose-the-BTIF-Bluetooth-transport.patch`:
+    keep CONNSYS powered after probe self-test, open BTIF raw and export
+    `mtk_connsys_bt_send()`, `mtk_connsys_bt_register_rx()`,
+    `mtk_connsys_is_ready()`;
+  - `0008-Bluetooth-hci_mtk_btif-add-MT6789-CONNSYS-BTIF-HCI-transport.patch`:
+    new `drivers/bluetooth/hci_mtk_btif.c`, raw H4 HCI and WMT over
+    HCI (`0xfc6f`/`0xe4`), config `CONFIG_BT_HCI_MTK_BTIF=y`, MAINTAINERS
+    and docs updated.
+- Validation: series applied cleanly, checkpatch clean on 0006–0008,
+  modules compiled; force-pushed as `ab14db9`.
+- Hardware result (`dmesg-6`, build `16:22:22 UTC 2026`):
+  - `hci_mtk_btif: registered hci0 over CONNSYS BTIF` at 0.811 s.
+  - `Bluetooth: hci0: WMT BT function on timed out` at 4.063 s
+    (`WMT BT function-on failed: -110`); no `0xe4` event ever arrived,
+    so HCI init never ran.
+
+### 9. MP01 post-mortem: why raw BTIF was the wrong MT6789 path
+
+After `dmesg-6`, MP01 source was checked more carefully:
+
+- MP01 `bluetooth_product_package-kernel.mk` states for the kernel
+  product package:
+  `# Connac1x Chip: mt6855, mt6789` → `bt_drv_connac1x.ko`.
+  The connac1x BT driver is
+  `connectivity/bt/mt66xx/wmt/stp_chrdev_bt.c` + `common_main` WMT/STP
+  (`mtk_wcn_wmt_func_on(WMTDRV_TYPE_BT)`,
+  `mtk_wcn_stp_send_data(..., BT_TASK_INDX)`).
+- The raw-BTIF + WMT-over-HCI `btif/` driver (`btmtk_btif_main.c`,
+  `btmtk_mt66xx.c`) is the **connac20** path selected for platforms
+  6885/6893/6877/6983/6879/6895 (`mtk_btif` / `bt_drv_6879.ko` etc.),
+  not mt6789.  MT6789 is MT6631 A-die connac1x, so the raw HCI bytes
+  sent in `dmesg-6` never matched the STP parser and no WMT event was
+  produced.
+- Other useful MP01/connac details found while checking:
+  - `btif_plat.c` `hal_btif_hw_init`: FIFO reset, normal fake LCR, new
+    handshake, thresholds 8/1, PIO/DMA off, AUTORST, RX IRQ on.
+  - `plat_common.h`: `btif_reg_sync_writeb()` = `writeb()` followed by
+    `mb()` for every byte.
+  - MP01/`advan-x1-mainline` `common_main/core/stp_core.c`:
+    - initial full-mode state: `txseq=0`, `txack=7`, `rxack=7`,
+      `expected_rxseq=0`, `winspace=7`;
+    - ACK frame header `0x80 | (0 << 3) | txack`, checksum byte 3;
+    - on sequence mismatch, ACK using previous `txack` (NAK bit only if
+      `fgEnableNak`, which is 0);
+    - TX retransmission: timer 180 ms; on timeout sends 4 bytes `0x7f`
+      resync, refreshes queued frame ACK/header checksum, retransmits
+      unacknowledged frames in order, retry limit 10;
+    - ACK update validates progress within window and frees TX queue.
+  - MP01 connac20 `bgfsys_power_on()` is a full BT-subsystem power
+    sequence (BGFSYS CPU reset, `BGFSYS_ON_TOP_PWR_CTL` 0x42540080,
+    ISO_EN poll, `BT_PWRCTLCR0` enable, GALS sleep protection, BGF IP
+    version `0x02060000`, MCU release/poll 0x1d1e, etc.).  This is
+    relevant only if a connac20 path is ever used; it was not part of
+    the MT6789 connac1x STP path.
+  - MP01 platform MT6789 WMT/connsys config has
+    `pda_dl_patch_flag = 1` and loads ROM patches to EMI at offsets
+    derived from the patch header, consistent with our `0005` loader.
+
+### 10. Restored STP attempt in scratch (not committed, not tested)
+
+To correct the two identified STP bugs, the old STP patches were
+restored in scratch (`/opt/data/cache/scratch/seriesbase`) and edited:
+
+- `drivers/soc/mediatek/mtk-btif.c`: added `mb()` after each
+  `writeb()` to THR.
+- `drivers/soc/mediatek/mtk-connsys.c`:
+  - added per-`txseq` TX slots holding unacknowledged frames;
+  - added `mtk_connsys_stp_tx_pending()` based on
+    `((txseq - rxack - 1) & 7) != 0`;
+  - reworked `mtk_connsys_stp_update_ack()` to accept only ACKs inside
+    the outstanding window, free acknowledged slots, reset retry count
+    and cancel the retry work when empty;
+  - added `mtk_connsys_stp_tx_retry_work()` (180 ms timeout, 4×`0x7f`
+    resync, refresh ACK field/header checksum, retransmit in order,
+    retry limit 10);
+  - stored full-mode TX frames in slots without freeing until ACKed;
+    mandatory-mode frames still freed after send;
+  - init delayed work in probe and cancel/free slots in remove.
+- Compilation: `mtk-connsys.c`, `mtk-btif.c`, `hci_mtk_stp.c` all
+  compiled cleanly with clang-r614150 (only the scratch modpost
+  `Module.symvers` warnings).
+- checkpatch on the generated scratch patches still reported:
+  - memory barrier without comment in `mtk-btif.c`,
+  - spelling `acknowledgement` in a comment,
+  - MAINTAINERS warning for the new `mtk-connsys.h` header entry.
+- These fixes were **never copied into the repo, never committed, never
+  booted**.  Generated patches remain under `/tmp/stpfix/`; old blobs
+  from the reflog state are in `/tmp/old0007.patch`–`/tmp/old0009.patch`.
+
+### 11. Documentation and history management
+
+- While stopping the raw-BTIF line, a findings note was committed as
+  `e4eefd6` (`docs/consys-bt-bringup-findings.md`); it only covered the
+  late findings and was subsequently considered too narrow.
+- History rewriting repeatedly amended `wip/consys` and force-pushed
+  with `--force-with-lease`.  This made the earlier STP state
+  (`906d472`) and intermediate states reachable only through reflog and
+  dangling objects, which wasted time and obscured the pre-MP01 state.
+  The STP state at `906d472` is verified to contain:
+  - series entries with `consys/0007` STP/WMT init, `consys/0008` STP
+    API, `consys/0009` `hci_mtk_stp.c`,
+  - `CONFIG_BT_HCI_MTK_STP=y`,
+  - 3000 ms WMT timeout and Wi-Fi WMT type 3.
+- Current published state as of this document: `wip/consys` at the raw
+  BTIF commit (`ab14db9`) plus this documentation commit; raw BTIF is
+  known to time out on hardware.  `main` remains untouched.  Parked
+  branch `wip/modem-ccci` holds modem/CCCI work.
+
+## What is verified vs unverified
+
+Verified on hardware:
+- CONNSYS power-on/clock/reset/PMIC/power-domain sequencing.
+- Chip/version/A-die detection (`0x100c0000`, `0x008a`, `0x6631`).
+- ROM patch loading into EMI at MCU/BT/Wi-Fi offsets.
+- BTIF clocking/FIFO/IRQ/PIO TX works at least for small WMT/STP frames.
+- STP mandatory/full-mode WMT init and WMT BT function-on (with 3000 ms
+  timeout) reached `hci0` registration and partial HCI init.
+- Raw BTIF path registers `hci0` but WMT-over-HCI gets no `0xe4` event
+  (dead end for MT6789/connac1x).
+- Earlier hardware logs include an unrelated-looking unix-socket kernel
+  oops/soft lockup; not proven related to this driver.
+
+Not verified / still open:
+- Root cause of the STP HCI `0x0c52` timeout and missing event; likely
+  BTIF PIO byte barrier loss and/or missing STP TX retransmission, to be
+  tested after restoring the STP branch.
+- Why HCI command `0x100d` (codecs V2) returns `-95` and
+  "unexpected event"; check whether it is a firmware quirk or a
+  consequence of the same STP frame loss.
+- Wi-Fi: only ROM patch placement is done.  No WMT Wi-Fi function-on,
+  `WIFI_RAM_CODE_soc2_2_1d_1.bin` download, or mt76/gen4m host path
+  written/tested.
+- Modem/CCCI: parked; U-Boot owns modem firmware.
+- The `unix_stream_read_generic` crash/soft lockup from the STP boot.
+
+## Lessons / next-session checklist
+
+1. Do not use raw BTIF/WMT-over-HCI (`0xfc6f`/`0xe4`) on MT6789;
+   MT6789 is connac1x STP/WMT (MP01 `bt_drv_connac1x`).  That code is
+   connac20 only.
+2. Restore the exact STP state from `906d472` (or the saved
+   `/tmp/old0007..0009.patch`) and apply the two vendor-derived fixes:
+   - BTIF PIO `writeb()` + `mb()` per byte;
+   - STP full-mode TX slot queue/retransmission (180 ms timeout,
+     4×`0x7f` resync, refresh ACK/checksum, retry limit 10).
+3. Fix checkpatch comments (`mb()` rationale comment, spelling, add
+   `mtk-connsys.h` to MAINTAINERS) before building.
+4. Keep history append-only going forward: commit each tested state or
+   tag it rather than amending/force-pushing `wip/consys`; keep old
+   branches/tags as checkpoints.
+5. Boot and capture a full `dmesg` / console-ramoops focusing on:
+   WMT function-on, `hci0` init through `0x0c52`, STP retransmission
+   logs, `0x100d`/`0x0c52` behavior, and whether the unix-socket oops
+   recurs.
+6. Only after HCI is stable, proceed to Wi-Fi WMT enable + RAM code.
