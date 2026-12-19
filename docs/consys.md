@@ -166,7 +166,13 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
   status ring, use the vendor 3 s response timeout, drain the last
   scatter TX descriptor per region, and log unexpected RX events,
   WFDMA/LPCTL/`ON_MISC`/`HOST_CSR`/mailbox state and
-  `WFSYS RAM[0x77000]` on timeout. Compiles cleanly and passes
+  `WFSYS RAM[0x77000]` on timeout. Hardware boot showed tx_done 12/12,
+  tx_didx 12, `on_misc=0x4` (N9_DONE only), nonzero MCU programming
+  counter, no RX event and nonzero `RAM[0x77000]`.
+- `wifi/0004-...`: fix the PDMA global config bit (`force_tx_eof` at
+  BIT(25) was set instead of `pdma_addr_ext_en` at BIT(26)) and add the
+  host CSR programming counter (sampled twice), RGU, power, FW-own and
+  mailbox words to the timeout dump. Compiles cleanly and passes
   checkpatch; hardware boot verification pending.
 
 Not yet implemented (next, in order):
@@ -188,10 +194,13 @@ hardware-verified on the Advan X1 (`hif_on=0x00030001 host_csr=0x272f6006
 hvr/fvr=0x00008a00 strap=0x100c0000 on_misc=0x00000000`, DMA pool
 `0xbf000000` + 6 MiB). The `wifi/0002` RAM-code loader reached all five
 regions and got `DOWNLOAD_CONFIG` ACKs for the three MCU regions on
-hardware, then timed out on `WIFI_START`; `wifi/0003` adds RX ring 0,
-scatter pacing and timeout state dumps but has not been booted yet.
-`consys/0009`, `wifi/0002` and `wifi/0003` compile cleanly with the
-series config (LLVM=1, W=1) and pass checkpatch --strict. Hardware
+hardware, then timed out on `WIFI_START`; `wifi/0003` added RX ring 0,
+scatter pacing and timeout state dumps (tx_done 12/12,
+`on_misc=0x4`, MCU counter nonzero, `RAM[0x77000]` written, no RX
+event); `wifi/0004` fixes the PDMA config bit (`force_tx_eof` vs
+`pdma_addr_ext_en`) but has not been booted yet. `consys/0009`,
+`wifi/0002`..`wifi/0004` compile cleanly with the series config
+(LLVM=1, W=1) and pass checkpatch --strict. Hardware
 status: CONNSYS power/clock/reset/ROM-patch loading, BTIF, STP/WMT, HCI
 init and BR/EDR discovery are verified on the Advan X1 (`dmesg-9`,
 `dmesg-10`). Plasma Mobile's UI does not show Bluetooth; the transport

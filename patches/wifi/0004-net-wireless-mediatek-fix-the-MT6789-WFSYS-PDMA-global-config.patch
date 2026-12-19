@@ -1,0 +1,62 @@
+From 0fab9e1d6ccd5ab43e3cad52d4c3b4c71924ae30 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 21:04:01 +0000
+Subject: [PATCH] net: wireless: mediatek: fix the MT6789 WFSYS PDMA global
+ config
+
+The first boot with the load diagnostics showed tx_done 12/12 and TX
+didx at 12, so the WFDMA consumed all init commands and scatter
+descriptors, but WIFI_START still timed out.  CONN_ON_MISC had
+N9_DONE without INIT_DONE, the MCU programming counter was non-zero
+and WFSYS RAM[0x77000] was written, so the RAM code was loaded but did
+not reach INIT_DONE.
+
+The WPDMA global config was programming BIT(25), which is
+force_tx_eof, instead of pdma_addr_ext_en at BIT(26).  Match the
+vendor bit layout and add the host CSR programming counter, RGU,
+power, FW-own and mailbox words to the timeout dump.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../net/wireless/mediatek/mt6789/mt6789-wmac.c | 18 +++++++++++++++++-
+ 1 file changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+index 614d49ada..ffab475e7 100644
+--- a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
++++ b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+@@ -86,7 +86,7 @@
+ #define MT6789_WFSYS_HIF_GLO_FWDL_BYPASS	BIT(9)
+ #define MT6789_WFSYS_HIF_GLO_MULTI_DMA	(2 << 10)
+ #define MT6789_WFSYS_HIF_GLO_FIFO_LE	BIT(12)
+-#define MT6789_WFSYS_HIF_GLO_ADDR_EXT	BIT(25)
++#define MT6789_WFSYS_HIF_GLO_ADDR_EXT	BIT(26)
+ #define MT6789_WFSYS_HIF_GLO_CLK_GATE	BIT(30)
+ 
+ #define MT6789_WFSYS_HIF_ERROR_DETECT	0x0000003c
+@@ -688,6 +688,22 @@ static void mt6789_wmac_dump_state(struct mt6789_wmac *wm)
+ 		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR),
+ 		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_ON + 0x104),
+ 		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_ON + 0x11c));
++	dev_err(wm->dev,
++		"HOST_CSR porg0=%u rgu=0x%08x pwr=0x%08x fwown=0x%08x mbx=%08x/%08x/%08x/%08x\n",
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR - 0x8),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR - 0x4),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR + 0x8),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR + 0xc),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR + 0x10),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR + 0x14),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR + 0x18),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR + 0x1c));
++	usleep_range(1000, 2000);
++	dev_err(wm->dev,
++		"HOST_CSR porg1=%u on_misc=0x%08x host_csr=0x%08x\n",
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR - 0x8),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_CONN_ON_MISC),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR));
+ 	dev_err(wm->dev, "WFSYS RAM[0x77000]=0x%08x 0x%08x\n",
+ 		readl(wm->base + 0x77000), readl(wm->base + 0x77004));
+ }
+-- 
+2.47.3
+

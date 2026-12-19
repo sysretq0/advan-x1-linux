@@ -20,9 +20,15 @@ received `DOWNLOAD_CONFIG` ACKs for the three MCU regions, wrote the two
 EMI regions, then timed out waiting for `WIFI_START` (seq 12) after 2 s.
 `wifi/0003` adds RX ring 0 beside ring 1, matches the vendor 3 s response
 timeout, waits for the last scatter descriptor per region and dumps the
-WFDMA/LPCTL/`ON_MISC`/`HOST_CSR` and WFSYS RAM state on timeout; its boot
-test is pending.  Do not claim Wi-Fi support in status tables until the
-MCU start log is confirmed on hardware.
+WFDMA/LPCTL/`ON_MISC`/`HOST_CSR` and WFSYS RAM state on timeout.  Its
+boot showed tx_done 12/12, tx_didx 12, `on_misc=0x4` (N9_DONE without
+INIT_DONE), a nonzero MCU programming counter, no RX event on either
+ring and nonzero `RAM[0x77000]`, so the scatter data reached RAM but the
+firmware did not finish init.  `wifi/0004` fixes the PDMA global config
+bit: BIT(25) is `force_tx_eof`, not `pdma_addr_ext_en` (BIT(26)), and
+adds the host CSR counter/RGU/power/FW-own/mailbox words to the timeout
+dump.  Its boot test is pending.  Do not claim Wi-Fi support in status
+tables until the MCU start log is confirmed on hardware.
 
 ## What is already in place
 
@@ -183,8 +189,14 @@ initializes the RX ring 0 beside the ring 1 download-status ring, raises
 the MCU response timeout to 3 s, drains the last scatter TX descriptor
 before the next region, and logs unexpected RX events plus WFDMA,
 LPCTL, `ON_MISC`, `HOST_CSR`, mailbox and `WFSYS RAM[0x77000]` state when
-a command times out.  All three patches compile cleanly and pass
-`checkpatch --strict`; hardware verification of `wifi/0003` is pending.
+a command times out.
+
+`patches/wifi/0004-net-wireless-mediatek-fix-the-MT6789-WFSYS-PDMA-global-config.patch`
+fixes the PDMA global config bit that was set as `force_tx_eof` (BIT(25))
+instead of `pdma_addr_ext_en` (BIT(26)) and extends the timeout dump with
+the host CSR programming counter sampled twice, RGU, power, FW-own and
+mailbox words.  All four patches compile cleanly and pass
+`checkpatch --strict`; hardware verification of `wifi/0004` is pending.
 
 ## First implementation steps
 
