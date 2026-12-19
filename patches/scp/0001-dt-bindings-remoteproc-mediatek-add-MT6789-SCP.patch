@@ -8,8 +8,9 @@ registers plus the two raw firmware images.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../remoteproc/mediatek,mt6789-scp.yaml       | 76 +++++++++++++++++++
- 1 file changed, 76 insertions(+)
+ .../remoteproc/mediatek,mt6789-scp.yaml | 76 ++++++++++++++++++++
+ MAINTAINERS | 1 +
+ 2 files changed, 77 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
 
 diff --git a/Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml b/Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
@@ -94,6 +95,17 @@ index 000000000..58d09e27b
 +        firmware-name = "mediatek/mt6789/scp_rv55.bin",
 +                        "mediatek/mt6789/scp_rv55_dram.bin";
 +    };
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3256,6 +3256,7 @@
+ S:	Maintained
+ F:	Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
+ F:	Documentation/devicetree/bindings/input/touchscreen/chipone,icnl9922c-ts.yaml
++F:	Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
+ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ F:	drivers/input/touchscreen/chipone_icnl9922c.c
 -- 
 2.47.3
 
