@@ -1,4 +1,4 @@
-From 93f4871eaa3ce9120951e4d766f65c62f81187a1 Mon Sep 17 00:00:00 2001
+From d088797343a02932c70115e90aca0dfd325ad2ce Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 07:36:41 +0000
 Subject: [PATCH] dt-bindings: soc: mediatek: add MT6789 CCIF mailbox

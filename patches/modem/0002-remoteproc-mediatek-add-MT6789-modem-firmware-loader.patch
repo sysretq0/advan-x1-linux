@@ -1,4 +1,4 @@
-From 912463ddd82a53a178b6003e9063075b24cf1eec Mon Sep 17 00:00:00 2001
+From ace7a418baf1e14b97aa4fa9eecc113d159210d7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:09 +0000
 Subject: [PATCH] remoteproc: mediatek: add MT6789 modem firmware loader
@@ -12,8 +12,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/remoteproc/Kconfig     |  16 ++
  drivers/remoteproc/Makefile    |   1 +
- drivers/remoteproc/mtk_modem.c | 435 +++++++++++++++++++++++++++++++++
- 3 files changed, 452 insertions(+)
+ drivers/remoteproc/mtk_modem.c | 398 +++++++++++++++++++++++++++++++++
+ 3 files changed, 415 insertions(+)
  create mode 100644 drivers/remoteproc/mtk_modem.c
 
 diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
@@ -57,10 +57,10 @@ index 8df2f0a18..b8e11445d 100644
  obj-$(CONFIG_DA8XX_REMOTEPROC)		+= da8xx_remoteproc.o
 diff --git a/drivers/remoteproc/mtk_modem.c b/drivers/remoteproc/mtk_modem.c
 new file mode 100644
-index 000000000..fb95112b8
+index 000000000..fe36463ce
 --- /dev/null
 +++ b/drivers/remoteproc/mtk_modem.c
-@@ -0,0 +1,435 @@
+@@ -0,0 +1,398 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 Gen95 integrated modem firmware loader.
@@ -74,7 +74,6 @@ index 000000000..fb95112b8
 + */
 +
 +#include <linux/arm-smccc.h>
-+#include <linux/delay.h>
 +#include <linux/firmware.h>
 +#include <linux/interrupt.h>
 +#include <linux/io.h>
@@ -91,11 +90,7 @@ index 000000000..fb95112b8
 +#include <linux/soc/mediatek/mtk_sip_svc.h>
 +
 +#define MTK_CCCI_SMC_POWER_CONFIG	6
-+#define MTK_CCCI_SMC_FLIGHT_MODE	7
 +#define MTK_CCCI_PWR_BOOT_UP		0
-+#define MTK_CCCI_PWR_CHECK_FLAG	2
-+#define MTK_CCCI_PWR_CHECK_DONE	3
-+#define MTK_CCCI_PWR_BOOT_STATUS	4
 +
 +#define MTK_SPM_POWERON_CONFIG_EN	0x000
 +#define MTK_SPM_POWERON_CONFIG_KEY	0x0b160001
@@ -158,6 +153,34 @@ index 000000000..fb95112b8
 +	return IRQ_HANDLED;
 +}
 +
++static void mtk_modem_check_fw(struct mtk_modem *modem, const char *name,
++			       const void __iomem *dst, const u8 *src, size_t len)
++{
++	u8 buf[256];
++	size_t off = 0;
++
++	while (off < len) {
++		size_t n = len - off > sizeof(buf) ? sizeof(buf) : len - off;
++		size_t i;
++
++		memcpy_fromio(buf, dst + off, n);
++		if (!memcmp(buf, src + off, n)) {
++			off += n;
++			continue;
++		}
++
++		for (i = 0; i < n; i++)
++			if (buf[i] != src[off + i])
++				break;
++		dev_err(modem->dev,
++			"%s readback mismatch at 0x%zx: expected %#x got %#x\n",
++			name, off + i, src[off + i], buf[i]);
++		return;
++	}
++
++	dev_info(modem->dev, "%s loaded: %zu bytes, readback ok\n", name, len);
++}
++
 +static int mtk_modem_load(struct rproc *rproc, const struct firmware *fw)
 +{
 +	struct mtk_modem *modem = rproc->priv;
@@ -203,17 +226,10 @@ index 000000000..fb95112b8
 +	/* Ensure all three firmware images are visible before boot. */
 +	wmb();
 +
-+	{
-+		u8 check[16];
-+
-+		memcpy_fromio(check, modem->rom, sizeof(check));
-+		if (memcmp(check, fw->data, sizeof(check)))
-+			dev_err(modem->dev, "md1rom readback mismatch\n");
-+		else
-+			dev_info(modem->dev, "md1rom loaded: %#x/%zu first=%*phN\n",
-+				 (u32)modem->rom_size, fw->size,
-+				 (int)sizeof(check), check);
-+	}
++	mtk_modem_check_fw(modem, "md1rom", modem->rom, fw->data, fw->size);
++	mtk_modem_check_fw(modem, "md1drdi", modem->drdi, drdi_fw->data,
++			   drdi_fw->size);
++	mtk_modem_check_fw(modem, "md1dsp", modem->dsp, dsp_fw->data, dsp_fw->size);
 +
 +	release_firmware(dsp_fw);
 +	release_firmware(drdi_fw);
@@ -257,8 +273,6 @@ index 000000000..fb95112b8
 +				   modem->data->srclken_o1,
 +				   modem->data->srclken_o1);
 +	}
-+
-+	mtk_modem_smc(MTK_CCCI_SMC_FLIGHT_MODE, 0, 0, &res);
 +
 +	ret = pm_runtime_resume_and_get(modem->dev);
 +	if (ret)
@@ -402,57 +416,6 @@ index 000000000..fb95112b8
 +	ret = devm_pm_runtime_enable(dev);
 +	if (ret)
 +		return ret;
-+
-+	/*
-+	 * Match the verified stock/LK park sequence: adopt LK's ON MD domain,
-+	 * query the MD boot status, acknowledge the BL31 verification check,
-+	 * power MD MTCMOS off and put EL3 into normal flight mode.  The CCIF
-+	 * transport then resets CCIF0 and installs the SRAM footer while MD is
-+	 * unpowered, and ops->start() powers MD back on and releases firmware.
-+	 */
-+	{
-+		struct arm_smccc_res res;
-+		unsigned int pwr_sta = 0;
-+		bool brom_pass = false;
-+		int tries;
-+
-+		ret = pm_runtime_resume_and_get(dev);
-+		if (ret)
-+			return ret;
-+
-+		ret = mtk_modem_smc(MTK_CCCI_SMC_POWER_CONFIG,
-+				    MTK_CCCI_PWR_BOOT_STATUS, 0, &res);
-+		if (ret) {
-+			dev_err(dev, "CCCI BOOT_STATUS SMC failed: %d\n", ret);
-+			pm_runtime_put_sync(dev);
-+			return ret;
-+		}
-+		dev_info(dev, "pre-reset MD boot_status=%#lx/%#lx\n",
-+			 res.a1, res.a2);
-+
-+		if (res.a1 || res.a2) {
-+			for (tries = 0; tries < 50; tries++) {
-+				mtk_modem_smc(MTK_CCCI_SMC_POWER_CONFIG,
-+					      MTK_CCCI_PWR_CHECK_DONE, 0, &res);
-+				if (res.a0 == 0) {
-+					brom_pass = true;
-+					break;
-+				}
-+				msleep(20);
-+			}
-+			mtk_modem_smc(MTK_CCCI_SMC_POWER_CONFIG,
-+				      MTK_CCCI_PWR_CHECK_FLAG, 0, &res);
-+			dev_info(dev, "MD BROM check=%s flags=%#lx/%#lx/%#lx/%#lx\n",
-+				 brom_pass ? "PASS" : "TIMEOUT",
-+				 res.a0, res.a1, res.a2, res.a3);
-+		}
-+
-+		pm_runtime_put_sync(dev);
-+		if (modem->scpsys)
-+			regmap_read(modem->scpsys, 0x16c, &pwr_sta);
-+		mtk_modem_smc(MTK_CCCI_SMC_FLIGHT_MODE, 0, 0, &res);
-+		dev_info(dev, "MD parked off (pwr_sta=%#x)\n", pwr_sta);
-+	}
 +
 +	rproc = devm_rproc_alloc(dev, "mt6789-modem", &mtk_modem_ops,
 +				 fw_name, 0);
