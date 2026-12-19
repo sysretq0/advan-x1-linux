@@ -1,4 +1,4 @@
-From b54edef3daeb64f7ff594b3f09fe1ffc2c08c56c Mon Sep 17 00:00:00 2001
+From 9a81b9c58361531da3a11599b9ca663d936010a8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 19:05:00 +0000
 Subject: [PATCH] net: wireless: mediatek: add MT6789 WFSYS bring-up probe
@@ -9,6 +9,10 @@ has powered the CONN domain and initialized the shared connectivity MCU,
 checks the CONN_HIF_ON clock-check handshake, and logs the HOST_CSR,
 TOP_HVR/FVR/HCR, STRAP and CONN_ON_MISC registers through the SOC2
 bus2chip CR mapping.
+
+The 1 MiB AXI window covers the CONNSYS sub-blocks (MCU, HIF and top
+misc) already requested by mtk-connsys, so map it without claiming the
+memory region exclusively; requesting the region fails with -EBUSY.
 
 The sampled registers validate the AP-to-WFSYS AXI window and the
 register-map assumptions before any DMA ring setup or WIFI_RAM_CODE
@@ -21,8 +25,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  drivers/net/wireless/mediatek/Makefile        |   1 +
  drivers/net/wireless/mediatek/mt6789/Kconfig  |  11 ++
  drivers/net/wireless/mediatek/mt6789/Makefile |   2 +
- .../wireless/mediatek/mt6789/mt6789-wmac.c    | 111 ++++++++++++++++++
- 6 files changed, 127 insertions(+)
+ .../wireless/mediatek/mt6789/mt6789-wmac.c    | 130 ++++++++++++++++++
+ 6 files changed, 146 insertions(+)
  create mode 100644 drivers/net/wireless/mediatek/mt6789/Kconfig
  create mode 100644 drivers/net/wireless/mediatek/mt6789/Makefile
  create mode 100644 drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
@@ -85,10 +89,10 @@ index 000000000..e9d1c4172
 +obj-$(CONFIG_MT6789_WMAC)	+= mt6789-wmac.o
 diff --git a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
 new file mode 100644
-index 000000000..aa86cfe98
+index 000000000..36da0d9bf
 --- /dev/null
 +++ b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,130 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 WFSYS bring-up probe
@@ -104,6 +108,7 @@ index 000000000..aa86cfe98
 +
 +#include <linux/delay.h>
 +#include <linux/io.h>
++#include <linux/ioport.h>
 +#include <linux/module.h>
 +#include <linux/of.h>
 +#include <linux/of_reserved_mem.h>
@@ -132,6 +137,24 @@ index 000000000..aa86cfe98
 +/* CONN_CFG_ON_CONN_ON_MISC (0x81021000 + 0x140) */
 +#define MT6789_WFSYS_CONN_ON_MISC	(MT6789_WFSYS_TOP_MISC_ON + 0x1140)
 +
++/*
++ * The 1 MiB AXI aperture covers the CONNSYS sub-blocks (MCU, HIF and top
++ * misc windows) that the CONNSYS core driver has already requested, so
++ * map the whole window without claiming the memory region exclusively.
++ */
++static void __iomem *mt6789_wmac_map_window(struct platform_device *pdev)
++{
++	struct resource *res;
++	void __iomem *base;
++
++	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
++	if (!res)
++		return ERR_PTR(-EINVAL);
++
++	base = devm_ioremap(&pdev->dev, res->start, resource_size(res));
++	return base ?: ERR_PTR(-ENOMEM);
++}
++
 +static int mt6789_wmac_probe(struct platform_device *pdev)
 +{
 +	struct device *dev = &pdev->dev;
@@ -143,7 +166,7 @@ index 000000000..aa86cfe98
 +	if (!mtk_connsys_is_ready())
 +		return -EPROBE_DEFER;
 +
-+	base = devm_platform_ioremap_resource(pdev, 0);
++	base = mt6789_wmac_map_window(pdev);
 +	if (IS_ERR(base))
 +		return PTR_ERR(base);
 +

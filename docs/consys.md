@@ -142,11 +142,12 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
   CONNSYS is ready (`enable` module param, optional `bdaddr` param).
 - `wifi/0001-...` (`drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c`):
   read-only WFSYS bring-up probe bound to `mediatek,mt6789-wmac`. It
-  waits for `mtk_connsys_is_ready()`, runs the `CONN_HIF_ON` clock-check
-  handshake, logs `TOP_HVR/FVR/HCR`, `STRAP`, `HOST_CSR` and
-  `CONN_ON_MISC` through the SOC2 bus2chip mapping, and reports the
-  `wifi_dma_mem` pool. No DMA rings or firmware download yet; not
-  hardware-tested.
+  waits for `mtk_connsys_is_ready()`, maps the 1 MiB AXI window shared
+  (the window overlaps the CONNSYS sub-block resources), runs the
+  `CONN_HIF_ON` clock-check handshake, logs `TOP_HVR/FVR/HCR`, `STRAP`,
+  `HOST_CSR` and `CONN_ON_MISC` through the SOC2 bus2chip mapping, and
+  reports the `wifi_dma_mem` pool. No DMA rings or firmware download yet;
+  first hardware boot fixed from `-EBUSY`, readback pending.
 
 Not yet implemented (next, in order):
 1. Wi-Fi host path: `WIFI_RAM_CODE` download and the mt76

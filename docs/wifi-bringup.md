@@ -6,8 +6,11 @@ Bluetooth is hardware-verified (`docs/consys-bt-bringup-findings.md`
 section 12) and the Wi-Fi firmware files are staged in the initramfs.
 This note is the source-level map for the host driver work, derived from
 the vendor gen4m reference (`ref/advan-x1-mainline/.../wlan/core/gen4m`)
-and mainline mt76 (`ref/linux/.../mediatek/mt76`).  The probe has not
-been booted on hardware yet; do not claim Wi-Fi support in status tables
+and mainline mt76 (`ref/linux/.../mediatek/mt76`).  The first hardware
+boot reached the probe but failed with `-EBUSY` because its 1 MiB AXI
+window overlaps the CONNSYS sub-block resources claimed by `mtk-connsys`;
+`wifi/0001` now maps the window shared.  The register readback is still
+pending a boot with that fix; do not claim Wi-Fi support in status tables
 until a boot log confirms it.
 
 ## What is already in place
@@ -110,9 +113,13 @@ adds `drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c`
 
 - defers probe until `mtk_connsys_is_ready()` reports that the CONNSYS
   core has powered the CONN domain and finished STP/WMT initialization;
-- maps the 1 MiB `wifi@18000000` AXI window and performs the
-  `CONN_HIF_ON` clock-check handshake (write `0x30000` at offset
-  `0x7000`, read back HCLK/OSCCLK bits 16 and 17);
+- maps the 1 MiB `wifi@18000000` AXI window without requesting the
+  memory region exclusively, because that window contains the CONNSYS
+  MCU/HIF/top-misc sub-blocks already requested by `mtk-connsys`
+  (requesting it with `devm_platform_ioremap_resource()` fails with
+  `-EBUSY`);
+- performs the `CONN_HIF_ON` clock-check handshake (write `0x30000` at
+  offset `0x7000`, read back HCLK/OSCCLK bits 16 and 17);
 - logs the `HOST_CSR_HIF_BUSY_CORQ_WFSYS_ON` (`0x710c`), `TOP_HVR`
   (`0xb1000`), `TOP_FVR` (`0xb1004`), `TOP_HCR` (`0xb1008`), `STRAP`
   (`0xb1010`) and `CONN_ON_MISC` (`0xc1140`) registers; and
@@ -123,8 +130,9 @@ wiphy.  No register write is issued other than the clock-check handshake.
 
 ## First implementation steps
 
-1. ~~Add a minimal WFSYS probe~~ (done in `wifi/0001`, hardware boot
-   pending).
+1. ~~Add a minimal WFSYS probe~~ (done in `wifi/0001`; first hardware
+   boot hit an `-EBUSY` region overlap, fixed by mapping the AXI window
+   shared; register readback boot pending).
 2. Compare the probe readback with mt7915's `MT_HW_REV`/`CONN_CFG`
    register definitions and choose option 1 or 2.
 3. Implement the RAM-code load path (`request_firmware()` +
