@@ -1,4 +1,4 @@
-From 617be40d3a87e8bc021b36702eb83defd487ebd0 Mon Sep 17 00:00:00 2001
+From 39076fa666c038acedf5b26efdb8a23e94f5d293 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:09 +0000
 Subject: [PATCH] remoteproc: mediatek: add MT6789 modem firmware loader
@@ -12,8 +12,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/remoteproc/Kconfig     |  16 ++
  drivers/remoteproc/Makefile    |   1 +
- drivers/remoteproc/mtk_modem.c | 367 +++++++++++++++++++++++++++++++++
- 3 files changed, 384 insertions(+)
+ drivers/remoteproc/mtk_modem.c | 378 +++++++++++++++++++++++++++++++++
+ 3 files changed, 395 insertions(+)
  create mode 100644 drivers/remoteproc/mtk_modem.c
 
 diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
@@ -57,10 +57,10 @@ index 8df2f0a18..b8e11445d 100644
  obj-$(CONFIG_DA8XX_REMOTEPROC)		+= da8xx_remoteproc.o
 diff --git a/drivers/remoteproc/mtk_modem.c b/drivers/remoteproc/mtk_modem.c
 new file mode 100644
-index 000000000..792e7b299
+index 000000000..08b3d00b1
 --- /dev/null
 +++ b/drivers/remoteproc/mtk_modem.c
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,378 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 Gen95 integrated modem firmware loader.
@@ -385,6 +385,17 @@ index 000000000..792e7b299
 +	ret = devm_pm_runtime_enable(dev);
 +	if (ret)
 +		return ret;
++
++	/*
++	 * Leave the MD power domain off so the CCIF transport can reset CCIF0
++	 * and install the SRAM footer while MD is unpowered, matching the
++	 * verified stock/LK order.  The transport's .prepare() runs before
++	 * ops->start(), which powers MD back on and releases firmware.
++	 */
++	ret = pm_runtime_resume_and_get(dev);
++	if (ret)
++		return ret;
++	pm_runtime_put_sync(dev);
 +
 +	rproc = devm_rproc_alloc(dev, "mt6789-modem", &mtk_modem_ops,
 +				 fw_name, 0);

@@ -1,4 +1,4 @@
-From 45db6d576f8435dabc3fe0e9b0bc75f388164c28 Mon Sep 17 00:00:00 2001
+From ce2ba7f36cf85f3cafb035eb9a54f6e047af0182 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:39:27 +0000
 Subject: [PATCH] arm64: dts: mediatek: add MT6789 modem firmware regions

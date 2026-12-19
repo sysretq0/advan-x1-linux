@@ -1,4 +1,4 @@
-From 34cd7996d10ecaf62085d9b150fe7658ff17e04f Mon Sep 17 00:00:00 2001
+From 3849587927dfe5760cfcdd3b280cf19df97906a4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 07:36:41 +0000
 Subject: [PATCH] net: wwan: mtk_ccci: add MT6789 CCCI transport
