@@ -1,6 +1,6 @@
-From 0f7202059724382129f692bcb06bc28a5c034dbc Mon Sep 17 00:00:00 2001
+From bd072c42787e0fd578a40f0ea9cc290a3250b833 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sun, 20 Dec 2026 04:59:32 +0700
+Date: Sun, 20 Dec 2026 05:05:21 +0700
 Subject: [PATCH] net: wireless: mediatek: verify MT6789 WFSYS EMI regions
  before start
 
@@ -21,10 +21,10 @@ the second-header PQ ID as the next separate test.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../wireless/mediatek/mt6789/mt6789-wmac.c    | 38 ++++++++++++++
- drivers/soc/mediatek/mtk-connsys.c            | 52 +++++++++++++++++++
+ .../wireless/mediatek/mt6789/mt6789-wmac.c    | 38 +++++++++++++
+ drivers/soc/mediatek/mtk-connsys.c            | 53 +++++++++++++++++++
  include/linux/soc/mediatek/mtk-connsys.h      |  1 +
- 3 files changed, 91 insertions(+)
+ 3 files changed, 92 insertions(+)
 
 diff --git a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
 index 8af13230a..86d50be4e 100644
@@ -83,7 +83,7 @@ index 8af13230a..86d50be4e 100644
  	mt6789_wmac_log_stage(wm, "pre-start");
  
 diff --git a/drivers/soc/mediatek/mtk-connsys.c b/drivers/soc/mediatek/mtk-connsys.c
-index d1b05b37e..ac311081a 100644
+index 5db0fdca9..ac311081a 100644
 --- a/drivers/soc/mediatek/mtk-connsys.c
 +++ b/drivers/soc/mediatek/mtk-connsys.c
 @@ -29,6 +29,7 @@
@@ -94,7 +94,7 @@ index d1b05b37e..ac311081a 100644
  #include <linux/wait.h>
  #include <linux/regulator/consumer.h>
  #include <linux/reset.h>
-@@ -1119,6 +1120,57 @@ int mtk_connsys_emi_write(unsigned int offset, const void *buf, size_t len)
+@@ -1119,6 +1120,58 @@ int mtk_connsys_emi_write(unsigned int offset, const void *buf, size_t len)
  }
  EXPORT_SYMBOL_GPL(mtk_connsys_emi_write);
  
@@ -149,9 +149,10 @@ index d1b05b37e..ac311081a 100644
 +	return 0;
 +}
 +EXPORT_SYMBOL_GPL(mtk_connsys_emi_verify);
- 
++
  int mtk_connsys_wmt_func_ctrl(u8 type, bool enable)
  {
+ 	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
 diff --git a/include/linux/soc/mediatek/mtk-connsys.h b/include/linux/soc/mediatek/mtk-connsys.h
 index dcfe54137..cc2de2a20 100644
 --- a/include/linux/soc/mediatek/mtk-connsys.h
