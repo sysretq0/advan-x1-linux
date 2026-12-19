@@ -1,0 +1,161 @@
+From ee0b424e06c7858e7a3c81be1a23d9b66990a4b5 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH] arm64: dts: mediatek: add MT6789 CONNSYS, Wi-Fi and BTIF
+ nodes
+
+Describe the MT6789 connectivity subsystem on the Advan X1: the CONNSYS
+core (register windows, interrupts, CCIF clock, CONN power domain, TOPRGU
+consys reset, SCPSYS/INFRACFG/PMIC phandles and MT6366 supplies), the
+Wi-Fi MAC node and the BTIF transport node. Enable them together with
+the reserved CONNSYS EMI and Wi-Fi DMA regions, and give the power
+controller access to INFRACFG_AO for the CONN bus protection.
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 34 ++++++++++-
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 60 +++++++++++++++++++
+ 2 files changed, 93 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index d096f0d..e3763d7 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -236,7 +236,14 @@
+ 				regulator-always-on;
+ 			};
+ 
+-			vcn28 {
++			mt6366_vcn18_reg: vcn18 {
++				regulator-name = "vcn18";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++				regulator-enable-ramp-delay = <270>;
++			};
++
++			mt6366_vcn28_reg: vcn28 {
+ 				regulator-name = "vcn28";
+ 				regulator-min-microvolt = <2800000>;
+ 				regulator-max-microvolt = <2800000>;
+@@ -244,6 +251,13 @@
+ 				regulator-always-on;
+ 			};
+ 
++			mt6366_vcn33_reg: vcn33 {
++				regulator-name = "vcn33";
++				regulator-min-microvolt = <3300000>;
++				regulator-max-microvolt = <3500000>;
++				regulator-enable-ramp-delay = <270>;
++			};
++
+ 			mt6366_vsram_gpu_reg: vsram-gpu {
+ 				regulator-name = "vsram_gpu";
+ 				regulator-min-microvolt = <750000>;
+@@ -557,3 +571,21 @@
+ 		       "0", "0", "1";
+ 	status = "okay";
+ };
++
++&consys {
++	memory-region = <&consys_emi_mem>;
++	vcn18-supply = <&mt6366_vcn18_reg>;
++	vcn28-supply = <&mt6366_vcn28_reg>;
++	vcn33-bt-supply = <&mt6366_vcn33_reg>;
++	vcn33-wifi-supply = <&mt6366_vcn33_reg>;
++	status = "okay";
++};
++
++&wifi {
++	memory-region = <&wifi_dma_mem>;
++	status = "okay";
++};
++
++&btif {
++	status = "okay";
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index eca5833..ea1d102 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -10,6 +10,7 @@
+ #include <dt-bindings/memory/mt6789-larb-port.h>
+ #include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
+ #include <dt-bindings/power/mediatek,mt6789-power.h>
++#include <dt-bindings/reset/mediatek,mt6789-wdt.h>
+ #include <dt-bindings/reset/mt6789-resets.h>
+ 
+ / {
+@@ -318,6 +319,7 @@
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				#power-domain-cells = <1>;
++				access-controllers = <&infracfg_ao>;
+ 
+ 				power-domain@MT6789_POWER_DOMAIN_MD {
+ 					reg = <MT6789_POWER_DOMAIN_MD>;
+@@ -902,5 +904,63 @@
+ 			mediatek,infracfg = <&infracfg_ao>;
+ 			status = "disabled";
+ 		};
++
++		btif: btif@1100c000 {
++			compatible = "mediatek,mt6789-btif";
++			reg = <0 0x1100c000 0 0x1000>,
++			      <0 0x10217b00 0 0x80>,
++			      <0 0x10217b80 0 0x80>;
++			reg-names = "btif", "apdma-tx", "apdma-rx";
++			interrupts = <GIC_SPI 190 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 184 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 185 IRQ_TYPE_LEVEL_HIGH 0>;
++			interrupt-names = "btif", "tx", "rx";
++			clocks = <&infracfg_ao CLK_IFRAO_BTIF>,
++				 <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "btifc", "apdmac";
++			status = "disabled";
++		};
++
++		wifi: wifi@18000000 {
++			compatible = "mediatek,mt6789-wmac";
++			reg = <0 0x18000000 0 0x100000>;
++			interrupts = <GIC_SPI 409 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_CONN>;
++			status = "disabled";
++		};
++
++		consys: consys@18002000 {
++			compatible = "mediatek,mt6789-consys";
++			reg = <0 0x18002000 0 0x1000>,
++			      <0 0x18004000 0 0x1000>,
++			      <0 0x18007000 0 0x1000>,
++			      <0 0x180a3000 0 0x1000>,
++			      <0 0x180a5000 0 0x800>,
++			      <0 0x180b1000 0 0x1000>,
++			      <0 0x180c1000 0 0x1000>,
++			      <0 0x1024c000 0 0x40>,
++			      <0 0x10005000 0 0x1000>,
++			      <0 0x11ea0000 0 0x1000>,
++			      <0 0x180c0000 0 0x300>;
++			reg-names = "conn-mcu", "conn-hif-pdma", "conn-hif-on",
++				    "conn-mcu-cfg-on", "conn-cirq",
++				    "conn-top-misc-off", "conn-top-misc-on",
++				    "ap-pccif4", "ap-gpio", "iocfg-rt",
++				    "conn-rgu-on";
++			interrupts = <GIC_SPI 410 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 111 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 411 IRQ_TYPE_LEVEL_HIGH 0>;
++			interrupt-names = "bgf-eint", "wdt-eint", "conn2ap";
++			power-domains = <&spm MT6789_POWER_DOMAIN_CONN>;
++			clocks = <&infracfg_ao CLK_IFRAO_CCIF4_AP>;
++			clock-names = "ccif";
++			resets = <&watchdog MT6789_TOPRGU_CONNSYS_SW_RST>;
++			reset-names = "consys";
++			mediatek,infracfg = <&infracfg_ao>;
++			mediatek,scpsys = <&scpsys>;
++			mediatek,pmic = <&pmic>;
++			mediatek,btif = <&btif>;
++			status = "disabled";
++		};
+ 	};
+ };
+-- 
+2.47.3
+

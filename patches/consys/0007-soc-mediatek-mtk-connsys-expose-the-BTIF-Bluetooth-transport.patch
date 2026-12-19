@@ -1,0 +1,234 @@
+From 48d0bb81672bf4a41cf999b7207e3de390224fc1 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH 7/8] soc: mediatek: mtk-connsys: expose the BTIF Bluetooth
+ transport
+
+The MT6789 Bluetooth controller is driven directly over the raw BTIF
+serial interface, as done by the vendor BTIF HCI transport, while WMT
+control commands travel over vendor HCI commands on the same link.  Keep
+the CONNSYS subsystem powered after the power-on self-test, open BTIF in
+raw mode and export simple send, receive-callback and readiness helpers
+to the Bluetooth HCI driver.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ MAINTAINERS                              |   1 +
+ drivers/soc/mediatek/mtk-connsys.c       | 107 ++++++++++++++++++++++-
+ include/linux/soc/mediatek/mtk-connsys.h |  18 ++++
+ 3 files changed, 124 insertions(+), 2 deletions(-)
+ create mode 100644 include/linux/soc/mediatek/mtk-connsys.h
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index d19e4c402..87b82c6ba 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3266,6 +3266,7 @@ F:	drivers/soc/mediatek/mtk-connsys.c
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
+ F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
+ F:	include/linux/soc/mediatek/mtk-btif.h
++F:	include/linux/soc/mediatek/mtk-connsys.h
+ 
+ ARM/Mediatek USB3 PHY DRIVER
+ M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
+diff --git a/drivers/soc/mediatek/mtk-connsys.c b/drivers/soc/mediatek/mtk-connsys.c
+index 555de2f44..34c4c2c20 100644
+--- a/drivers/soc/mediatek/mtk-connsys.c
++++ b/drivers/soc/mediatek/mtk-connsys.c
+@@ -19,6 +19,7 @@
+ #include <linux/io.h>
+ #include <linux/mfd/mt6397/core.h>
+ #include <linux/module.h>
++#include <linux/mutex.h>
+ #include <linux/of.h>
+ #include <linux/of_platform.h>
+ #include <linux/of_reserved_mem.h>
+@@ -28,6 +29,8 @@
+ #include <linux/regulator/consumer.h>
+ #include <linux/reset.h>
+ #include <linux/mfd/syscon.h>
++#include <linux/soc/mediatek/mtk-btif.h>
++#include <linux/soc/mediatek/mtk-connsys.h>
+ 
+ /* Infracfg AO registers */
+ #define CONN_INFRACFG_CON_STA		0x0c14
+@@ -137,8 +140,16 @@ struct mtk_connsys {
+ 	u32 adie_id;
+ 	bool domain_on;
+ 	bool powered;
++	struct mtk_btif *btif;
++	struct device *btif_dev;
++	struct mutex bt_lock; /* protects the Bluetooth RX callback */
++	mtk_connsys_bt_rx_cb_t bt_rx_cb;
++	void *bt_rx_ctx;
++	bool ready;
+ };
+ 
++static struct mtk_connsys *g_mtk_connsys;
++
+ static inline void connsys_set_bits(void __iomem *base, u32 offs, u32 bits)
+ {
+ 	writel(readl(base + offs) | bits, base + offs);
+@@ -570,6 +581,56 @@ static int mtk_connsys_power_off(struct mtk_connsys *cs)
+ 	return 0;
+ }
+ 
++static void mtk_connsys_btif_rx(void *ctx, const u8 *data, size_t len)
++{
++	struct mtk_connsys *cs = ctx;
++
++	mutex_lock(&cs->bt_lock);
++	if (cs->bt_rx_cb)
++		cs->bt_rx_cb(cs->bt_rx_ctx, data, len);
++	mutex_unlock(&cs->bt_lock);
++}
++
++bool mtk_connsys_is_ready(void)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++
++	return cs && READ_ONCE(cs->ready);
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_is_ready);
++
++int mtk_connsys_bt_send(const u8 *data, size_t len)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++	int ret;
++
++	if (!cs || !READ_ONCE(cs->ready))
++		return -ENODEV;
++
++	ret = mtk_btif_write(cs->btif, data, len);
++	if (ret < 0)
++		return ret;
++
++	return ret == len ? 0 : -EIO;
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_bt_send);
++
++int mtk_connsys_bt_register_rx(mtk_connsys_bt_rx_cb_t cb, void *ctx)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++
++	if (!cs)
++		return -ENODEV;
++
++	mutex_lock(&cs->bt_lock);
++	cs->bt_rx_cb = cb;
++	cs->bt_rx_ctx = ctx;
++	mutex_unlock(&cs->bt_lock);
++
++	return 0;
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_bt_register_rx);
++
+ static int mtk_connsys_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+@@ -578,6 +639,8 @@ static int mtk_connsys_probe(struct platform_device *pdev)
+ 	struct mt6397_chip *pmic;
+ 	struct reserved_mem *rmem;
+ 	struct device_node *rmem_np;
++	struct device_node *btif_np;
++	struct platform_device *btif_pdev;
+ 	struct mtk_connsys *cs;
+ 	int ret;
+ 
+@@ -691,18 +754,50 @@ static int mtk_connsys_probe(struct platform_device *pdev)
+ 	/* MT6789 boards pair the SoC with the primary MT6631 A-die */
+ 	cs->adie_id = MT6789_ADIE_PRIMARY;
+ 
++	mutex_init(&cs->bt_lock);
++
++	btif_np = of_parse_phandle(dev->of_node, "mediatek,btif", 0);
++	if (!btif_np)
++		return dev_err_probe(dev, -EINVAL,
++				     "missing mediatek,btif phandle\n");
++
++	btif_pdev = of_find_device_by_node(btif_np);
++	of_node_put(btif_np);
++	if (!btif_pdev)
++		return dev_err_probe(dev, -EPROBE_DEFER,
++				     "BTIF device not ready\n");
++
++	cs->btif = mtk_btif_from_dev(&btif_pdev->dev);
++	if (!cs->btif) {
++		put_device(&btif_pdev->dev);
++		return dev_err_probe(dev, -EPROBE_DEFER,
++				     "BTIF driver not ready\n");
++	}
++	cs->btif_dev = &btif_pdev->dev;
++
+ 	platform_set_drvdata(pdev, cs);
+ 	pm_runtime_enable(dev);
+ 
+-	/* Bring the subsystem up once to validate the hardware path */
++	/* Bring the subsystem up and keep it powered for BT/Wi-Fi consumers */
+ 	ret = mtk_connsys_power_on(cs);
+ 	if (ret) {
+ 		dev_err(dev, "CONNSYS power-on self-test failed: %d\n", ret);
+ 		pm_runtime_disable(dev);
++		put_device(cs->btif_dev);
+ 		return ret;
+ 	}
+ 
+-	mtk_connsys_power_off(cs);
++	ret = mtk_btif_open(cs->btif, mtk_connsys_btif_rx, cs);
++	if (ret) {
++		dev_err(dev, "failed to open BTIF: %d\n", ret);
++		mtk_connsys_power_off(cs);
++		pm_runtime_disable(dev);
++		put_device(cs->btif_dev);
++		return ret;
++	}
++
++	cs->ready = true;
++	WRITE_ONCE(g_mtk_connsys, cs);
+ 	return 0;
+ }
+ 
+@@ -710,8 +805,16 @@ static void mtk_connsys_remove(struct platform_device *pdev)
+ {
+ 	struct mtk_connsys *cs = platform_get_drvdata(pdev);
+ 
++	WRITE_ONCE(g_mtk_connsys, NULL);
++	WRITE_ONCE(cs->ready, false);
++	mutex_lock(&cs->bt_lock);
++	cs->bt_rx_cb = NULL;
++	cs->bt_rx_ctx = NULL;
++	mutex_unlock(&cs->bt_lock);
++	mtk_btif_close(cs->btif);
+ 	mtk_connsys_power_off(cs);
+ 	pm_runtime_disable(cs->dev);
++	put_device(cs->btif_dev);
+ }
+ 
+ static const struct of_device_id mtk_connsys_of_match[] = {
+diff --git a/include/linux/soc/mediatek/mtk-connsys.h b/include/linux/soc/mediatek/mtk-connsys.h
+new file mode 100644
+index 000000000..5d959fce9
+--- /dev/null
++++ b/include/linux/soc/mediatek/mtk-connsys.h
+@@ -0,0 +1,18 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * MediaTek MT6789 CONNSYS core interface
++ *
++ * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
++ */
++#ifndef __LINUX_SOC_MEDIATEK_MTK_CONNSYS_H
++#define __LINUX_SOC_MEDIATEK_MTK_CONNSYS_H
++
++#include <linux/types.h>
++
++typedef void (*mtk_connsys_bt_rx_cb_t)(void *ctx, const u8 *data, size_t len);
++
++bool mtk_connsys_is_ready(void);
++int mtk_connsys_bt_send(const u8 *data, size_t len);
++int mtk_connsys_bt_register_rx(mtk_connsys_bt_rx_cb_t cb, void *ctx);
++
++#endif /* __LINUX_SOC_MEDIATEK_MTK_CONNSYS_H */
+-- 
+2.47.3
+

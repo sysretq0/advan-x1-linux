@@ -1,0 +1,137 @@
+From 1b1ef06e1f5c4a228374ff3e4906ab4789f0bc5a Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH] pmdomain: mediatek: add MT6789 CONN power-domain sequencing
+ policy
+
+The MT6789 CONN power domain requires its AXI bus protection to be
+released while powering up, and it must not be powered on during driver
+attach: the CONNSYS core has to remap EMI, enable the CCIF clock and
+sequence the VCN PMIC rails first, then power CONN on explicitly.
+
+Add INFRACFG bus protection entries for the CONN domain, mark it
+KEEP_DEFAULT_OFF | ACTIVE_WAKEUP | NO_ATTACH_POWER_ON and add a generic
+GENPD_FLAG_NO_ATTACH_POWER_ON so genpd_dev_pm_attach() leaves such
+domains off until the consumer requests power-on via runtime PM.
+
+Signed-off-by: gen <gen@example.com>
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/pmdomain/core.c                       |  2 +-
+ drivers/pmdomain/mediatek/mt6789-pm-domains.h | 25 +++++++++++++++++++
+ drivers/pmdomain/mediatek/mtk-pm-domains.c    |  3 +++
+ drivers/pmdomain/mediatek/mtk-pm-domains.h    |  1 +
+ include/linux/pm_domain.h                     |  8 ++++++
+ 5 files changed, 38 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/pmdomain/core.c b/drivers/pmdomain/core.c
+index 2f6963f..365625f 100644
+--- a/drivers/pmdomain/core.c
++++ b/drivers/pmdomain/core.c
+@@ -3532,7 +3532,7 @@ static int __genpd_dev_pm_attach(struct device *dev, struct device *base_dev,
+ 	if (ret)
+ 		goto err;
+ 
+-	if (power_on) {
++	if (power_on && !(pd->flags & GENPD_FLAG_NO_ATTACH_POWER_ON)) {
+ 		genpd_lock(pd);
+ 		ret = genpd_power_on(pd, dev, 0);
+ 		genpd_unlock(pd);
+diff --git a/drivers/pmdomain/mediatek/mt6789-pm-domains.h b/drivers/pmdomain/mediatek/mt6789-pm-domains.h
+index d56f407..08ae302 100644
+--- a/drivers/pmdomain/mediatek/mt6789-pm-domains.h
++++ b/drivers/pmdomain/mediatek/mt6789-pm-domains.h
+@@ -21,6 +21,11 @@
+ #define MT6789_TOP_AXI_PROT_EN_2_CLR		0x718
+ #define MT6789_TOP_AXI_PROT_EN_2_STA1		0x724
+ 
++/* INFRACFG AXI bus protection bits for the CONN domain */
++#define MT6789_TOP_AXI_PROT_EN_CONN		(BIT(13) | BIT(18))
++#define MT6789_TOP_AXI_PROT_EN_CONN_2ND		BIT(14)
++#define MT6789_TOP_AXI_PROT_EN_1_CONN		BIT(10)
++
+ /* INFRACFG AXI bus protection bits for the MFG domains */
+ #define MT6789_TOP_AXI_PROT_EN_1_MFG1		BIT(21)
+ #define MT6789_TOP_AXI_PROT_EN_2_MFG1		(BIT(5) | BIT(6))
+@@ -49,6 +54,26 @@ static const struct scpsys_domain_data scpsys_domain_data_mt6789[] = {
+ 		.ctl_offs = 0x304,
+ 		.pwr_sta_offs = 0x16C,
+ 		.pwr_sta2nd_offs = 0x170,
++		.bp_cfg = {
++			BUS_PROT_WR_IGN(INFRA,
++					MT6789_TOP_AXI_PROT_EN_CONN,
++					MT6789_TOP_AXI_PROT_EN_SET,
++					MT6789_TOP_AXI_PROT_EN_CLR,
++					MT6789_TOP_AXI_PROT_EN_STA1),
++			BUS_PROT_WR_IGN(INFRA,
++					MT6789_TOP_AXI_PROT_EN_CONN_2ND,
++					MT6789_TOP_AXI_PROT_EN_SET,
++					MT6789_TOP_AXI_PROT_EN_CLR,
++					MT6789_TOP_AXI_PROT_EN_STA1),
++			BUS_PROT_WR_IGN(INFRA,
++					MT6789_TOP_AXI_PROT_EN_1_CONN,
++					MT6789_TOP_AXI_PROT_EN_1_SET,
++					MT6789_TOP_AXI_PROT_EN_1_CLR,
++					MT6789_TOP_AXI_PROT_EN_1_STA1),
++		},
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF |
++			MTK_SCPD_ACTIVE_WAKEUP |
++			MTK_SCPD_NO_ATTACH_POWER_ON,
+ 	},
+ 	[MT6789_POWER_DOMAIN_MFG0] = {
+ 		.name = "mfg0",
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.c b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+index 6ec77ed..73ea84c 100644
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.c
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+@@ -1002,6 +1002,9 @@ generic_pm_domain *scpsys_add_one_domain(struct scpsys *scpsys, struct device_no
+ 	if (MTK_SCPD_CAPS(pd, MTK_SCPD_ACTIVE_WAKEUP))
+ 		pd->genpd.flags |= GENPD_FLAG_ACTIVE_WAKEUP;
+ 
++	if (MTK_SCPD_CAPS(pd, MTK_SCPD_NO_ATTACH_POWER_ON))
++		pd->genpd.flags |= GENPD_FLAG_NO_ATTACH_POWER_ON;
++
+ 	if (MTK_SCPD_CAPS(pd, MTK_SCPD_KEEP_DEFAULT_OFF))
+ 		pm_genpd_init(&pd->genpd, NULL, true);
+ 	else
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.h b/drivers/pmdomain/mediatek/mtk-pm-domains.h
+index 45da83e..c2d3f96 100644
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.h
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.h
+@@ -19,6 +19,7 @@
+ #define MTK_SCPD_INFRA_PWR_CTL		BIT(12)
+ #define MTK_SCPD_SIMPLE_PWRSEQ		BIT(13)
+ #define MTK_SCPD_MODEM_SECURE_PWRSEQ	BIT(14)
++#define MTK_SCPD_NO_ATTACH_POWER_ON	BIT(15)
+ #define MTK_SCPD_CAPS(_scpd, _x)	((_scpd)->data ?		\
+ 					 (_scpd)->data->caps & (_x) :	\
+ 					 (_scpd)->hwv_data->caps & (_x))
+diff --git a/include/linux/pm_domain.h b/include/linux/pm_domain.h
+index 14e0e34..9275d51 100644
+--- a/include/linux/pm_domain.h
++++ b/include/linux/pm_domain.h
+@@ -122,6 +122,13 @@ struct dev_pm_domain_list {
+  *				invoked. This flag informs genpd to allow a
+  *				power-off without waiting for ->sync_state().
+  *
++ * GENPD_FLAG_NO_ATTACH_POWER_ON:
++ *				Do not automatically power on this PM domain
++ *				during genpd_dev_pm_attach(). Intended for
++ *				domains whose consumer must sequence external
++ *				regulators, clocks, or EMI remaps before
++ *				requesting power-on via runtime PM.
++ *
+  * GENPD_FLAG_POWER_UNKNOWN:	Use this flag to inform	genpd that its initial
+  *				status for the PM domain is set to powered off,
+  *				which may not correctly reflect the state of the
+@@ -142,6 +149,7 @@ struct dev_pm_domain_list {
+ #define GENPD_FLAG_NO_SYNC_STATE (1U << 9)
+ #define GENPD_FLAG_NO_STAY_ON	 (1U << 10)
+ #define GENPD_FLAG_POWER_UNKNOWN (1U << 11)
++#define GENPD_FLAG_NO_ATTACH_POWER_ON (1U << 12)
+ 
+ enum gpd_status {
+ 	GENPD_STATE_ON = 0,	/* PM domain is on */
+-- 
+2.47.3
+

@@ -9,6 +9,9 @@ the DRW command interface, and reports multitouch data through the TCS
 command interface. A DRM panel follower synchronizes firmware upload
 with the shared display panel reset.
 
+The register and protocol sequences are derived from the Chipone/
+Motorola ICNL9922C touchscreen driver by Miao Defang.
+
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/input/touchscreen/Kconfig             |  12 +
@@ -57,12 +60,13 @@ new file mode 100644
 index 000000000..1f151451f
 --- /dev/null
 +++ b/drivers/input/touchscreen/chipone_icnl9922c.c
-@@ -0,0 +1,786 @@
+@@ -0,0 +1,787 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Chipone ICNL9922C SPI TDDI touchscreen driver.
 + *
 + * Copyright (c) 2026 Diky Vinus
++ * Based on the Chipone/Motorola driver by Miao Defang <dfmiao@chiponeic.com>
 + *
 + * The controller shares its reset with the integrated display panel and
 + * boots its volatile SRAM firmware from a file in /lib/firmware.  Register
@@ -532,7 +536,7 @@ index 000000000..1f151451f
 +	ret = icnl9922c_tcs_read_1cs(ts, ICNL9922C_CMD_TP_DATA,
 +				     &report, sizeof(report));
 +	if (ret) {
-+		dev_err_ratelimited(ts->dev, "failed to read touch data: %d\n", ret);
++		dev_dbg_ratelimited(ts->dev, "failed to read touch data: %d\n", ret);
 +		return IRQ_HANDLED;
 +	}
 +
@@ -841,7 +845,7 @@ index 000000000..1f151451f
 +};
 +module_spi_driver(icnl9922c_driver);
 +
-+MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
++MODULE_AUTHOR("Miao Defang <dfmiao@chiponeic.com>, Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("Chipone ICNL9922C SPI TDDI touchscreen driver");
 +MODULE_LICENSE("GPL");
 -- 

@@ -1,0 +1,404 @@
+From 4f3ac28a4e462e112fe92186bbe181385c72d6c1 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH] soc: mediatek: add MT6789 BTIF serial transport driver
+
+Add a PIO-mode driver for the MT6789 BTIF block that connects the
+application processor to the connectivity MCU.  The driver initialises
+the 16550-style FIFOs, enables the RX interrupt and exposes open/close,
+write and receive-callback operations for the Bluetooth HCI transport.
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ MAINTAINERS                           |   2 +
+ drivers/soc/mediatek/Kconfig          |  10 +
+ drivers/soc/mediatek/Makefile         |   1 +
+ drivers/soc/mediatek/mtk-btif.c       | 293 ++++++++++++++++++++++++++
+ include/linux/soc/mediatek/mtk-btif.h |  22 ++
+ 5 files changed, 328 insertions(+)
+ create mode 100644 drivers/soc/mediatek/mtk-btif.c
+ create mode 100644 include/linux/soc/mediatek/mtk-btif.h
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index df79e88..d19e4c4 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3261,9 +3261,11 @@ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ F:	drivers/soc/mediatek/mt6789-mmsys.h
++F:	drivers/soc/mediatek/mtk-btif.c
+ F:	drivers/soc/mediatek/mtk-connsys.c
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
+ F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
++F:	include/linux/soc/mediatek/mtk-btif.h
+ 
+ ARM/Mediatek USB3 PHY DRIVER
+ M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
+diff --git a/drivers/soc/mediatek/Kconfig b/drivers/soc/mediatek/Kconfig
+index 915b403..6e3b0d2 100644
+--- a/drivers/soc/mediatek/Kconfig
++++ b/drivers/soc/mediatek/Kconfig
+@@ -5,6 +5,15 @@
+ menu "MediaTek SoC drivers"
+ 	depends on ARCH_MEDIATEK || COMPILE_TEST
+ 
++config MTK_BTIF
++	tristate "MediaTek BTIF serial transport"
++	depends on ARCH_MEDIATEK || COMPILE_TEST
++	help
++	  Say yes here to add support for the MediaTek BTIF serial
++	  transport between the application processor and the
++	  connectivity MCU. The transport carries the HCI traffic of
++	  the on-chip Bluetooth controller.
++
+ config MTK_CMDQ
+ 	tristate "MediaTek CMDQ Support"
+ 	depends on ARCH_MEDIATEK || COMPILE_TEST
+@@ -20,6 +29,7 @@ config MTK_CMDQ
+ config MTK_CONNSYS
+ 	tristate "MediaTek MT6789 CONNSYS core support"
+ 	depends on ARCH_MEDIATEK || COMPILE_TEST
++	select MTK_BTIF
+ 	select REGMAP
+ 	help
+ 	  Say yes here to add support for the MediaTek MT6789 CONNSYS
+diff --git a/drivers/soc/mediatek/Makefile b/drivers/soc/mediatek/Makefile
+index 6f38c34..86f71da 100644
+--- a/drivers/soc/mediatek/Makefile
++++ b/drivers/soc/mediatek/Makefile
+@@ -1,4 +1,5 @@
+ # SPDX-License-Identifier: GPL-2.0-only
++obj-$(CONFIG_MTK_BTIF) += mtk-btif.o
+ obj-$(CONFIG_MTK_CMDQ) += mtk-cmdq-helper.o
+ obj-$(CONFIG_MTK_CONNSYS) += mtk-connsys.o
+ obj-$(CONFIG_MTK_DEVAPC) += mtk-devapc.o
+diff --git a/drivers/soc/mediatek/mtk-btif.c b/drivers/soc/mediatek/mtk-btif.c
+new file mode 100644
+index 0000000..4558786
+--- /dev/null
++++ b/drivers/soc/mediatek/mtk-btif.c
+@@ -0,0 +1,293 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * MediaTek MT6789 BTIF serial transport
++ *
++ * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
++ *
++ * BTIF is the 16550-style FIFO interface between the AP and the
++ * connectivity MCU.  This driver implements the PIO path (there is a
++ * 16-byte TX FIFO and an 8-byte RX FIFO) and hands received bytes to a
++ * single in-kernel consumer such as the Bluetooth HCI transport.
++ */
++
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/device.h>
++#include <linux/io.h>
++#include <linux/interrupt.h>
++#include <linux/irq.h>
++#include <linux/jiffies.h>
++#include <linux/mutex.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++#include <linux/soc/mediatek/mtk-btif.h>
++
++#define BTIF_RBR		0x00
++#define BTIF_THR		0x00
++#define BTIF_IER		0x04
++#define BTIF_IIR		0x08
++#define BTIF_FIFOCTRL		0x08
++#define BTIF_FAKELCR		0x0c
++#define BTIF_LSR		0x14
++#define BTIF_DMA_EN		0x4c
++#define BTIF_TRI_LVL		0x60
++#define BTIF_HANDSHAKE		0x6c
++
++#define BTIF_IER_RXFEN		BIT(0)
++#define BTIF_IIR_TX_EMPTY	BIT(1)
++#define BTIF_IIR_RX		BIT(2)
++#define BTIF_IIR_RX_TIMEOUT	(BIT(6) | BIT(2))
++
++#define BTIF_FIFOCTRL_CLR_RX	BIT(1)
++#define BTIF_FIFOCTRL_CLR_TX	BIT(2)
++
++#define BTIF_LSR_DR		BIT(0)
++#define BTIF_LSR_THRE		BIT(5)
++#define BTIF_LSR_TEMT		BIT(6)
++
++#define BTIF_DMA_EN_RX		BIT(0)
++#define BTIF_DMA_EN_TX		BIT(1)
++#define BTIF_DMA_EN_AUTORST	BIT(2)
++
++#define BTIF_TX_FIFO_SIZE	16
++#define BTIF_TX_FIFO_THRE	8
++#define BTIF_RX_FIFO_THRE	1
++
++struct mtk_btif {
++	struct device *dev;
++	void __iomem *base;
++	int irq;
++	struct clk *clk_btifc;
++	struct clk *clk_apdmac;
++	struct mutex lock; /* protects opened, rx callback and TX FIFO access */
++	bool opened;
++	mtk_btif_rx_cb_t rx_cb;
++	void *rx_ctx;
++};
++
++static void mtk_btif_hw_init(struct mtk_btif *btif)
++{
++	void __iomem *base = btif->base;
++
++	/* Normal mode, new handshake */
++	writel(0, base + BTIF_FAKELCR);
++	writel(1, base + BTIF_HANDSHAKE);
++
++	/* Flush both FIFOs */
++	writel(BTIF_FIFOCTRL_CLR_RX, base + BTIF_FIFOCTRL);
++	writel(0, base + BTIF_FIFOCTRL);
++	writel(BTIF_FIFOCTRL_CLR_TX, base + BTIF_FIFOCTRL);
++	writel(0, base + BTIF_FIFOCTRL);
++
++	writel(BTIF_TX_FIFO_THRE | (BTIF_RX_FIFO_THRE << 4),
++	       base + BTIF_TRI_LVL);
++
++	/* PIO mode, auto reset enable */
++	writel(BTIF_DMA_EN_AUTORST, base + BTIF_DMA_EN);
++
++	/* RX interrupt only; TX is polled */
++	writel(BTIF_IER_RXFEN, base + BTIF_IER);
++}
++
++static irqreturn_t mtk_btif_irq_thread(int irq, void *data)
++{
++	struct mtk_btif *btif = data;
++	u8 buf[64];
++	unsigned int n = 0;
++	unsigned int loops = 0;
++
++	if (!btif->opened)
++		return IRQ_HANDLED;
++
++	for (;;) {
++		u32 iir = readl(btif->base + BTIF_IIR);
++		u32 lsr = readl(btif->base + BTIF_LSR);
++
++		if (!(iir & (BTIF_IIR_RX | BTIF_IIR_RX_TIMEOUT)) &&
++		    !(lsr & BTIF_LSR_DR))
++			break;
++
++		buf[n++] = readb(btif->base + BTIF_RBR);
++
++		if (n == sizeof(buf) || ++loops > 1024) {
++			if (btif->rx_cb)
++				btif->rx_cb(btif->rx_ctx, buf, n);
++			n = 0;
++		}
++	}
++
++	if (n && btif->rx_cb)
++		btif->rx_cb(btif->rx_ctx, buf, n);
++
++	return IRQ_HANDLED;
++}
++
++int mtk_btif_open(struct mtk_btif *btif, mtk_btif_rx_cb_t rx_cb, void *rx_ctx)
++{
++	int ret;
++
++	mutex_lock(&btif->lock);
++	if (btif->opened) {
++		ret = 0;
++		goto out;
++	}
++
++	ret = clk_prepare_enable(btif->clk_btifc);
++	if (ret) {
++		dev_err(btif->dev, "failed to enable BTIF clock: %d\n", ret);
++		goto out;
++	}
++
++	ret = clk_prepare_enable(btif->clk_apdmac);
++	if (ret) {
++		dev_err(btif->dev, "failed to enable APDMA clock: %d\n", ret);
++		goto err_btifc;
++	}
++
++	mtk_btif_hw_init(btif);
++	btif->rx_cb = rx_cb;
++	btif->rx_ctx = rx_ctx;
++	btif->opened = true;
++
++	ret = request_threaded_irq(btif->irq, NULL, mtk_btif_irq_thread,
++				   IRQF_ONESHOT, dev_name(btif->dev), btif);
++	if (ret) {
++		dev_err(btif->dev, "failed to request BTIF IRQ: %d\n", ret);
++		btif->opened = false;
++		btif->rx_cb = NULL;
++		btif->rx_ctx = NULL;
++		writel(0, btif->base + BTIF_IER);
++		clk_disable_unprepare(btif->clk_apdmac);
++		goto err_btifc;
++	}
++
++	goto out;
++
++err_btifc:
++	clk_disable_unprepare(btif->clk_btifc);
++out:
++	mutex_unlock(&btif->lock);
++	return ret;
++}
++
++void mtk_btif_close(struct mtk_btif *btif)
++{
++	mutex_lock(&btif->lock);
++	if (!btif->opened) {
++		mutex_unlock(&btif->lock);
++		return;
++	}
++
++	free_irq(btif->irq, btif);
++	writel(0, btif->base + BTIF_IER);
++	writel(0, btif->base + BTIF_IER);
++	btif->opened = false;
++	btif->rx_cb = NULL;
++	btif->rx_ctx = NULL;
++	clk_disable_unprepare(btif->clk_apdmac);
++	clk_disable_unprepare(btif->clk_btifc);
++	mutex_unlock(&btif->lock);
++}
++
++int mtk_btif_write(struct mtk_btif *btif, const u8 *buf, size_t len)
++{
++	unsigned long timeout;
++	size_t sent = 0;
++
++	mutex_lock(&btif->lock);
++	if (!btif->opened) {
++		mutex_unlock(&btif->lock);
++		return -ENODEV;
++	}
++
++	timeout = jiffies + msecs_to_jiffies(100);
++	while (sent < len) {
++		u32 lsr = readl(btif->base + BTIF_LSR);
++		size_t chunk;
++
++		if (lsr & BTIF_LSR_TEMT)
++			chunk = BTIF_TX_FIFO_SIZE;
++		else if (lsr & BTIF_LSR_THRE)
++			chunk = BTIF_TX_FIFO_SIZE - BTIF_TX_FIFO_THRE;
++		else
++			chunk = 0;
++
++		if (!chunk) {
++			if (time_after(jiffies, timeout)) {
++				dev_err(btif->dev, "BTIF TX timeout (%zu/%zu)\n",
++					sent, len);
++				mutex_unlock(&btif->lock);
++				return -ETIMEDOUT;
++			}
++			usleep_range(10, 20);
++			continue;
++		}
++
++		chunk = min(chunk, len - sent);
++		while (chunk--)
++			writeb(buf[sent++], btif->base + BTIF_THR);
++	}
++
++	mutex_unlock(&btif->lock);
++	return sent;
++}
++
++struct mtk_btif *mtk_btif_from_dev(struct device *dev)
++{
++	if (!dev || !dev->driver)
++		return NULL;
++	return dev_get_drvdata(dev);
++}
++EXPORT_SYMBOL_GPL(mtk_btif_from_dev);
++
++static int mtk_btif_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct mtk_btif *btif;
++
++	btif = devm_kzalloc(dev, sizeof(*btif), GFP_KERNEL);
++	if (!btif)
++		return -ENOMEM;
++	btif->dev = dev;
++
++	btif->base = devm_platform_ioremap_resource_byname(pdev, "btif");
++	if (IS_ERR(btif->base))
++		return PTR_ERR(btif->base);
++
++	btif->irq = platform_get_irq_byname(pdev, "btif");
++	if (btif->irq < 0)
++		return btif->irq;
++
++	btif->clk_btifc = devm_clk_get(dev, "btifc");
++	if (IS_ERR(btif->clk_btifc))
++		return dev_err_probe(dev, PTR_ERR(btif->clk_btifc),
++				     "failed to get BTIF clock\n");
++
++	btif->clk_apdmac = devm_clk_get(dev, "apdmac");
++	if (IS_ERR(btif->clk_apdmac))
++		return dev_err_probe(dev, PTR_ERR(btif->clk_apdmac),
++				     "failed to get APDMA clock\n");
++
++	mutex_init(&btif->lock);
++	platform_set_drvdata(pdev, btif);
++
++	return 0;
++}
++
++static const struct of_device_id mtk_btif_of_match[] = {
++	{ .compatible = "mediatek,mt6789-btif" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, mtk_btif_of_match);
++
++static struct platform_driver mtk_btif_driver = {
++	.probe = mtk_btif_probe,
++	.driver = {
++		.name = "mtk-btif",
++		.of_match_table = mtk_btif_of_match,
++	},
++};
++module_platform_driver(mtk_btif_driver);
++
++MODULE_DESCRIPTION("MediaTek MT6789 BTIF serial transport driver");
++MODULE_LICENSE("GPL");
+diff --git a/include/linux/soc/mediatek/mtk-btif.h b/include/linux/soc/mediatek/mtk-btif.h
+new file mode 100644
+index 0000000..d2ed5e2
+--- /dev/null
++++ b/include/linux/soc/mediatek/mtk-btif.h
+@@ -0,0 +1,22 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * MediaTek BTIF serial transport
++ *
++ * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
++ */
++#ifndef __LINUX_SOC_MEDIATEK_MTK_BTIF_H
++#define __LINUX_SOC_MEDIATEK_MTK_BTIF_H
++
++#include <linux/types.h>
++
++struct device;
++struct mtk_btif;
++
++typedef void (*mtk_btif_rx_cb_t)(void *ctx, const u8 *data, size_t len);
++
++int mtk_btif_open(struct mtk_btif *btif, mtk_btif_rx_cb_t rx_cb, void *rx_ctx);
++void mtk_btif_close(struct mtk_btif *btif);
++int mtk_btif_write(struct mtk_btif *btif, const u8 *buf, size_t len);
++struct mtk_btif *mtk_btif_from_dev(struct device *dev);
++
++#endif /* __LINUX_SOC_MEDIATEK_MTK_BTIF_H */
+-- 
+2.47.3
+
