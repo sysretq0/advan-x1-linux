@@ -114,6 +114,13 @@ CONFIG_BACKLIGHT_PWM=y
 CONFIG_COMMON_CLK_MT6789_MFGCFG=y
 CONFIG_DRM_PANFROST=y
 
+# --- firmware handling: SPI/touch, SCP sensorhub -------------------------
+CONFIG_SPI_MT65XX=y
+CONFIG_TOUCHSCREEN_CHIPONE_ICNL9922C=y
+CONFIG_MTK_SCP_RV55=y
+CONFIG_IIO=y
+CONFIG_IIO_MTK_SCP_SENSORHUB=y
+
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y
