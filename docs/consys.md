@@ -47,12 +47,20 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
     HIF registers still have to be compared against mt7615/mt76_connac
     before committing to it; if they diverge, a new cfg80211 driver is
     the fallback (much larger effort).
-- **BT:** BTIF (AP<->CONNSYS serial link) carrying plain HCI H4 frames,
-  as in the vendor MP01 BTIF driver; BT function on/off uses the WMT
-  function-control command over vendor HCI command 0xfc6f with vendor
-  event 0xe4. A clean mainline driver integrates kernel-side power and
-  firmware loading (no `/dev/stpwmt` or `mtk-wmt-init` daemon) and uses
-  `hci_register_dev()` plus `request_firmware()`/`MODULE_FIRMWARE()`.
+- **BT:** MT6789 is the connac1x STP/WMT path (MP01 `bt_drv_connac1x`),
+  not the connac20 raw-BTIF/`0xfc6f` path. BTIF carries STP-framed HCI
+  in WMT Bluetooth task 0; WMT handles BT function on/off. A clean
+  mainline driver integrates kernel-side power and firmware loading (no
+  `/dev/stpwmt` or `mtk-wmt-init` daemon) and uses `hci_register_dev()`
+  plus `request_firmware()`/`MODULE_FIRMWARE()`.
+- **BT hardware status:** verified on the Advan X1. HCI init completes
+  (`Set Powered` succeeds), BR/EDR `Inquiry` gets `Extended Inquiry
+  Result` / `MGMT Device Found`, and LE extended scan setup succeeds.
+  Plasma Mobile's UI does not show Bluetooth yet (a BlueZ/UI integration
+  issue, not the kernel transport); use `bluetoothctl`/`btmon` from the
+  shell to test. The firmware `0x100d` (Read Local Supported Codecs V2)
+  malformed Command Complete + delayed Command Status quirk still logs
+  two lines but does not block init or discovery.
 - **EMI MPU:** regions 27 (0x7f000000 + 5 MiB) and 18 (0xbf000000 +
   6 MiB) are programmed by Loki-U-Boot's `fw_late_emimpu[]` replay of the
   stock LK `0x82000415` calls. Linux needs no SMC; `0xC200050B` is
@@ -134,8 +142,12 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
   CONNSYS is ready (`enable` module param, optional `bdaddr` param).
 
 Not yet implemented (next, in order):
-1. WiFi: WMT WiFi function-on + `WIFI_RAM_CODE` download and the
-   mt76 or gen4m host path for `mediatek,mt6789-wmac`.
+1. Wi-Fi host path: `WIFI_RAM_CODE` download and the mt76
+   (connac2/mt7915-style SoC glue) or new cfg80211 path for
+   `mediatek,mt6789-wmac`. `WIFI_RAM_CODE_soc2_2_1d_1.bin`,
+   `WMT_SOC.cfg` and `wifi.cfg` are staged in the initramfs for the
+   next step; Wi-Fi runtime code has not been written yet. See
+   `docs/wifi-bringup.md` for the source-level plan.
 
 The DT/binding node details (interrupt names, reg-names, whether CONNSYS
 is a separate core node or folded into the wmac driver) may change once
@@ -145,9 +157,9 @@ not the final upstream shape.
 Verification so far: the restored STP/WMT patches apply cleanly on top
 of the main series and checkpatch --strict is clean on the modified
 CONNSYS patches. Hardware status: CONNSYS power/clock/reset/ROM-patch
-loading and the BTIF transport were exercised on hardware; earlier STP
-tests reached WMT BT function-on and `hci0` registration but failed
-during HCI init, which the restored per-byte barrier and TX retransmit
-fixes target. A new hardware boot test of this restored STP/WMT state is
-pending. Wi-Fi firmware download and the Wi-Fi host path are not
-implemented. This branch is WIP and not LKML-ready.
+loading, BTIF, STP/WMT, HCI init and BR/EDR discovery are verified on
+the Advan X1 (`dmesg-9`, `dmesg-10`). Plasma Mobile's UI does not show
+Bluetooth; the transport itself works from the shell (`bluetoothctl`
+scan finds devices, `btmon` shows `Extended Inquiry Result`). Wi-Fi
+firmware download and the Wi-Fi host path are not implemented yet.
+This branch is WIP and not LKML-ready.

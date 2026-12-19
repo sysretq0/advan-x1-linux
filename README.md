@@ -46,6 +46,7 @@ Boot-critical support in this series is silicon-verified:
 | Display (DRM/DSI/DSC panel) | works | fully working: boots to the Plasma Mobile desktop with correct colour; 61-patch display series (GCE/CMDQ, MIPI-DSI/DSC, Chipone ICNL9922C, 1024-entry gamma LUT) merged from `display-v2`; see `docs/display-bringup.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
 | Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); SCP + sensorhub series works on hardware, upstream cleanup still pending |
+| Bluetooth (CONNSYS STP/WMT) | works on `wip/consys` (WIP) | hardware-verified HCI init and BR/EDR discovery: `Inquiry` succeeds and returns an `Extended Inquiry Result`; `Set Powered` succeeds. Plasma Mobile's UI does not expose Bluetooth yet; test from the shell with `bluetoothctl`/`btmon`. Wi-Fi not started |
 
 The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series are included and
 pass checkpatch, `dt_binding_check`, `dtbs_check` and a cross compile. Display,

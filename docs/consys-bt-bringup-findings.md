@@ -4,11 +4,14 @@ This is the full session record: every attempt, its result, and the
 artifacts left behind.  It supersedes the shorter findings note that
 only covered the late MP01/raw-BTIF pivot.
 
-Status at the end of the session: **Bluetooth is not working yet and
-Wi-Fi has not been started**.  CONNSYS power sequencing, ROM patch
-loading and BTIF communication are verified on hardware.  The current
-published branch is on a dead-end raw-BTIF attempt; the working design
-direction is the earlier STP/WMT/connac1x path.
+Status after the follow-up hardware boots: **Bluetooth works at the
+HCI/transport level**.  `hci0` init completes, `Set Powered` succeeds,
+and BR/EDR `Inquiry` returns `Extended Inquiry Result` /
+`MGMT Device Found` (`dmesg-10`).  Plasma Mobile's UI does not show a
+Bluetooth toggle/page (UI/BlueZ integration issue, not the kernel
+path); test from the shell with `bluetoothctl`/`btmon`.  Wi-Fi runtime
+bring-up has not started yet; the next phase is the Wi-Fi host path
+(mt76/connac2 or new cfg80211 driver), with firmware staging prepared.
 
 ## Starting point and constraints
 
@@ -100,8 +103,9 @@ clang module compiles:
 - Header parsed with `struct mtk_connsys_rom_patch_hdr` (48 bytes,
   `static_assert`), bounds checked, `memcpy_toio()`.
 - Firmware files staged under
-  `initramfs/lib/firmware/mediatek/mt6789/` (initramfs stages 6
-  firmware files into `/run/firmware`).
+  `initramfs/lib/firmware/mediatek/mt6789/` (now 9 firmware files staged
+  into `/run/firmware`, including the Wi-Fi RAM code and configs added
+  for the Wi-Fi phase).
 - Hardware `dmesg-3` (build `Sat Dec 19 14:51:23 UTC 2026`) confirmed:
   `CONNSYS ready: ver=0x100c0000 ... adie=0x6631`, all three images
   loaded with payload sizes 197960 / 687612 / 241372 bytes at the
@@ -254,7 +258,7 @@ After `dmesg-6`, MP01 source was checked more carefully:
     `pda_dl_patch_flag = 1` and loads ROM patches to EMI at offsets
     derived from the patch header, consistent with our `0005` loader.
 
-### 10. Restored STP fixes (now committed on `wip/consys`, boot test pending)
+### 10. Restored STP fixes (hardware-verified)
 
 To correct the two identified STP bugs, the old STP patches were
 restored in scratch (`/opt/data/cache/scratch/seriesbase`) and edited:
@@ -286,7 +290,10 @@ restored in scratch (`/opt/data/cache/scratch/seriesbase`) and edited:
   with the barrier comment and `acknowledgment` spelling fixes folded
   in. Old blobs from the reflog state are in `/tmp/old0007.patch`–
   `/tmp/old0009.patch`; the pre-rewrite STP state is preserved at
-  `906d472`. Hardware boot test of the restored state is still pending.
+  `906d472`.
+- Hardware boot of this restored state is now **verified**: `dmesg-9`
+  and `dmesg-10` show complete HCI init and working BR/EDR discovery;
+  see section 12.
 
 ### 11. Documentation and history management
 
@@ -304,9 +311,40 @@ restored in scratch (`/opt/data/cache/scratch/seriesbase`) and edited:
   - 3000 ms WMT timeout and Wi-Fi WMT type 3.
 - Current published state: `wip/consys` carries the restored STP/WMT
   path (`consys/0007`, `consys/0008` `hci_mtk_stp`) with the barrier and
-  TX retransmit fixes; the raw-BTIF path was removed. Hardware boot test
-  of this restored state is pending. `main` has no CONNSYS changes.
-  Parked branch `wip/modem-ccci` holds modem/CCCI work.
+  TX retransmit fixes; the raw-BTIF path was removed. Hardware boot of
+  this restored state is verified (`dmesg-9`, `dmesg-10`, section 12).
+  `main` has no CONNSYS changes. Parked branch `wip/modem-ccci` holds
+  modem/CCCI work.
+
+### 12. Bluetooth hardware verification (`dmesg-9`, `dmesg-10`)
+
+- `dmesg-9` (HCI init check): `hci0` reset, `Read Local Supported
+  Features`, BD address `00:00:46:67:61:01`, LE advertising setup and
+  `Set Powered` all succeed.  The firmware sends a malformed Command
+  Complete for `Read Local Supported Codecs V2` (`0x100d`, text
+  `Invalid number of codecs.`) and a delayed Command Status with
+  `Unsupported Feature or Parameter Value (0x11)`; the kernel logs
+  `Failed to read local supported codecs (-95)` and
+  `unexpected event for opcode 0x100d`, but init continues.  This is a
+  controller firmware quirk, not an STP failure.
+- `dmesg-10` (discovery): `Start Discovery` succeeds.  BlueZ enables
+  `LE Set Extended Scan Parameters/Enable` (both `Success`) and
+  `Inquiry` (`Status: Success`); `Extended Inquiry Result` /
+  `MGMT Device Found` reports `A750` at `74:6B:AB:E7:B4:A3` with RSSI
+  `-53`/`-51`/`-55 dBm`, repeated across discovery cycles.  No STP
+  sequence-mismatch or TX-retransmit messages appeared in this boot.
+  LE scan setup is accepted but the capture shows no LE Advertising
+  Report events (the A750 was found over BR/EDR; test LE with a
+  BLE-only advertiser).
+- Earlier STP stall: the STP sequence-mismatch/retransmit logs and HCI
+  timeout seen in the earlier failing boot (`dmesg-8`) did not reproduce
+  in `dmesg-9`/`dmesg-10`; the per-byte BTIF barrier and full-mode STP TX
+  retransmission remain in place.
+- **Plasma Mobile UI:** the Bluetooth panel/page does not show up in
+  Plasma Mobile on this image.  The kernel `hci0` and BlueZ are working
+  (`bluetoothctl`/`btmon` show devices), so this is a UI/BlueZ
+  integration issue, not the CONNSYS transport.  Documented for the
+  next session; not blocking Wi-Fi bring-up.
 
 ## What is verified vs unverified
 
@@ -315,27 +353,28 @@ Verified on hardware:
 - Chip/version readback (`0x100c0000`, `0x008a`, `0x6631`); the RF SPI
   A-die detection flow is still TODO.
 - ROM patch loading into EMI at MCU/BT/Wi-Fi offsets.
-- BTIF clocking/FIFO/IRQ/PIO TX works at least for small WMT/STP frames.
-- STP mandatory/full-mode WMT init and WMT BT function-on (with 3000 ms
-  timeout) reached `hci0` registration and partial HCI init.
-- Raw BTIF path registers `hci0` but WMT-over-HCI gets no `0xe4` event
-  (dead end for MT6789/connac1x).
-- Earlier hardware logs include an unrelated-looking unix-socket kernel
-  oops/soft lockup; not proven related to this driver.
+- BTIF clocking/FIFO/IRQ/PIO TX and STP/WMT initialization.
+- HCI init completes on `hci0`, `Set Powered` succeeds, and BR/EDR
+  discovery (Inquiry + Extended Inquiry Result) works (`dmesg-9`,
+  `dmesg-10`).
+- LE extended scan setup is accepted; no LE advertiser was observed in
+  the capture.
 
 Not verified / still open:
-- Root cause of the STP HCI `0x0c52` timeout and missing event; likely
-  BTIF PIO byte barrier loss and/or missing STP TX retransmission. Both
-  fixes are restored on `wip/consys`; waiting for a fresh hardware boot
-  test.
-- Why HCI command `0x100d` (codecs V2) returns `-95` and
-  "unexpected event"; check whether it is a firmware quirk or a
-  consequence of the same STP frame loss.
-- Wi-Fi: only ROM patch placement is done.  No WMT Wi-Fi function-on,
-  `WIFI_RAM_CODE_soc2_2_1d_1.bin` download, or mt76/gen4m host path
-  written/tested.
+- LE advertising-report reception (need a BLE advertiser; transport
+  path looks healthy).
+- `0x100d` is understood as a firmware response quirk (malformed
+  Command Complete + delayed 0x11 Command Status) and is non-fatal;
+  optional narrow quirk later if the two log lines should be hidden.
+- The `dmesg-8` STP mismatch/retransmit case was not reproduced; root
+  cause is not proven, but working captures show no STP errors.
+- Wi-Fi: only ROM patch placement is done.  No Wi-Fi host path or
+  `WIFI_RAM_CODE` download is implemented yet; firmware files are
+  staged for the next phase (`docs/wifi-bringup.md`).
+- Plasma Mobile Bluetooth UI visibility.
 - Modem/CCCI: parked; U-Boot owns modem firmware.
-- The `unix_stream_read_generic` crash/soft lockup from the STP boot.
+- The `unix_stream_read_generic` crash/soft lockup from the earlier
+  STP boot (not reproduced in the working boots).
 
 ## Lessons / next-session checklist
 
@@ -352,8 +391,10 @@ Not verified / still open:
 4. Keep history append-only going forward: commit each tested state or
    tag it rather than amending/force-pushing `wip/consys`; keep old
    branches/tags as checkpoints.
-5. Boot and capture a full `dmesg` / console-ramoops focusing on:
-   WMT function-on, `hci0` init through `0x0c52`, STP retransmission
-   logs, `0x100d`/`0x0c52` behavior, and whether the unix-socket oops
-   recurs.
-6. Only after HCI is stable, proceed to Wi-Fi WMT enable + RAM code.
+5. Bluetooth is now verified; use `bluetoothctl`/`btmon` from the shell
+   when the Plasma Mobile UI does not show the adapter.  A BLE-only
+   advertiser is still needed to confirm LE report reception.
+6. Wi-Fi next: follow `docs/wifi-bringup.md` - first decide/implement
+   the host path (mt76 connac2/mt7915-style SoC glue vs new cfg80211
+   driver) and the `WIFI_RAM_CODE` download; test via the staged
+   firmware under `initramfs/lib/firmware/mediatek/mt6789/`.
