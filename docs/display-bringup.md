@@ -70,7 +70,7 @@ deliberately deferred and listed in
   61 patches; confirmed boot to Plasma Mobile desktop with correct colour.
 - 2026-12-18 (`5b645aa`, `6adf935`): folded in the final mainline-safe
   cleanup - standard pinctrl drive-strength scaling, MT6789 SMI common
-  binding clocks, 15-bit `DSI_PS_WC`, `WRITE_ONCE` DSI `irq_data`,
+  binding clocks, 15-bit `DSI_PS_WC`, atomic DSI `irq_data`,
   `phy_power_on()` checking and DSI host unregister on runtime-PM setup
   failure - plus patch bookkeeping and the deferred-quirk documentation.
 - 2026-12-19 (`1b857e6`): PR #1 merged `display-v2` into `main`.
@@ -221,8 +221,8 @@ of from guesses.
     COLOR_OUT_SEL`, matching the vendor colour engine when no colour
     conversion is requested.
 
-Items 1-5 are in the series; 6-10 are the newest patches (0055-0061) and have
-never been booted together.
+Items 1-5 are in the series; 6-10 are the newest patches (0055-0061), which
+are part of the merged series now booting the Plasma Mobile desktop.
 
 ## Ruled out
 
