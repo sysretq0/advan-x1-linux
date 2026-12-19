@@ -7,7 +7,6 @@ The MT6789 TOPRGU exposes more reset lines than the mt6589 fallback
 assumes, including the CONNSYS software reset at bit 12.  Add MT6789
 reset data so the watchdog reset controller accepts and drives it.
 
-Signed-off-by: gen <gen@example.com>
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/watchdog/mtk_wdt.c | 6 ++++++

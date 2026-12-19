@@ -12,7 +12,7 @@ strip their 48-byte header and copy the payload into the reserved
 CONNSYS EMI region during power-on.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/soc/mediatek/mtk-connsys.c | 111 +++++++++++++++++++++++++++++
+ drivers/soc/mediatek/mtk-connsys.c | 111 ++++++++++++++++++++
  1 file changed, 111 insertions(+)
 
 diff --git a/drivers/soc/mediatek/mtk-connsys.c b/drivers/soc/mediatek/mtk-connsys.c
@@ -166,7 +166,7 @@ index 9e3330a..555de2f 100644
  
  	/* MT6789 boards pair the SoC with the primary MT6631 A-die */
  	cs->adie_id = MT6789_ADIE_PRIMARY;
-@@ -625,5 +730,11 @@ static struct platform_driver mtk_connsys_driver = {
+@@ -625,6 +730,12 @@ static struct platform_driver mtk_connsys_driver = {
  };
  module_platform_driver(mtk_connsys_driver);
  
@@ -176,6 +176,7 @@ index 9e3330a..555de2f 100644
 +MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_mcu_1e_1_hdr.bin");
 +MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_bt_1e_1_hdr.bin");
 +MODULE_FIRMWARE("mediatek/mt6789/soc2_2_ram_wifi_1e_1_hdr.bin");
+ MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
  MODULE_DESCRIPTION("MediaTek MT6789 CONNSYS core power sequencing driver");
  MODULE_LICENSE("GPL");
 -- 

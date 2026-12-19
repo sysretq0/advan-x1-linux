@@ -16,30 +16,18 @@ The MT6631 primary A-die is assumed; the RF SPI A-die detection flow
 will follow with the WMT firmware download driver.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- MAINTAINERS                        |   1 +
- drivers/soc/mediatek/Kconfig       |  10 +
- drivers/soc/mediatek/Makefile      |   1 +
- drivers/soc/mediatek/mtk-connsys.c | 629 +++++++++++++++++++++++++++++
- 4 files changed, 641 insertions(+)
+ drivers/soc/mediatek/Kconfig | 11 +++++++++++
+ drivers/soc/mediatek/Makefile | 1 +
+ drivers/soc/mediatek/mtk-connsys.c | 630 ++++++++++++++++++++
+ MAINTAINERS | 1 +
+ 4 files changed, 643 insertions(+)
  create mode 100644 drivers/soc/mediatek/mtk-connsys.c
 
-diff --git a/MAINTAINERS b/MAINTAINERS
-index 1680036..76e2714 100644
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -3261,6 +3261,7 @@ F:	drivers/clk/mediatek/clk-mt6789-mm.c
- F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
- F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
- F:	drivers/soc/mediatek/mt6789-mmsys.h
-+F:	drivers/soc/mediatek/mtk-connsys.c
- F:	include/dt-bindings/memory/mt6789-larb-port.h
- F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
- 
 diff --git a/drivers/soc/mediatek/Kconfig b/drivers/soc/mediatek/Kconfig
 index d729397..915b403 100644
 --- a/drivers/soc/mediatek/Kconfig
 +++ b/drivers/soc/mediatek/Kconfig
-@@ -17,6 +17,16 @@ config MTK_CMDQ
+@@ -17,6 +17,17 @@ config MTK_CMDQ
  	  time limitation, such as updating display configuration during the
  	  vblank.
  
@@ -47,6 +35,7 @@ index d729397..915b403 100644
 +	tristate "MediaTek MT6789 CONNSYS core support"
 +	depends on ARCH_MEDIATEK || COMPILE_TEST
 +	select REGMAP
++	select FW_LOADER
 +	help
 +	  Say yes here to add support for the MediaTek MT6789 CONNSYS
 +	  connectivity subsystem core. This driver sequences the CONN
@@ -72,7 +61,7 @@ new file mode 100644
 index 0000000..9e3330a
 --- /dev/null
 +++ b/drivers/soc/mediatek/mtk-connsys.c
-@@ -0,0 +1,629 @@
+@@ -0,0 +1,630 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 CONNSYS core power sequencing driver
@@ -700,8 +689,20 @@ index 0000000..9e3330a
 +};
 +module_platform_driver(mtk_connsys_driver);
 +
++MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 CONNSYS core power sequencing driver");
 +MODULE_LICENSE("GPL");
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3267,6 +3267,7 @@
+ F:	drivers/remoteproc/mtk_scp_rv55.c
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ F:	drivers/soc/mediatek/mt6789-mmsys.h
++F:	drivers/soc/mediatek/mtk-connsys.c
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
+ F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
+ 
 -- 
 2.47.3
 

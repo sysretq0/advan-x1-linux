@@ -14,7 +14,6 @@ KEEP_DEFAULT_OFF | ACTIVE_WAKEUP | NO_ATTACH_POWER_ON and add a generic
 GENPD_FLAG_NO_ATTACH_POWER_ON so genpd_dev_pm_attach() leaves such
 domains off until the consumer requests power-on via runtime PM.
 
-Signed-off-by: gen <gen@example.com>
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/pmdomain/core.c                       |  2 +-

@@ -9,11 +9,11 @@ mediatek,mt6789-wmac compatible, and add the MT6789 TOPRGU reset
 identifier used by the CONNSYS node.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/net/wireless/mediatek,mt76.yaml  |   1 +
- .../soc/mediatek/mediatek,mt6789-btif.yaml    |  87 +++++++++
- .../soc/mediatek/mediatek,mt6789-consys.yaml  | 168 ++++++++++++++++++
- MAINTAINERS                                   |   3 +
- .../dt-bindings/reset/mediatek,mt6789-wdt.h   |   8 +
+ .../bindings/net/wireless/mediatek,mt76.yaml | 1 +
+ .../soc/mediatek/mediatek,mt6789-btif.yaml | 87 ++++++++++++++++++++
+ .../soc/mediatek/mediatek,mt6789-consys.yaml | 168 ++++++++++++++++++++
+ .../dt-bindings/reset/mediatek,mt6789-wdt.h | 8 ++++++++
+ MAINTAINERS | 3 +++
  5 files changed, 267 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-btif.yaml
  create mode 100644 Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-consys.yaml
@@ -298,25 +298,6 @@ index 0000000..6ba3a2d
 +        };
 +    };
 +...
-diff --git a/MAINTAINERS b/MAINTAINERS
-index 7f90652..1680036 100644
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -3255,11 +3255,14 @@ L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)
- L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
- S:	Maintained
- F:	Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
-+F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-btif.yaml
-+F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-consys.yaml
- F:	drivers/clk/mediatek/clk-mt6789-mm.c
- F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
- F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
- F:	drivers/soc/mediatek/mt6789-mmsys.h
- F:	include/dt-bindings/memory/mt6789-larb-port.h
-+F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
- 
- ARM/Mediatek USB3 PHY DRIVER
- M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
 diff --git a/include/dt-bindings/reset/mediatek,mt6789-wdt.h b/include/dt-bindings/reset/mediatek,mt6789-wdt.h
 new file mode 100644
 index 0000000..1ad8204
@@ -331,6 +312,26 @@ index 0000000..1ad8204
 +#define MT6789_TOPRGU_CONNSYS_SW_RST	12
 +
 +#endif /* _DT_BINDINGS_RESET_MEDIATEK_MT6789_WDT_H */
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3258,6 +3258,8 @@
+ F:	Documentation/devicetree/bindings/iio/mediatek,mt6789-scp-sensorhub.yaml
+ F:	Documentation/devicetree/bindings/input/touchscreen/chipone,icnl9922c-ts.yaml
+ F:	Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
++F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-btif.yaml
++F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-consys.yaml
+ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ F:	drivers/iio/common/mtk_scp_sensorhub/
+@@ -3266,6 +3268,7 @@
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ F:	drivers/soc/mediatek/mt6789-mmsys.h
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
++F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
+ 
+ ARM/Mediatek USB3 PHY DRIVER
+ M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
 -- 
 2.47.3
 

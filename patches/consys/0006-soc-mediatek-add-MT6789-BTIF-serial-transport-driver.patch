@@ -9,31 +9,15 @@ the 16550-style FIFOs, enables the RX interrupt and exposes open/close,
 write and receive-callback operations for the Bluetooth HCI transport.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- MAINTAINERS                           |   2 +
- drivers/soc/mediatek/Kconfig          |  10 +
- drivers/soc/mediatek/Makefile         |   1 +
- drivers/soc/mediatek/mtk-btif.c       | 293 ++++++++++++++++++++++++++
- include/linux/soc/mediatek/mtk-btif.h |  22 ++
- 5 files changed, 328 insertions(+)
+ drivers/soc/mediatek/Kconfig | 10 ++++++++++
+ drivers/soc/mediatek/Makefile | 1 +
+ drivers/soc/mediatek/mtk-btif.c | 296 ++++++++++++++++++++
+ include/linux/soc/mediatek/mtk-btif.h | 22 ++++++++++++++++++++
+ MAINTAINERS | 2 ++
+ 5 files changed, 331 insertions(+)
  create mode 100644 drivers/soc/mediatek/mtk-btif.c
  create mode 100644 include/linux/soc/mediatek/mtk-btif.h
 
-diff --git a/MAINTAINERS b/MAINTAINERS
-index df79e88..d19e4c4 100644
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -3261,9 +3261,11 @@ F:	drivers/clk/mediatek/clk-mt6789-mm.c
- F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
- F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
- F:	drivers/soc/mediatek/mt6789-mmsys.h
-+F:	drivers/soc/mediatek/mtk-btif.c
- F:	drivers/soc/mediatek/mtk-connsys.c
- F:	include/dt-bindings/memory/mt6789-larb-port.h
- F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
-+F:	include/linux/soc/mediatek/mtk-btif.h
- 
- ARM/Mediatek USB3 PHY DRIVER
- M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
 diff --git a/drivers/soc/mediatek/Kconfig b/drivers/soc/mediatek/Kconfig
 index 915b403..6e3b0d2 100644
 --- a/drivers/soc/mediatek/Kconfig
@@ -54,12 +38,13 @@ index 915b403..6e3b0d2 100644
  config MTK_CMDQ
  	tristate "MediaTek CMDQ Support"
  	depends on ARCH_MEDIATEK || COMPILE_TEST
-@@ -20,6 +29,7 @@ config MTK_CMDQ
+@@ -20,7 +29,8 @@ config MTK_CMDQ
  config MTK_CONNSYS
  	tristate "MediaTek MT6789 CONNSYS core support"
  	depends on ARCH_MEDIATEK || COMPILE_TEST
 +	select MTK_BTIF
  	select REGMAP
+ 	select FW_LOADER
  	help
  	  Say yes here to add support for the MediaTek MT6789 CONNSYS
 diff --git a/drivers/soc/mediatek/Makefile b/drivers/soc/mediatek/Makefile
@@ -77,7 +62,7 @@ new file mode 100644
 index 0000000..4558786
 --- /dev/null
 +++ b/drivers/soc/mediatek/mtk-btif.c
-@@ -0,0 +1,293 @@
+@@ -0,0 +1,296 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 BTIF serial transport
@@ -249,6 +234,7 @@ index 0000000..4558786
 +	mutex_unlock(&btif->lock);
 +	return ret;
 +}
++EXPORT_SYMBOL_GPL(mtk_btif_open);
 +
 +void mtk_btif_close(struct mtk_btif *btif)
 +{
@@ -260,7 +246,6 @@ index 0000000..4558786
 +
 +	free_irq(btif->irq, btif);
 +	writel(0, btif->base + BTIF_IER);
-+	writel(0, btif->base + BTIF_IER);
 +	btif->opened = false;
 +	btif->rx_cb = NULL;
 +	btif->rx_ctx = NULL;
@@ -268,6 +253,7 @@ index 0000000..4558786
 +	clk_disable_unprepare(btif->clk_btifc);
 +	mutex_unlock(&btif->lock);
 +}
++EXPORT_SYMBOL_GPL(mtk_btif_close);
 +
 +int mtk_btif_write(struct mtk_btif *btif, const u8 *buf, size_t len)
 +{
@@ -311,6 +297,7 @@ index 0000000..4558786
 +	mutex_unlock(&btif->lock);
 +	return sent;
 +}
++EXPORT_SYMBOL_GPL(mtk_btif_write);
 +
 +struct mtk_btif *mtk_btif_from_dev(struct device *dev)
 +{
@@ -369,6 +356,7 @@ index 0000000..4558786
 +};
 +module_platform_driver(mtk_btif_driver);
 +
++MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 BTIF serial transport driver");
 +MODULE_LICENSE("GPL");
 diff --git a/include/linux/soc/mediatek/mtk-btif.h b/include/linux/soc/mediatek/mtk-btif.h
@@ -399,6 +387,21 @@ index 0000000..d2ed5e2
 +struct mtk_btif *mtk_btif_from_dev(struct device *dev);
 +
 +#endif /* __LINUX_SOC_MEDIATEK_MTK_BTIF_H */
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3267,9 +3267,11 @@
+ F:	drivers/remoteproc/mtk_scp_rv55.c
+ F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ F:	drivers/soc/mediatek/mt6789-mmsys.h
++F:	drivers/soc/mediatek/mtk-btif.c
+ F:	drivers/soc/mediatek/mtk-connsys.c
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
+ F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
++F:	include/linux/soc/mediatek/mtk-btif.h
+ 
+ ARM/Mediatek USB3 PHY DRIVER
+ M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
 -- 
 2.47.3
 

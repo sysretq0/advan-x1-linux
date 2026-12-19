@@ -299,16 +299,17 @@ restored in scratch (`/opt/data/cache/scratch/seriesbase`) and edited:
     API, `consys/0009` `hci_mtk_stp.c`,
   - `CONFIG_BT_HCI_MTK_STP=y`,
   - 3000 ms WMT timeout and Wi-Fi WMT type 3.
-- Current published state as of this document: `wip/consys` at the raw
-  BTIF commit (`ab14db9`) plus this documentation commit; raw BTIF is
-  known to time out on hardware.  `main` remains untouched.  Parked
-  branch `wip/modem-ccci` holds modem/CCCI work.
+- Current published state: `wip/consys` still carries the raw BTIF path
+  (`consys/0007`, `consys/0008`); it is known to time out on hardware.
+  `main` has no CONNSYS changes.  Parked branch `wip/modem-ccci` holds
+  modem/CCCI work.
 
 ## What is verified vs unverified
 
 Verified on hardware:
 - CONNSYS power-on/clock/reset/PMIC/power-domain sequencing.
-- Chip/version/A-die detection (`0x100c0000`, `0x008a`, `0x6631`).
+- Chip/version readback (`0x100c0000`, `0x008a`, `0x6631`); the RF SPI
+  A-die detection flow is still TODO.
 - ROM patch loading into EMI at MCU/BT/Wi-Fi offsets.
 - BTIF clocking/FIFO/IRQ/PIO TX works at least for small WMT/STP frames.
 - STP mandatory/full-mode WMT init and WMT BT function-on (with 3000 ms

@@ -15,25 +15,13 @@ ready and exposes an enable parameter for manual control.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- MAINTAINERS                      |   1 +
- drivers/bluetooth/Kconfig        |   9 +
- drivers/bluetooth/Makefile       |   1 +
- drivers/bluetooth/hci_mtk_btif.c | 588 +++++++++++++++++++++++++++++++
+ drivers/bluetooth/Kconfig | 9 +++++++++
+ drivers/bluetooth/Makefile | 1 +
+ drivers/bluetooth/hci_mtk_btif.c | 588 ++++++++++++++++++++
+ MAINTAINERS | 1 +
  4 files changed, 599 insertions(+)
  create mode 100644 drivers/bluetooth/hci_mtk_btif.c
 
-diff --git a/MAINTAINERS b/MAINTAINERS
-index 87b82c6ba..dcb26eed0 100644
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -3257,6 +3257,7 @@ S:	Maintained
- F:	Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
- F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-btif.yaml
- F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-consys.yaml
-+F:	drivers/bluetooth/hci_mtk_btif.c
- F:	drivers/clk/mediatek/clk-mt6789-mm.c
- F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
- F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 diff --git a/drivers/bluetooth/Kconfig b/drivers/bluetooth/Kconfig
 index 0dca5e43e..2ab5a284f 100644
 --- a/drivers/bluetooth/Kconfig
@@ -660,6 +648,17 @@ index 000000000..576a086d7
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 CONNSYS BTIF Bluetooth HCI transport");
 +MODULE_LICENSE("GPL");
+diff --git a/MAINTAINERS b/MAINTAINERS
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3260,6 +3260,7 @@
+ F:	Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
+ F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-btif.yaml
+ F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-consys.yaml
++F:	drivers/bluetooth/hci_mtk_btif.c
+ F:	drivers/clk/mediatek/clk-mt6789-mm.c
+ F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ F:	drivers/iio/common/mtk_scp_sensorhub/
 -- 
 2.47.3
 
