@@ -119,3 +119,4 @@ consys/0005-soc-mediatek-mtk-connsys-load-MT6789-ROM-patch-images.patch
 consys/0006-soc-mediatek-add-MT6789-BTIF-serial-transport-driver.patch
 consys/0007-soc-mediatek-mtk-connsys-add-STP-and-WMT-Bluetooth-transport.patch
 consys/0008-Bluetooth-hci_mtk_stp-add-MT6789-CONNSYS-STP-HCI-transport.patch
+wifi/0001-net-wireless-mediatek-add-MT6789-WFSYS-probe.patch
