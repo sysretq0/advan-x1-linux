@@ -109,3 +109,4 @@ sensorhub/0001-dt-bindings-iio-add-MT6789-SCP-sensorhub.patch
 sensorhub/0002-iio-add-MT6789-SCP-sensorhub-driver.patch
 sensorhub/0003-arm64-dts-mediatek-add-MT6789-SCP-and-sensorhub.patch
 arm64-dts/0014-arm64-dts-mediatek-reserve-MT6789-firmware-regions.patch
+arm64-dts/0015-arm64-dts-mediatek-add-MT6789-CONNSYS-reserved-memory.patch

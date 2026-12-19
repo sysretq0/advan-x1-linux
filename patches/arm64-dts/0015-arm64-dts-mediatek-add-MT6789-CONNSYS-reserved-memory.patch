@@ -1,0 +1,41 @@
+From 7412704979f9f795c7b2391dd1968e8f88ba5d88 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH] arm64: dts: mediatek: add MT6789 CONNSYS reserved memory
+
+Reserve the CONNSYS shared EMI region and the Wi-Fi DMA pool used by the
+MT6789 connectivity subsystem. Both regions are covered by EMI MPU
+regions 27 and 18, programmed by the bootloader before the kernel starts,
+so the kernel must not allocate into them. The Wi-Fi region is described
+as a shared DMA pool for the WLAN driver.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 251dfb1..d096f0d 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -86,6 +86,17 @@
+ 			reg = <0 0xe3200000 0 0x6a0000>;
+ 			no-map;
+ 		};
++
++		consys_emi_mem: memory@7f000000 {
++			reg = <0 0x7f000000 0 0x500000>;
++			no-map;
++		};
++
++		wifi_dma_mem: memory@bf000000 {
++			compatible = "shared-dma-pool";
++			reg = <0 0xbf000000 0 0x600000>;
++			no-map;
++		};
+ 	};
+ 
+ 	backlight_lcd: backlight-lcd {
+-- 
+2.47.3
+
