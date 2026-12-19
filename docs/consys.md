@@ -90,3 +90,62 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
 5. **Firmware:** `request_firmware("mediatek/...")`; check the vendor
    blob redistribution licence before proposing linux-firmware. Local
    initramfs staging remains a bring-up aid, not part of the series.
+
+## WIP patches on this branch
+
+- `arm64-dts/0015-...`: CONNSYS EMI and Wi-Fi DMA reserved-memory carveouts.
+- `consys/0001-...`: `mediatek,mt6789-consys`, `mediatek,mt6789-btif`
+  bindings, the `mediatek,mt6789-wmac` addition to `mediatek,mt76.yaml`
+  and `mediatek,mt6789-wdt.h` (TOPRGU CONNSYS reset id 12).
+- `consys/0002-...`: MT6789 TOPRGU reset data in `mtk_wdt.c` so the
+  watchdog reset controller accepts reset id 12.
+- `pmdomain/0006-...`: CONN power-domain policy - INFRACFG AXI bus
+  protection entries, `KEEP_DEFAULT_OFF | ACTIVE_WAKEUP |
+  NO_ATTACH_POWER_ON`, and the generic `GENPD_FLAG_NO_ATTACH_POWER_ON`
+  so the domain stays off until the CONNSYS driver has sequenced the
+  rails/clock.
+- `consys/0003-...`: DT nodes (consys, wifi, btif), MT6366 `vcn18`/
+  `vcn28`/`vcn33` regulator labels, board supplies, `memory-region`
+  wiring, extra CONNSYS reg windows (ap-gpio, iocfg-rt, conn-rgu-on),
+  SCPSYS/PMIC phandles and `access-controllers = <&infracfg_ao>` on
+  the power controller.
+- `consys/0004-...` (`drivers/soc/mediatek/mtk-connsys.c`): CONNSYS core
+  driver - programs the EMI window, sequences VCN18/VCN28/VCN33 rails
+  and PMIC LDO registers, pinmux, TOPRGU reset, CCIF clock and the
+  CONN power domain, then validates the chip-id/version registers and
+  polls the MCU ROM idle loop. Probe runs the full power-on/off sequence
+  once as a self-test. MT6631 primary A-die is assumed (detection flow
+  still TODO).
+- `consys/0005-...`: load the MT6789 ROM patch images
+  (`mediatek/mt6789/soc2_2_ram_{mcu,bt,wifi}_1d_1_hdr.bin`) into the
+  reserved CONNSYS EMI window (offsets 0x0, 0x170000, 0x2a0000) before
+  releasing the MCU reset. Initramfs stages them under
+  `initramfs/lib/firmware/mediatek/mt6789/`.
+- `consys/0006-...` (`drivers/soc/mediatek/mtk-btif.c`): BTIF PIO
+  transport driver (clocks, FIFO setup, RX interrupt, TX polling).
+- `consys/0007-...`: STP (mandatory + BTIF full mode, CRC16) and WMT
+  initialization in `mtk-connsys`: query STP options in mandatory mode,
+  set STP options, switch both sides to BTIF full mode, query STP again
+  and report the MT6789 SoC chip ID.
+- `consys/0008-...`: keep BTIF open and CONNSYS powered after WMT init;
+  add exported WMT function-control and STP task send/RX-registration
+  API; track the STP TX window/ACKs and dispatch BT task (0) payloads.
+- `consys/0009-...` (`drivers/bluetooth/hci_mtk_stp.c`): native `hci0`
+  over STP task 0, with H4 framing in/out and WMT BT function on/off in
+  `hdev->open`/`close`; auto-registers at late_initcall if WMT is ready
+  (`enable` module param, optional `bdaddr` param).
+
+Not yet implemented (next, in order):
+1. WiFi: WMT WiFi function-on + `WIFI_RAM_CODE` download and the
+   mt76 or gen4m host path for `mediatek,mt6789-wmac`.
+
+The DT/binding node details (interrupt names, reg-names, whether CONNSYS
+is a separate core node or folded into the wmac driver) may change once
+the drivers are written; these patches are a boot-testable DT baseline,
+not the final upstream shape.
+
+Verification so far: `mtk-connsys.c`, `pmdomain/core.c` and
+`mtk-pm-domains.c` compile cleanly with clang-r614150 against
+v7.4-rc7 headers; checkpatch --strict is clean on the new patches
+(only expected udelay/usleep_range CHECKs in the power sequence).
+Hardware boot test pending; WMT firmware download not implemented yet.

@@ -1,0 +1,430 @@
+From 7add7d73818a34f78d014266d47fe4f16c9b9430 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH] soc: mediatek: mtk-connsys: expose WMT control and STP
+ channels
+
+Keep the BTIF transport open and the CONNSYS subsystem powered after WMT
+initialization so Bluetooth and Wi-Fi consumers can use the shared MCU.
+Add an exported API for WMT function control and STP task sends and RX
+callback registration, implement STP TX window and acknowledgment
+tracking, and dispatch Bluetooth task payloads to the registered
+consumer alongside the existing WMT channel.
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ MAINTAINERS                              |   1 +
+ drivers/soc/mediatek/mtk-connsys.c       | 177 ++++++++++++++++++++---
+ include/linux/soc/mediatek/mtk-connsys.h |  27 ++++
+ 3 files changed, 182 insertions(+), 23 deletions(-)
+ create mode 100644 include/linux/soc/mediatek/mtk-connsys.h
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index d19e4c4..87b82c6 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -3266,6 +3266,7 @@ F:	drivers/soc/mediatek/mtk-connsys.c
+ F:	include/dt-bindings/memory/mt6789-larb-port.h
+ F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
+ F:	include/linux/soc/mediatek/mtk-btif.h
++F:	include/linux/soc/mediatek/mtk-connsys.h
+ 
+ ARM/Mediatek USB3 PHY DRIVER
+ M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
+diff --git a/drivers/soc/mediatek/mtk-connsys.c b/drivers/soc/mediatek/mtk-connsys.c
+index 00c876a..c5ff5ca 100644
+--- a/drivers/soc/mediatek/mtk-connsys.c
++++ b/drivers/soc/mediatek/mtk-connsys.c
+@@ -14,6 +14,7 @@
+  */
+ 
+ #include <linux/clk.h>
++#include <linux/cleanup.h>
+ #include <linux/completion.h>
+ #include <linux/delay.h>
+ #include <linux/firmware.h>
+@@ -27,10 +28,13 @@
+ #include <linux/platform_device.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/regmap.h>
++#include <linux/slab.h>
++#include <linux/wait.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/reset.h>
+ #include <linux/mfd/syscon.h>
+ #include <linux/soc/mediatek/mtk-btif.h>
++#include <linux/soc/mediatek/mtk-connsys.h>
+ 
+ /* Infracfg AO registers */
+ #define CONN_INFRACFG_CON_STA		0x0c14
+@@ -114,6 +118,7 @@ struct mtk_connsys_rom_patch_hdr {
+ static_assert(sizeof(struct mtk_connsys_rom_patch_hdr) == 48);
+ 
+ /* STP / WMT protocol offsets and limits */
++#define CONN_STP_TYPE_BT		0
+ #define CONN_STP_TYPE_WMT		4
+ #define CONN_STP_HDR_SIZE		4
+ #define CONN_STP_CRC_SIZE		2
+@@ -123,6 +128,7 @@ static_assert(sizeof(struct mtk_connsys_rom_patch_hdr) == 48);
+ #define CONN_WMT_TIMEOUT_MS		3000
+ #define CONN_WMT_TYPE_CMD		0x01
+ #define CONN_WMT_TYPE_EVENT		0x02
++#define CONN_WMT_OPCODE_FUNC_CTRL	0x06
+ #define CONN_WMT_CHIP_ID		0x6789
+ 
+ enum mtk_connsys_stp_mode {
+@@ -166,12 +172,19 @@ struct mtk_connsys {
+ 	bool powered;
+ 	struct mtk_btif *btif;
+ 	struct device *btif_dev;
++	bool btif_opened;
++	struct mutex wmt_lock; /* serializes WMT command/event exchanges */
+ 	struct mutex stp_lock; /* protects STP state and RX parser */
+ 	struct completion wmt_done;
++	wait_queue_head_t stp_tx_wq;
+ 	enum mtk_connsys_stp_mode stp_mode;
+ 	u8 stp_txseq;
+ 	u8 stp_txack;
++	u8 stp_rxack;
+ 	u8 stp_expected_rxseq;
++	mtk_connsys_stp_rx_cb_t bt_rx_cb;
++	void *bt_rx_ctx;
++	bool wmt_ready;
+ 	enum mtk_connsys_stp_rx_state stp_rx_state;
+ 	u8 stp_rx_hdr[CONN_STP_HDR_SIZE];
+ 	size_t stp_rx_hdr_len;
+@@ -184,6 +197,8 @@ struct mtk_connsys {
+ 	size_t wmt_rsp_len;
+ };
+ 
++static struct mtk_connsys *g_mtk_connsys;
++
+ static inline void connsys_set_bits(void __iomem *base, u32 offs, u32 bits)
+ {
+ 	writel(readl(base + offs) | bits, base + offs);
+@@ -630,23 +645,35 @@ static u16 mtk_connsys_crc16(const u8 *data, size_t len)
+ 	return crc;
+ }
+ 
+-static void mtk_connsys_wmt_dispatch(struct mtk_connsys *cs, u8 type,
++static void mtk_connsys_stp_dispatch(struct mtk_connsys *cs, u8 type,
+ 				     const u8 *payload, size_t len)
+ {
+-	if (type != CONN_STP_TYPE_WMT) {
++	if (type == CONN_STP_TYPE_WMT) {
++		if (len > sizeof(cs->wmt_rsp)) {
++			dev_warn(cs->dev, "WMT response too large (%zu bytes)\n",
++				 len);
++			return;
++		}
++		memcpy(cs->wmt_rsp, payload, len);
++		cs->wmt_rsp_len = len;
++		complete(&cs->wmt_done);
++	} else if (type == CONN_STP_TYPE_BT) {
++		if (cs->bt_rx_cb)
++			cs->bt_rx_cb(cs->bt_rx_ctx, payload, len);
++	} else {
+ 		dev_dbg(cs->dev, "ignoring STP packet type %u (%zu bytes)\n",
+ 			type, len);
+-		return;
+ 	}
++}
+ 
+-	if (len > sizeof(cs->wmt_rsp)) {
+-		dev_warn(cs->dev, "WMT response too large (%zu bytes)\n", len);
+-		return;
+-	}
++static void mtk_connsys_stp_update_ack(struct mtk_connsys *cs)
++{
++	u8 ack = cs->stp_rx_hdr[0] & 0x7;
+ 
+-	memcpy(cs->wmt_rsp, payload, len);
+-	cs->wmt_rsp_len = len;
+-	complete(&cs->wmt_done);
++	if (ack != cs->stp_rxack) {
++		cs->stp_rxack = ack;
++		wake_up(&cs->stp_tx_wq);
++	}
+ }
+ 
+ static void mtk_connsys_stp_send_ack(struct mtk_connsys *cs)
+@@ -691,8 +718,10 @@ static void mtk_connsys_stp_parse_byte(struct mtk_connsys *cs, u8 byte)
+ 			cs->stp_rx_type = (cs->stp_rx_hdr[1] >> 4) & 0x7;
+ 			cs->stp_rx_len = ((cs->stp_rx_hdr[1] & 0x0f) << 8) |
+ 					 cs->stp_rx_hdr[2];
+-			if (!cs->stp_rx_len)
++			if (!cs->stp_rx_len) {
++				mtk_connsys_stp_update_ack(cs);
+ 				return;
++			}
+ 		}
+ 		if (!cs->stp_rx_len || cs->stp_rx_len > CONN_STP_MAX_LEN) {
+ 			cs->stp_rx_len = 0;
+@@ -738,10 +767,11 @@ static void mtk_connsys_stp_parse_byte(struct mtk_connsys *cs, u8 byte)
+ 				cs->stp_expected_rxseq = (seq + 1) & 0x7;
+ 				cs->stp_txack = seq;
+ 			}
++			mtk_connsys_stp_update_ack(cs);
+ 			mtk_connsys_stp_send_ack(cs);
+ 		}
+ 		if (accept)
+-			mtk_connsys_wmt_dispatch(cs, cs->stp_rx_type,
++			mtk_connsys_stp_dispatch(cs, cs->stp_rx_type,
+ 						 cs->stp_rx_payload,
+ 						 cs->stp_rx_len);
+ 		cs->stp_rx_state = CONN_STP_RX_HDR;
+@@ -770,6 +800,7 @@ static void mtk_connsys_stp_reset(struct mtk_connsys *cs,
+ 	cs->stp_mode = mode;
+ 	cs->stp_txseq = 0;
+ 	cs->stp_txack = 7;
++	cs->stp_rxack = 7;
+ 	cs->stp_expected_rxseq = 0;
+ 	cs->stp_rx_state = CONN_STP_RX_HDR;
+ 	cs->stp_rx_hdr_len = 0;
+@@ -780,17 +811,41 @@ static void mtk_connsys_stp_reset(struct mtk_connsys *cs,
+ 	mutex_unlock(&cs->stp_lock);
+ }
+ 
+-static int mtk_connsys_stp_send(struct mtk_connsys *cs, u8 type,
+-				const u8 *payload, size_t len)
++static bool mtk_connsys_stp_win_available(struct mtk_connsys *cs)
++{
++	return ((READ_ONCE(cs->stp_txseq) - READ_ONCE(cs->stp_rxack) - 1) &
++		0x7) < 7;
++}
++
++static int mtk_connsys_stp_tx(struct mtk_connsys *cs, u8 type,
++			      const u8 *payload, size_t len)
+ {
+-	u8 frame[CONN_STP_HDR_SIZE + CONN_WMT_MAX_LEN + CONN_STP_CRC_SIZE];
++	u8 *frame;
+ 	size_t flen;
+ 	int ret;
+ 
+-	if (len > CONN_WMT_MAX_LEN)
++	if (len > CONN_STP_MAX_LEN)
+ 		return -EINVAL;
+ 
++	frame = kmalloc(CONN_STP_HDR_SIZE + len + CONN_STP_CRC_SIZE,
++			GFP_KERNEL);
++	if (!frame)
++		return -ENOMEM;
++
+ 	mutex_lock(&cs->stp_lock);
++	if (cs->stp_mode == CONN_STP_FULL) {
++		while (!mtk_connsys_stp_win_available(cs)) {
++			mutex_unlock(&cs->stp_lock);
++			ret = wait_event_timeout(cs->stp_tx_wq,
++						 mtk_connsys_stp_win_available(cs),
++						 msecs_to_jiffies(500));
++			if (!ret) {
++				kfree(frame);
++				return -ETIMEDOUT;
++			}
++			mutex_lock(&cs->stp_lock);
++		}
++	}
+ 	frame[1] = (type << 4) | ((len >> 8) & 0x0f);
+ 	frame[2] = len & 0xff;
+ 	if (cs->stp_mode == CONN_STP_MAND) {
+@@ -813,6 +868,7 @@ static int mtk_connsys_stp_send(struct mtk_connsys *cs, u8 type,
+ 	mutex_unlock(&cs->stp_lock);
+ 
+ 	ret = mtk_btif_write(cs->btif, frame, flen);
++	kfree(frame);
+ 	if (ret < 0)
+ 		return ret;
+ 	if (ret != flen)
+@@ -829,6 +885,8 @@ static int mtk_connsys_wmt_cmd(struct mtk_connsys *cs, const u8 *cmd,
+ 	u16 status;
+ 	int ret;
+ 
++	guard(mutex)(&cs->wmt_lock);
++
+ 	if (cmd_len < CONN_WMT_HDR_SIZE + 1 || cmd[0] != CONN_WMT_TYPE_CMD)
+ 		return -EINVAL;
+ 
+@@ -837,7 +895,7 @@ static int mtk_connsys_wmt_cmd(struct mtk_connsys *cs, const u8 *cmd,
+ 	mutex_unlock(&cs->stp_lock);
+ 	reinit_completion(&cs->wmt_done);
+ 
+-	ret = mtk_connsys_stp_send(cs, CONN_STP_TYPE_WMT, cmd, cmd_len);
++	ret = mtk_connsys_stp_tx(cs, CONN_STP_TYPE_WMT, cmd, cmd_len);
+ 	if (ret) {
+ 		dev_err(cs->dev, "WMT %s: STP send failed: %d\n", name, ret);
+ 		return ret;
+@@ -900,17 +958,18 @@ static int mtk_connsys_wmt_init(struct mtk_connsys *cs)
+ 		dev_err(cs->dev, "failed to open BTIF: %d\n", ret);
+ 		return ret;
+ 	}
++	cs->btif_opened = true;
+ 
+ 	mtk_connsys_stp_reset(cs, CONN_STP_MAND);
+ 
+ 	ret = mtk_connsys_wmt_cmd(cs, query_stp, sizeof(query_stp),
+ 				  "query STP (mandatory mode)");
+ 	if (ret)
+-		goto out_close;
++		goto err_close;
+ 
+ 	ret = mtk_connsys_wmt_cmd(cs, set_stp, sizeof(set_stp), "set STP");
+ 	if (ret)
+-		goto out_close;
++		goto err_close;
+ 
+ 	mtk_connsys_stp_reset(cs, CONN_STP_FULL);
+ 	usleep_range(10000, 11000);
+@@ -918,18 +977,80 @@ static int mtk_connsys_wmt_init(struct mtk_connsys *cs)
+ 	ret = mtk_connsys_wmt_cmd(cs, query_stp, sizeof(query_stp),
+ 				  "query STP (full mode)");
+ 	if (ret)
+-		goto out_close;
++		goto err_close;
+ 
+ 	ret = mtk_connsys_wmt_cmd(cs, set_chip_id, sizeof(set_chip_id),
+ 				  "set chip ID");
+ 	if (ret)
+-		goto out_close;
++		goto err_close;
+ 
+-out_close:
++	return 0;
++
++err_close:
+ 	mtk_btif_close(cs->btif);
++	cs->btif_opened = false;
+ 	return ret;
+ }
+ 
++bool mtk_connsys_is_ready(void)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++
++	return cs && READ_ONCE(cs->wmt_ready);
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_is_ready);
++
++int mtk_connsys_wmt_func_ctrl(u8 type, bool enable)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++	u8 cmd[] = {
++		CONN_WMT_TYPE_CMD, CONN_WMT_OPCODE_FUNC_CTRL, 0x02, 0x00,
++		type, enable ? 0x01 : 0x00,
++	};
++	char name[32];
++	int ret;
++
++	if (!cs || !READ_ONCE(cs->wmt_ready))
++		return -ENODEV;
++
++	snprintf(name, sizeof(name), "function %s (type %u)",
++		 enable ? "on" : "off", type);
++	ret = mtk_connsys_wmt_cmd(cs, cmd, sizeof(cmd), name);
++	if (ret)
++		return ret;
++
++	return 0;
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_wmt_func_ctrl);
++
++int mtk_connsys_stp_send(u8 type, const u8 *data, size_t len)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++
++	if (!cs || !READ_ONCE(cs->wmt_ready))
++		return -ENODEV;
++
++	return mtk_connsys_stp_tx(cs, type, data, len);
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_stp_send);
++
++int mtk_connsys_stp_register_rx(u8 type, mtk_connsys_stp_rx_cb_t cb, void *ctx)
++{
++	struct mtk_connsys *cs = READ_ONCE(g_mtk_connsys);
++
++	if (!cs || !READ_ONCE(cs->wmt_ready))
++		return -ENODEV;
++	if (type != CONN_STP_TYPE_BT)
++		return -EINVAL;
++
++	mutex_lock(&cs->stp_lock);
++	cs->bt_rx_cb = cb;
++	cs->bt_rx_ctx = ctx;
++	mutex_unlock(&cs->stp_lock);
++	return 0;
++}
++EXPORT_SYMBOL_GPL(mtk_connsys_stp_register_rx);
++
+ static int mtk_connsys_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+@@ -1053,8 +1174,10 @@ static int mtk_connsys_probe(struct platform_device *pdev)
+ 	/* MT6789 boards pair the SoC with the primary MT6631 A-die */
+ 	cs->adie_id = MT6789_ADIE_PRIMARY;
+ 
++	mutex_init(&cs->wmt_lock);
+ 	mutex_init(&cs->stp_lock);
+ 	init_completion(&cs->wmt_done);
++	init_waitqueue_head(&cs->stp_tx_wq);
+ 
+ 	btif_np = of_parse_phandle(dev->of_node, "mediatek,btif", 0);
+ 	if (!btif_np)
+@@ -1096,7 +1219,9 @@ static int mtk_connsys_probe(struct platform_device *pdev)
+ 		return ret;
+ 	}
+ 
+-	mtk_connsys_power_off(cs);
++	cs->wmt_ready = true;
++	WRITE_ONCE(g_mtk_connsys, cs);
++	dev_info(dev, "CONNSYS STP/WMT ready\n");
+ 	return 0;
+ }
+ 
+@@ -1104,6 +1229,12 @@ static void mtk_connsys_remove(struct platform_device *pdev)
+ {
+ 	struct mtk_connsys *cs = platform_get_drvdata(pdev);
+ 
++	WRITE_ONCE(g_mtk_connsys, NULL);
++	cs->wmt_ready = false;
++	if (cs->btif_opened) {
++		mtk_btif_close(cs->btif);
++		cs->btif_opened = false;
++	}
+ 	mtk_connsys_power_off(cs);
+ 	pm_runtime_disable(cs->dev);
+ 	if (cs->btif_dev)
+diff --git a/include/linux/soc/mediatek/mtk-connsys.h b/include/linux/soc/mediatek/mtk-connsys.h
+new file mode 100644
+index 0000000..267eaed
+--- /dev/null
++++ b/include/linux/soc/mediatek/mtk-connsys.h
+@@ -0,0 +1,27 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * MediaTek MT6789 CONNSYS core interface
++ *
++ * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
++ */
++#ifndef __LINUX_SOC_MEDIATEK_MTK_CONNSYS_H
++#define __LINUX_SOC_MEDIATEK_MTK_CONNSYS_H
++
++#include <linux/types.h>
++
++/* STP task indices */
++#define MTK_CONNSYS_STP_TYPE_BT		0
++#define MTK_CONNSYS_STP_TYPE_WMT	4
++
++/* WMT driver types (ENUM_WMTDRV_TYPE_T) */
++#define MTK_CONNSYS_WMT_TYPE_BT		0
++#define MTK_CONNSYS_WMT_TYPE_WIFI	3
++
++typedef void (*mtk_connsys_stp_rx_cb_t)(void *ctx, const u8 *data, size_t len);
++
++bool mtk_connsys_is_ready(void);
++int mtk_connsys_wmt_func_ctrl(u8 type, bool enable);
++int mtk_connsys_stp_send(u8 type, const u8 *data, size_t len);
++int mtk_connsys_stp_register_rx(u8 type, mtk_connsys_stp_rx_cb_t cb, void *ctx);
++
++#endif /* __LINUX_SOC_MEDIATEK_MTK_CONNSYS_H */
+-- 
+2.47.3
+
