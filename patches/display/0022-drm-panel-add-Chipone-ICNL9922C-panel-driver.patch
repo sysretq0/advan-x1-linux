@@ -11,15 +11,16 @@ The init sequence was recovered from the vendor module: all 35 long
 commands match field for field, and the vertical front porch values
 of the three modes are 2572, 884 and 32 lines. The DSC parameters
 (slice size, bits per component and range parameters) also match
-the vendor module.
+the vendor module. Select the display and DSC helpers like the other
+DSC-capable panel drivers.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  MAINTAINERS                                   |   1 +
- drivers/gpu/drm/panel/Kconfig                 |  10 +
+ drivers/gpu/drm/panel/Kconfig                 |  12 +
  drivers/gpu/drm/panel/Makefile                |   1 +
  .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 580 ++++++++++++++++++
- 4 files changed, 592 insertions(+)
+ 4 files changed, 594 insertions(+)
  create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
 
 diff --git a/MAINTAINERS b/MAINTAINERS
@@ -35,10 +36,10 @@ index 1b35ced75..41e3c1250 100644
  
  ARM/Mediatek USB3 PHY DRIVER
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
-index 7a520b4d6..091497164 100644
+index 7a520b4d6..9f90876ef 100644
 --- a/drivers/gpu/drm/panel/Kconfig
 +++ b/drivers/gpu/drm/panel/Kconfig
-@@ -127,6 +127,16 @@ config DRM_PANEL_CHIPONE_ICNA35XX
+@@ -127,6 +127,18 @@ config DRM_PANEL_CHIPONE_ICNA35XX
  	  around the Chipone ICNA3512 and ICNA3520 display controllers,
  	  such as some Tianma panels used in AYN Odin2 Portal and Thor.
  
@@ -47,6 +48,8 @@ index 7a520b4d6..091497164 100644
 +	depends on OF
 +	depends on DRM_MIPI_DSI
 +	depends on BACKLIGHT_CLASS_DEVICE
++	select DRM_DISPLAY_HELPER
++	select DRM_DISPLAY_DSC_HELPER
 +	help
 +	  Say Y here if you want to enable support for the Chipone
 +	  ICNL9922C display controller, such as the BOE 6.78" 1080x2460
