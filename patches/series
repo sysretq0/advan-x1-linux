@@ -122,3 +122,4 @@ consys/0008-Bluetooth-hci_mtk_stp-add-MT6789-CONNSYS-STP-HCI-transport.patch
 consys/0009-soc-mediatek-mtk-connsys-expose-the-CONNSYS-EMI-window.patch
 wifi/0001-net-wireless-mediatek-add-MT6789-WFSYS-probe.patch
 wifi/0002-net-wireless-mediatek-load-MT6789-WFSYS-RAM-code.patch
+wifi/0003-net-wireless-mediatek-extend-the-MT6789-WFSYS-load-diagnostics.patch

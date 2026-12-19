@@ -25,7 +25,7 @@ developed and apply-tested on. Bumping the base means re-running
 | scp | 0001-0002 | MT6789 SCP RV55 remoteproc binding and driver |
 | sensorhub | 0001-0003 | MT6789 SCP sensorhub IIO binding, driver and Advan X1 wiring |
 | consys | 0001-0009 | MT6789 CONNSYS bindings/DT, TOPRGU reset, core power/ROM-patch driver, BTIF, STP/WMT, `hci_mtk_stp` and the EMI window write helper (WIP branch) |
-| wifi | 0001-0002 | MT6789 WFSYS probe and WIFI_RAM_CODE download/MCU start bring-up (WIP branch) |
+| wifi | 0001-0003 | MT6789 WFSYS probe, WIFI_RAM_CODE download/MCU start and load diagnostics (WIP branch) |
 
 The display fixups were merged from the `display-v2` branch into `main`
 (PR #1); the register work, boot logs and conclusions are kept in

@@ -159,14 +159,21 @@ out-of-tree port in `advan-x1-mainline` is a behavioural reference only
   trailer/regions, write the two `DL_TO_EMI` regions through
   `mtk_connsys_emi_write()`, download the three encrypted regions over
   the legacy connac MCU/FWDL ring 3, set `WIFI_START` and poll
-  `CONN_ON_MISC` ready bits. Compiles cleanly, passes checkpatch and
-  applies with the series; hardware boot verification pending.
+  `CONN_ON_MISC` ready bits. The first hardware boot parsed all five
+  regions, got `DOWNLOAD_CONFIG` ACKs for regions 0..2, wrote the EMI
+  regions and then timed out on `WIFI_START` (seq 12) after 2 s.
+- `wifi/0003-...`: initialize RX ring 0 beside the ring 1 download
+  status ring, use the vendor 3 s response timeout, drain the last
+  scatter TX descriptor per region, and log unexpected RX events,
+  WFDMA/LPCTL/`ON_MISC`/`HOST_CSR`/mailbox state and
+  `WFSYS RAM[0x77000]` on timeout. Compiles cleanly and passes
+  checkpatch; hardware boot verification pending.
 
 Not yet implemented (next, in order):
-1. Hardware-verify the WFSYS firmware load (`wifi/0002`) with a boot
-   log, fix any MCU/ring protocol issues, then add wiphy registration
-   and scan/connect. `WMT_SOC.cfg` and `wifi.cfg` are staged in the
-   initramfs but not parsed by the driver yet. See
+1. Hardware-verify the WFSYS firmware load (`wifi/0002`/`wifi/0003`)
+   with a boot log, fix any MCU/ring protocol issues, then add wiphy
+   registration and scan/connect. `WMT_SOC.cfg` and `wifi.cfg` are
+   staged in the initramfs but not parsed by the driver yet. See
    `docs/wifi-bringup.md` for the source-level plan and test contract.
 
 The DT/binding node details (interrupt names, reg-names, whether CONNSYS
@@ -177,15 +184,18 @@ not the final upstream shape.
 Verification so far: the restored STP/WMT patches apply cleanly on top
 of the main series and checkpatch --strict is clean on the modified
 CONNSYS, EMI-helper and WFSYS patches. The WFSYS probe (`wifi/0001`) is
-hardware-verified on the Advan X1 (`hif_on=0x00030001 host_csr=0x272f7006
+hardware-verified on the Advan X1 (`hif_on=0x00030001 host_csr=0x272f6006
 hvr/fvr=0x00008a00 strap=0x100c0000 on_misc=0x00000000`, DMA pool
-`0xbf000000` + 6 MiB). The `consys/0009` EMI write helper and `wifi/0002`
-RAM-code loader compile cleanly with the series config (LLVM=1, W=1)
-and pass checkpatch --strict, but firmware download and WLAN MCU start
-have not been booted on hardware yet. Hardware status: CONNSYS
-power/clock/reset/ROM-patch loading, BTIF, STP/WMT, HCI init and BR/EDR
-discovery are verified on the Advan X1 (`dmesg-9`, `dmesg-10`). Plasma
-Mobile's UI does not show Bluetooth; the transport itself works from the
-shell (`bluetoothctl` scan finds devices, `btmon` shows `Extended Inquiry
-Result`). Wi-Fi firmware download and the Wi-Fi host path are not
-hardware-verified yet. This branch is WIP and not LKML-ready.
+`0xbf000000` + 6 MiB). The `wifi/0002` RAM-code loader reached all five
+regions and got `DOWNLOAD_CONFIG` ACKs for the three MCU regions on
+hardware, then timed out on `WIFI_START`; `wifi/0003` adds RX ring 0,
+scatter pacing and timeout state dumps but has not been booted yet.
+`consys/0009`, `wifi/0002` and `wifi/0003` compile cleanly with the
+series config (LLVM=1, W=1) and pass checkpatch --strict. Hardware
+status: CONNSYS power/clock/reset/ROM-patch loading, BTIF, STP/WMT, HCI
+init and BR/EDR discovery are verified on the Advan X1 (`dmesg-9`,
+`dmesg-10`). Plasma Mobile's UI does not show Bluetooth; the transport
+itself works from the shell (`bluetoothctl` scan finds devices, `btmon`
+shows `Extended Inquiry Result`). Wi-Fi firmware download and the Wi-Fi
+host path are not hardware-verified yet. This branch is WIP and not
+LKML-ready.

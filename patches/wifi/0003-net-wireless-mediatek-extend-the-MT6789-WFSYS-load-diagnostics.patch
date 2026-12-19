@@ -1,0 +1,352 @@
+From 10203424ba428e7f4791a6c1878265a0ff845aef Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 20:44:58 +0000
+Subject: [PATCH] net: wireless: mediatek: extend the MT6789 WFSYS load
+ diagnostics
+
+The first hardware boot of the WFSYS RAM-code load reached all five
+regions: the DOWNLOAD_CONFIG commands for regions 0..2 were
+acknowledged and both DL_TO_EMI writes completed, then WIFI_START
+(seq 12) timed out after 2 s.
+
+Initialize the RX ring 0 alongside the ring 1 download-status ring,
+raise the MCU response timeout to the vendor 3 s default, wait for the
+last scatter TX descriptor before the next region, and log unexpected
+RX events plus the WFDMA/LPCTL/ON_MISC/HOST_CSR state and WFSYS RAM
+words on a timeout.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../wireless/mediatek/mt6789/mt6789-wmac.c    | 194 ++++++++++++++----
+ 1 file changed, 149 insertions(+), 45 deletions(-)
+
+diff --git a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+index d4f8932f9..614d49ada 100644
+--- a/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
++++ b/drivers/net/wireless/mediatek/mt6789/mt6789-wmac.c
+@@ -97,6 +97,7 @@
+ #define MT6789_WFSYS_TX_EXT_BASE	0x004500
+ #define MT6789_WFSYS_RX_EXT_BASE	0x004580
+ #define MT6789_WFSYS_TX_FWDL_IDX	3
++#define MT6789_WFSYS_RX0_IDX		0
+ #define MT6789_WFSYS_RX_EVT_IDX		1
+ #define MT6789_WFSYS_RING_STRIDE	0x10
+ 
+@@ -144,7 +145,7 @@
+ #define MT6789_FW_FEATURE_DL_TO_EMI	BIT(7)
+ 
+ #define MT6789_WFSYS_EMI_ADDR_MASK	0x00ffffff
+-#define MT6789_WFSYS_MCU_TIMEOUT	2000
++#define MT6789_WFSYS_MCU_TIMEOUT	3000
+ #define MT6789_WFSYS_START_TIMEOUT	5000
+ #define MT6789_WFSYS_FW_CHUNK		2048
+ 
+@@ -258,6 +259,7 @@ struct mt6789_wmac {
+ 	u8 *msg_buf;
+ 	struct mt6789_tx_ring tx;
+ 	struct mt6789_rx_ring rx;
++	struct mt6789_rx_ring rx0;
+ 	u8 seq;
+ };
+ 
+@@ -333,7 +335,7 @@ static int mt6789_wmac_alloc_dma_mem(struct mt6789_wmac *wm)
+ 	if (ret)
+ 		return dev_err_probe(dev, ret, "failed to set DMA mask\n");
+ 
+-	wm->dma_size = SZ_128K;
++	wm->dma_size = SZ_256K;
+ 	wm->dma = dma_alloc_coherent(dev, wm->dma_size, &wm->dma_addr,
+ 				     GFP_KERNEL);
+ 	if (!wm->dma)
+@@ -352,6 +354,10 @@ static int mt6789_wmac_alloc_dma_mem(struct mt6789_wmac *wm)
+ 					      MT6789_WFSYS_RX_RING_SIZE *
+ 					      sizeof(struct mt6789_ring_desc),
+ 					      &wm->rx.desc_dma);
++	wm->rx0.desc = mt6789_wmac_alloc_slice(wm, &off,
++					       MT6789_WFSYS_RX_RING_SIZE *
++					       sizeof(struct mt6789_ring_desc),
++					       &wm->rx0.desc_dma);
+ 	wm->tx.buf = mt6789_wmac_alloc_slice(wm, &off,
+ 					     MT6789_WFSYS_TX_RING_SIZE *
+ 					     MT6789_WFSYS_TX_BUF_SIZE,
+@@ -360,7 +366,12 @@ static int mt6789_wmac_alloc_dma_mem(struct mt6789_wmac *wm)
+ 					     MT6789_WFSYS_RX_RING_SIZE *
+ 					     MT6789_WFSYS_RX_BUF_SIZE,
+ 					     &wm->rx.buf_dma);
+-	if (!wm->tx.desc || !wm->rx.desc || !wm->tx.buf || !wm->rx.buf)
++	wm->rx0.buf = mt6789_wmac_alloc_slice(wm, &off,
++					      MT6789_WFSYS_RX_RING_SIZE *
++					      MT6789_WFSYS_RX_BUF_SIZE,
++					      &wm->rx0.buf_dma);
++	if (!wm->tx.desc || !wm->rx.desc || !wm->rx0.desc || !wm->tx.buf ||
++	    !wm->rx.buf || !wm->rx0.buf)
+ 		return dev_err_probe(dev, -ENOMEM,
+ 				     "WFSYS DMA pool too small for rings\n");
+ 
+@@ -437,27 +448,29 @@ static void mt6789_wmac_tx_ring_init(struct mt6789_wmac *wm)
+ 	wm->tx.cidx = 0;
+ }
+ 
+-static void mt6789_wmac_rx_ring_init(struct mt6789_wmac *wm)
++static void mt6789_wmac_rx_ring_init(struct mt6789_wmac *wm,
++				     struct mt6789_rx_ring *ring,
++				     u32 ring_idx)
+ {
+ 	u32 base = MT6789_WFSYS_RX_RING_BASE +
+-		   MT6789_WFSYS_RX_EVT_IDX * MT6789_WFSYS_RING_STRIDE;
++		   ring_idx * MT6789_WFSYS_RING_STRIDE;
+ 	unsigned int i;
+ 
+ 	for (i = 0; i < MT6789_WFSYS_RX_RING_SIZE; i++) {
+-		dma_addr_t dma = wm->rx.buf_dma +
++		dma_addr_t dma = ring->buf_dma +
+ 				 i * MT6789_WFSYS_RX_BUF_SIZE;
+ 
+-		wm->rx.desc[i].ptr0 = cpu_to_le32(lower_32_bits(dma));
+-		wm->rx.desc[i].ptr1 = 0;
+-		wm->rx.desc[i].ptr0_ext = 0;
+-		wm->rx.desc[i].ptr1_ext = 0;
+-		wm->rx.desc[i].info =
++		ring->desc[i].ptr0 = cpu_to_le32(lower_32_bits(dma));
++		ring->desc[i].ptr1 = 0;
++		ring->desc[i].ptr0_ext = 0;
++		ring->desc[i].ptr1_ext = 0;
++		ring->desc[i].info =
+ 			cpu_to_le32(MT6789_DESC_LEN0_SET(MT6789_WFSYS_RX_BUF_SIZE));
+ 	}
+-	mt6789_wmac_wr(wm, base + 0x0, lower_32_bits(wm->rx.desc_dma));
++	mt6789_wmac_wr(wm, base + 0x0, lower_32_bits(ring->desc_dma));
+ 	mt6789_wmac_wr(wm, base + 0x4, MT6789_WFSYS_RX_RING_SIZE);
+ 	mt6789_wmac_wr(wm, base + 0x8, MT6789_WFSYS_RX_RING_SIZE - 1);
+-	wm->rx.cidx = MT6789_WFSYS_RX_RING_SIZE - 1;
++	ring->cidx = MT6789_WFSYS_RX_RING_SIZE - 1;
+ }
+ 
+ static int mt6789_wmac_pdma_init(struct mt6789_wmac *wm)
+@@ -504,7 +517,8 @@ static int mt6789_wmac_pdma_init(struct mt6789_wmac *wm)
+ 	}
+ 
+ 	mt6789_wmac_tx_ring_init(wm);
+-	mt6789_wmac_rx_ring_init(wm);
++	mt6789_wmac_rx_ring_init(wm, &wm->rx, MT6789_WFSYS_RX_EVT_IDX);
++	mt6789_wmac_rx_ring_init(wm, &wm->rx0, MT6789_WFSYS_RX0_IDX);
+ 	/* Publish the ring descriptors before the WFDMA is enabled */
+ 	dma_wmb();
+ 
+@@ -581,10 +595,32 @@ static int mt6789_wmac_tx_send(struct mt6789_wmac *wm, const void *buf,
+ 	return 0;
+ }
+ 
+-static int mt6789_wmac_rx_get(struct mt6789_wmac *wm, u8 *buf, size_t len)
++static int mt6789_wmac_tx_wait_last(struct mt6789_wmac *wm)
++{
++	unsigned int idx = (wm->tx.cidx + MT6789_WFSYS_TX_RING_SIZE - 1) %
++			   MT6789_WFSYS_TX_RING_SIZE;
++	struct mt6789_ring_desc *desc = &wm->tx.desc[idx];
++	unsigned int i;
++	u32 info = 0;
++
++	for (i = 0; i < 200; i++) {
++		dma_rmb();
++		info = le32_to_cpu(desc->info);
++		if (info & MT6789_DESC_DMADONE)
++			return 0;
++		usleep_range(1000, 2000);
++	}
++	dev_warn(wm->dev, "TX slot %u not marked done (info=0x%08x)\n",
++		 idx, info);
++	return -ETIMEDOUT;
++}
++
++static int mt6789_wmac_rx_get(struct mt6789_wmac *wm,
++			      struct mt6789_rx_ring *ring, u32 ring_idx,
++			      u8 *buf, size_t len)
+ {
+ 	u32 base = MT6789_WFSYS_RX_RING_BASE +
+-		   MT6789_WFSYS_RX_EVT_IDX * MT6789_WFSYS_RING_STRIDE;
++		   ring_idx * MT6789_WFSYS_RING_STRIDE;
+ 	struct mt6789_ring_desc *desc;
+ 	dma_addr_t dma;
+ 	unsigned int idx;
+@@ -592,8 +628,8 @@ static int mt6789_wmac_rx_get(struct mt6789_wmac *wm, u8 *buf, size_t len)
+ 	size_t copy;
+ 	bool valid = true;
+ 
+-	idx = (wm->rx.cidx + 1) % MT6789_WFSYS_RX_RING_SIZE;
+-	desc = &wm->rx.desc[idx];
++	idx = (ring->cidx + 1) % MT6789_WFSYS_RX_RING_SIZE;
++	desc = &ring->desc[idx];
+ 	dma_rmb();
+ 	info = le32_to_cpu(desc->info);
+ 	if (!(info & MT6789_DESC_DMADONE))
+@@ -601,64 +637,132 @@ static int mt6789_wmac_rx_get(struct mt6789_wmac *wm, u8 *buf, size_t len)
+ 
+ 	pkt_len = MT6789_DESC_LEN0_GET(info);
+ 	if (!(info & MT6789_DESC_LAST0) || pkt_len < MT6789_WFSYS_EVENT_MIN) {
+-		dev_warn(wm->dev, "RX event skipped (idx %u len %u info 0x%08x)\n",
+-			 idx, pkt_len, info);
++		dev_warn(wm->dev,
++			 "RX%u event skipped (idx %u len %u info 0x%08x)\n",
++			 ring_idx, idx, pkt_len, info);
+ 		valid = false;
+ 		goto rearm;
+ 	}
+ 
+ 	copy = min_t(size_t, len, pkt_len);
+-	memcpy(buf, wm->rx.buf + idx * MT6789_WFSYS_RX_BUF_SIZE, copy);
++	memcpy(buf, ring->buf + idx * MT6789_WFSYS_RX_BUF_SIZE, copy);
+ 
+ rearm:
+-	dma = wm->rx.buf_dma + idx * MT6789_WFSYS_RX_BUF_SIZE;
++	dma = ring->buf_dma + idx * MT6789_WFSYS_RX_BUF_SIZE;
+ 	desc->ptr0 = cpu_to_le32(lower_32_bits(dma));
+ 	desc->ptr1 = 0;
+ 	desc->ptr0_ext = 0;
+ 	desc->ptr1_ext = 0;
+ 	desc->info = cpu_to_le32(MT6789_DESC_LEN0_SET(MT6789_WFSYS_RX_BUF_SIZE));
+ 	dma_wmb();
+-	wm->rx.cidx = idx;
+-	mt6789_wmac_wr(wm, base + 0x8, wm->rx.cidx);
++	ring->cidx = idx;
++	mt6789_wmac_wr(wm, base + 0x8, ring->cidx);
+ 	return valid ? 0 : -EAGAIN;
+ }
+ 
++static void mt6789_wmac_dump_state(struct mt6789_wmac *wm)
++{
++	unsigned int i, done = 0;
++
++	for (i = 0; i < 12; i++)
++		if (le32_to_cpu(wm->tx.desc[i].info) & MT6789_DESC_DMADONE)
++			done++;
++
++	dev_err(wm->dev,
++		"WFDMA glo_cfg=0x%08x int_sta=0x%08x tx_cidx=%u tx_didx=%u tx_done=%u/12\n",
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_GLO_CFG),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_INT_STA),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_TX_RING_BASE +
++			       MT6789_WFSYS_TX_FWDL_IDX * MT6789_WFSYS_RING_STRIDE + 0x8),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_TX_RING_BASE +
++			       MT6789_WFSYS_TX_FWDL_IDX * MT6789_WFSYS_RING_STRIDE + 0xc),
++		done);
++	dev_err(wm->dev,
++		"WFDMA rx0_didx=0x%08x rx1_didx=0x%08x lpctl=0x%08x on_misc=0x%08x host_csr=0x%08x dbgcr01=0x%08x mailbox=0x%08x\n",
++		mt6789_wmac_rd(wm, MT6789_WFSYS_RX_RING_BASE +
++			       MT6789_WFSYS_RX0_IDX * MT6789_WFSYS_RING_STRIDE + 0xc),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_RX_RING_BASE +
++			       MT6789_WFSYS_RX_EVT_IDX * MT6789_WFSYS_RING_STRIDE + 0xc),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_ON),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_CONN_ON_MISC),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HOST_CSR),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_ON + 0x104),
++		mt6789_wmac_rd(wm, MT6789_WFSYS_HIF_ON + 0x11c));
++	dev_err(wm->dev, "WFSYS RAM[0x77000]=0x%08x 0x%08x\n",
++		readl(wm->base + 0x77000), readl(wm->base + 0x77004));
++}
++
++static int mt6789_wmac_check_event(struct mt6789_wmac *wm, const u8 *event,
++				   u8 seq, bool *done)
++{
++	u8 eid = event[MT6789_WFSYS_EVENT_EID];
++	u8 eseq = event[MT6789_WFSYS_EVENT_SEQ];
++	u8 status = event[MT6789_WFSYS_EVENT_PAYLOAD];
++	u8 cid = event[MT6789_WFSYS_EVENT_PAYLOAD + 1];
++
++	*done = false;
++	if (eid == MT6789_MCU_EVENT_CMD_RESULT && eseq == seq) {
++		if (status != 0) {
++			dev_err(wm->dev,
++				"MCU command failed: status %u cid %u\n",
++				status, cid);
++			return -EIO;
++		}
++		*done = true;
++		return 0;
++	}
++
++	dev_info(wm->dev,
++		 "RX event: eid=%u seq=%u status=%u cid=%u (waiting seq %u)\n",
++		 eid, eseq, status, cid, seq);
++	return 0;
++}
++
+ static int mt6789_wmac_wait_cmd_result(struct mt6789_wmac *wm, u8 seq)
+ {
+ 	unsigned long timeout = jiffies +
+ 				msecs_to_jiffies(MT6789_WFSYS_MCU_TIMEOUT);
+ 	u8 event[64] = {};
+-	u8 status;
++	bool done;
+ 	int ret;
+ 
+ 	for (;;) {
+-		ret = mt6789_wmac_rx_get(wm, event, sizeof(event));
+-		if (ret == -EAGAIN) {
+-			if (time_after(jiffies, timeout)) {
+-				dev_err(wm->dev,
+-					"MCU response timeout (seq %u)\n", seq);
+-				return -ETIMEDOUT;
++		ret = mt6789_wmac_rx_get(wm, &wm->rx0, MT6789_WFSYS_RX0_IDX,
++					 event, sizeof(event));
++		if (!ret) {
++			ret = mt6789_wmac_check_event(wm, event, seq, &done);
++			if (ret)
++				return ret;
++			if (done) {
++				dev_info(wm->dev,
++					 "MCU response seq %u on RX ring 0\n",
++					 seq);
++				return 0;
+ 			}
+-			usleep_range(1000, 2000);
+ 			continue;
+ 		}
+-		if (ret)
++		if (ret != -EAGAIN)
+ 			return ret;
+ 
+-		if (event[MT6789_WFSYS_EVENT_EID] !=
+-		    MT6789_MCU_EVENT_CMD_RESULT)
+-			continue;
+-		if (event[MT6789_WFSYS_EVENT_SEQ] != seq)
++		ret = mt6789_wmac_rx_get(wm, &wm->rx, MT6789_WFSYS_RX_EVT_IDX,
++					 event, sizeof(event));
++		if (!ret) {
++			ret = mt6789_wmac_check_event(wm, event, seq, &done);
++			if (ret)
++				return ret;
++			if (done)
++				return 0;
+ 			continue;
++		}
++		if (ret != -EAGAIN)
++			return ret;
+ 
+-		status = event[MT6789_WFSYS_EVENT_PAYLOAD];
+-		if (status != 0) {
+-			dev_err(wm->dev,
+-				"MCU command failed: status %u cid %u\n",
+-				status, event[MT6789_WFSYS_EVENT_PAYLOAD + 1]);
+-			return -EIO;
++		if (time_after(jiffies, timeout)) {
++			dev_err(wm->dev, "MCU response timeout (seq %u)\n", seq);
++			mt6789_wmac_dump_state(wm);
++			return -ETIMEDOUT;
+ 		}
+-		return 0;
++		usleep_range(1000, 2000);
+ 	}
+ }
+ 
+@@ -746,7 +850,7 @@ static int mt6789_wmac_download_region(struct mt6789_wmac *wm,
+ 			return ret;
+ 		offset += chunk;
+ 	}
+-	return 0;
++	return mt6789_wmac_tx_wait_last(wm);
+ }
+ 
+ static int mt6789_wmac_boot_firmware(struct mt6789_wmac *wm)
+-- 
+2.47.3
+

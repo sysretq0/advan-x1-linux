@@ -15,8 +15,14 @@ mt6789-wmac 18000000.wifi: WFSYS DMA pool: 0x00000000bf000000 size 0x00000000006
 ```
 
 `wifi/0002` adds the RAM-code download and WLAN MCU start path on top of
-the probe; its boot test is pending.  Do not claim Wi-Fi support in status
-tables until the MCU start log is confirmed on hardware.
+the probe.  The first hardware boot of that path parsed all five regions,
+received `DOWNLOAD_CONFIG` ACKs for the three MCU regions, wrote the two
+EMI regions, then timed out waiting for `WIFI_START` (seq 12) after 2 s.
+`wifi/0003` adds RX ring 0 beside ring 1, matches the vendor 3 s response
+timeout, waits for the last scatter descriptor per region and dumps the
+WFDMA/LPCTL/`ON_MISC`/`HOST_CSR` and WFSYS RAM state on timeout; its boot
+test is pending.  Do not claim Wi-Fi support in status tables until the
+MCU start log is confirmed on hardware.
 
 ## What is already in place
 
@@ -169,9 +175,16 @@ SOC2_2 vendor gen4m path:
 Deliberate bring-up simplifications: polling only (no IRQ handler or mask
 bits), no ROM-patch download or patch semaphore (consys/0005 already
 loaded the WFSYS ROM patch at EMI+`0x2a0000`), no `WMT_SOC.cfg`/`wifi.cfg`
-parsing, and no `wiphy` or 802.11 data path.  The firmware-load patch
-compiles cleanly and passes `checkpatch --strict`; hardware verification
-of the MCU start is still pending.
+parsing, and no `wiphy` or 802.11 data path.
+
+`patches/wifi/0003-net-wireless-mediatek-extend-the-MT6789-WFSYS-load-diagnostics.patch`
+addresses the first hardware run: it allocates a 256 KiB DMA block and
+initializes the RX ring 0 beside the ring 1 download-status ring, raises
+the MCU response timeout to 3 s, drains the last scatter TX descriptor
+before the next region, and logs unexpected RX events plus WFDMA,
+LPCTL, `ON_MISC`, `HOST_CSR`, mailbox and `WFSYS RAM[0x77000]` state when
+a command times out.  All three patches compile cleanly and pass
+`checkpatch --strict`; hardware verification of `wifi/0003` is pending.
 
 ## First implementation steps
 
@@ -211,7 +224,7 @@ mt6789-wmac 18000000.wifi: WFSYS DMA pool: 0x00000000bf000000 size 0x00000000006
 then the firmware-load sequence:
 
 ```text
-mt6789-wmac 18000000.wifi: WFSYS DMA rings: 0x00000000bf000000 (131072 bytes)
+mt6789-wmac 18000000.wifi: WFSYS DMA rings: 0x00000000bf000000 (262144 bytes)
 mt6789-wmac 18000000.wifi: WFSYS firmware: tk__000200 build 20240715113257, 5 regions
 mt6789-wmac 18000000.wifi: region 0: addr 0x00077000 len 3728 feature 0x27
 ...
