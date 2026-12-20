@@ -110,8 +110,10 @@ sensorhub/0002-iio-add-MT6789-SCP-sensorhub-driver.patch
 sensorhub/0003-arm64-dts-mediatek-add-MT6789-SCP-and-sensorhub.patch
 arm64-dts/0014-arm64-dts-mediatek-reserve-MT6789-firmware-regions.patch
 input/0001-dt-bindings-input-mediatek-pmic-keys-add-MT6366.patch
+input/0002-dt-bindings-input-mediatek-mt6779-keypad-add-MT6789.patch
 adc/0001-dt-bindings-iio-adc-mediatek-mt6359-auxadc-add-MT6366.patch
 adc/0002-dt-bindings-iio-adc-mediatek-mt2701-auxadc-add-MT6789.patch
 nvmem/0001-dt-bindings-nvmem-mediatek-efuse-add-MT6789.patch
 arm64-dts/0015-arm64-dts-mediatek-add-MT6789-AUXADC-and-MT6366-keys-and-ADC.patch
 arm64-dts/0016-arm64-dts-mediatek-add-MT6789-efuse-to-the-SoC.patch
+arm64-dts/0017-arm64-dts-mediatek-add-MT6789-volume-down-keypad.patch
