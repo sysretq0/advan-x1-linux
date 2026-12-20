@@ -1,14 +1,19 @@
 # Advan X1 (MT6789) mainline display bring-up
 
-## Current status (display-v2 merged)
+## Current status (mainline-next, 35-patch display series)
 
-The 61-patch `patches/display/` series was merged from `display-v2` into
-`main` (PR #1, 2026-12-19). On the Advan X1 it boots the Gentoo f2fs
-rootfs to the **Plasma Mobile desktop with correct colour** (software
-rendering, no GPU driver). The earlier rainbow-colour issue was fixed by
-selecting the full 1024-entry 12-bit gamma LUT in `display/0061`; the
-2026-12-11 CPU-shadow-path investigation below is historical and
-superseded.
+On `mainline-next` display support is a 35-patch, self-contained series in
+`patches/display/`: four prep fixes, the display bindings, mmsys/mutex and
+mmsys clock support, the DRM/KMS main path, the DDP/DSC components, DSI
+host, panel, MIPI-TX PHY, I2C/PWM/SMI/IOMMU/GCE drivers, and the MT6789/Advan
+X1 DTS and OF-graph wiring. The earlier 61 incremental `display-v2` patches
+and their fixups were folded into the per-component patches that introduce
+the code; the full 1024-entry 12-bit gamma LUT fix is part of `display/0025`.
+
+On the Advan X1 it boots the Gentoo f2fs rootfs to the **Plasma Mobile
+desktop with correct colour** (software rendering, no GPU driver). The
+earlier rainbow-colour issue was the gamma LUT size; the 2026-12-11
+CPU-shadow-path investigation below is historical and superseded.
 
 Current display setup:
 
@@ -24,14 +29,18 @@ Current display setup:
 - MT6789 DDP behaviours are per-compatible match data; DSI holds its
   runtime-PM reference across its powered lifetime and takes over the
   bootloader stream deterministically.
-- The same series carries the generic mutex/DRM probe deferrals and the
-  I2C `vbus-supply` lookup fix.
+- The series also carries the generic mutex/DRM probe deferrals, the I2C
+  `vbus-supply` lookup fix and the IOMMU saved-state fix.
 
 Remaining display suspend/resume and vendor-quirk differences are
 deliberately deferred and listed in
 [`docs/kernel.md`](kernel.md#deferred-absorption-from-advan-x1-mainline).
 
-## display-v2 update history
+## Previous display-v2 update history (old 61-patch numbering; superseded)
+
+Patch numbers in this history refer to the previous incremental 61-patch
+series; those changes now live consolidated in the 35 patches of
+`patches/display/`.
 
 - 2026-12-13 (`26e5a9b`): first 48-patch display series on the CPU
   shadow-register path (`CONFIG_MTK_CMDQ=n`, no GCE client regions); the
@@ -96,21 +105,21 @@ of from guesses.
   being debugged. Never reboot it (no `adb reboot`) without the user's
   explicit consent - a reboot also kills the agent's own runtime, and the
   user is the one watching the panel.
-- Mainline Linux 7.4-rc6 + the MT6789 series, no CMDQ (`CONFIG_MTK_CMDQ=n`,
-  the board DT has no GCE client region).
+- Mainline Linux (then based on 7.4-rc6) + the MT6789 series, no CMDQ
+  (`CONFIG_MTK_CMDQ=n`, the board DT has no GCE client region).
 - Panel: Chipone ICNL9922C, 1080x2460, 4-lane DSI, VESA DSC 1.1, video burst
   mode, 60/90/120 Hz modes, backlight `disp_pwm0`, bias `tps65132` on i2c6.
 - Pipeline from the DT graph:
   `OVL0 -> RDMA0 -> COLOR0 -> CCORR0 -> AAL0 -> GAMMA0 -> POSTMASK0 ->
   DITHER0 -> DSC0 -> DSI0 -> ICNL9922C`.
 - The reference for register semantics:
-  - vendor Android kernel source: `/work/android-kernel/mp01-kernel`
-    (display: `drivers/gpu/drm/mediatek/mediatek_v2/`, platform data in
+  - vendor Android kernel `mp01-kernel` (display:
+    `drivers/gpu/drm/mediatek/mediatek_v2/`, platform data in
     `platform/mtk_drm_6789.c`),
-  - the earlier out-of-tree port: `/work/mainline/advan-x1-mainline`
-    (its `docs/hardware-status.md` claims this display was fully working
-    with DSC 1.1 and 0 IOMMU faults; its patches are under
-    `patches/06-display/` and were used only as a cross-check, never ported),
+  - the earlier out-of-tree port `advan-x1-mainline` (its
+    `docs/hardware-status.md` claims this display was fully working with
+    DSC 1.1 and 0 IOMMU faults; its patches under `patches/06-display/` were
+    used only as a cross-check, never ported),
   - live register values read on the device.
 
 ## Historical status (2026-12-11 CPU path; superseded)
@@ -442,8 +451,8 @@ OVL/RDMA/DSC/DSI `INTSTA` before start, dumps every block plus the mutex
 each OVL/RDMA/DSI status bit and each DSC status bit seen in the late dump,
 and dumps the DSI timing/PHY registers both pre-enable (bootloader values,
 each read logged before it happens) and in the late dump (driver values).
-`0064` adds the deterministic DSI takeover. The local worktree
-(`/work/mainline/linux-display`, branch `display-redo-v2`) is at the same
+`0064` adds the deterministic DSI takeover. The local worktree used for that
+test (`linux-display`, branch `display-redo-v2`) was at the same historical
 state.
 
 Conclusions:
@@ -525,8 +534,9 @@ pstore prints.
 
 ## Key files (current tree)
 
-- Display series: `patches/display/` (`0001`-`0061`; cover letter at
+- Display series: `patches/display/` (35 patches; cover letter at
   `patches/display/0000-cover-letter.patch`, listed in `patches/series`).
+- Final DTS snapshot: `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts`.
 - Series status, deferred quirks and base-commit notes: [`docs/kernel.md`](kernel.md).
 - Display debug tooling: `tools/display-debug/` and
   `initramfs/etc/init.d/debug/` (documented in `tools/display-debug/README.md`).
@@ -535,7 +545,7 @@ pstore prints.
   `advan-x1-mainline` tree is only a historical cross-check, with its
   deferred details recorded in `docs/kernel.md`.
 
-The `/work/...` paths and patch numbers (`0052`-`0061` from
-`patches/mt6789-soc/` and the `display-redo-v2` worktree) mentioned in the
-historical sections above belong to the 2026-12-11 test-device workspace;
+The absolute paths and old patch numbers (`0052`-`0061` from the old
+`mt6789-soc` staging series and the `display-redo-v2` worktree) mentioned in
+the historical sections above belong to the 2026-12-11 test-device workspace;
 the current source of truth is this repository.

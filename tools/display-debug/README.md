@@ -94,8 +94,8 @@ vendor `mediatek_v2` encoding to pick the correct CLRFMT constant.
 `30-fb-bytes.sh` output gives the byte-level view of what fbcon fed
 the same pipeline when it looked correct.
 
-The final display-v2 rainbow-colour issue was a gamma LUT size bug, not a
+The final display rainbow-colour issue was a gamma LUT size bug, not a
 plane-format mismatch: advertising 512 gamma entries left the upper two
-12-bit banks unprogrammed. `display/0061` selects the full 1024-entry LUT.
+12-bit banks unprogrammed. `display/0025` now selects the full 1024-entry LUT.
 The sampler and early-boot hooks remain useful for checking plane formats
 and catching future colour regressions.

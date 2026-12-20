@@ -4,11 +4,19 @@ Mainline Linux bootstrap for the **Advan X1** (MediaTek **MT6789 / Helio G99**,
 8 GiB RAM, 1080x2460 VESA-DSC panel), built as a clean LKML-style patch series
 on upstream Linux, with a distro-neutral build/deploy layer.
 
+The `mainline-next` branch is based on **Linux 7.4** (tag `v7.4`, commit
+`87b69755cfd30f028f8f8822a7f1ea88036f7d88`). The audio bring-up remains on the
+separate `bringup/audio` branch and is not part of this branch.
+
 This repository is the distro-facing layer:
 
-- `patches/` - per-subsystem MT6789 series (clk, pinctrl, pwrap, pmdomain,
-  UFS, GPU, watchdog, arm64 DTS, display, SPI, touch, SCP, sensorhub),
-  applied in the order listed in `patches/series`.
+- `patches/` - 23 self-contained MT6789 series, applied in the order listed in
+  `patches/series`. Each series carries its DT bindings, driver changes and
+  device-tree companion together; the `arm64-dts` series holds only the base
+  SoC/board, ramoops and firmware carveouts. Every series has a cover letter
+  and numbered patches.
+- `dts/` - the final `mt6789.dtsi` and `mt6789-advan-x1.dts` snapshot generated
+  from `patches/series`, kept in the repository for review convenience.
 - `config/` - kernel fragments: one scoped to the series, one for generic
   mobile tuning.
 - `build/` - prepare/configure/build/pack/deploy scripts.
@@ -43,18 +51,19 @@ Boot-critical support in this series is silicon-verified:
 | pwrap + MT6366 PMIC | works | chip id 0x6610, 21 always-on regulators, RTC |
 | SCPSYS power domains | works | all 15 domains matched live |
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
-| Display (DRM/DSI/DSC panel) | works | fully working: boots to the Plasma Mobile desktop with correct colour; 61-patch display series (GCE/CMDQ, MIPI-DSI/DSC, Chipone ICNL9922C, 1024-entry gamma LUT) merged from `display-v2`; see `docs/display-bringup.md` |
+| Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop with correct colour; `patches/display/` is a 35-patch series (prep fixes, bindings, mmsys/mutex/GCE, DDP/DSC, DSI/PHY, ICNL9922C panel, support buses and full DT wiring); see `docs/display-bringup.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
 | Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); SCP + sensorhub series works on hardware, upstream cleanup still pending |
 
-The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series are included and
-pass checkpatch, `dt_binding_check`, `dtbs_check` and a cross compile. Display,
-touch and the SCP RV55 sensorhub are hardware-verified and working. The
-SCP/sensorhub series is not yet upstream-ready (bootloader SCP handover
-reconciliation, SiP/IIO cleanup and reserved-memory audit still pending).
-SCP, SPM, DPM and modem firmware is loaded by Loki-U-Boot before the kernel
-starts; the kernel's SCP driver is still being reconciled with that handoff,
-and the modem transport is parked pending a documented attach path.
+The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series pass checkpatch,
+`dt_binding_check`, `dtbs_check` and a cross compile; the whole stack applies
+cleanly to Linux 7.4 (`v7.4`). Display, touch and the SCP RV55 sensorhub are
+hardware-verified and working. The SCP/sensorhub series is not yet
+upstream-ready (bootloader SCP handover reconciliation, SiP/IIO cleanup and
+reserved-memory audit still pending). SCP, SPM, DPM and modem firmware is
+loaded by Loki-U-Boot before the kernel starts; the kernel's SCP driver is
+still being reconciled with that handoff, and the modem transport is parked
+pending a documented attach path.
 
 Small peripherals are also in the series: MT6366 PMIC keys (`mtk-pmic-keys`),
 MT6789 volume-down keypad (`mt6779-keypad`), MT6789 AP and MT6366 PMIC AUXADC
@@ -78,15 +87,15 @@ zones, socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS,
 haptic and power supplies after boot; `tools/bringup-check/haptic-test.py`
 plays the haptic test effect.
 
-Still deferred (documented, not in the series yet): audio, camera, MMC (no SD
-card owned). Remaining display suspend/resume polish and
-vendor-quirk follow-ups are tracked in
+Still deferred (documented, not in the series yet): camera, MMC (no SD card
+owned). Audio support is on the separate `bringup/audio` branch. Remaining
+display suspend/resume polish and vendor-quirk follow-ups are tracked in
 [`docs/kernel.md`](docs/kernel.md#deferred-absorption-from-advan-x1-mainline).
 
 ## Quick start
 
 ```sh
-build/prepare-kernel.sh      # shallow clone + apply the series
+build/prepare-kernel.sh      # shallow clone at v7.4 + apply the series
 build/build-kernel.sh        # config + Image + board DTB
 build/build-initramfs.sh     # initramfs.cpio.gz
 build/build-boot.sh          # FIT + boot.scr + uEnv.txt
@@ -109,7 +118,8 @@ set `LLVM=0` to use `aarch64-linux-gnu-gcc` instead. See
 - Only silicon-verified values go into the patches; vendor BSP data is used as
   a hypothesis and confirmed by raw readback, a non-old-port dump, or live
   hardware behavior.
-- The series is staged: each DTS change is built and schema-checked before the
-  next one is added.
+- `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the files reached by
+  applying `patches/series` to Linux 7.4 and are regenerated whenever the
+  series changes.
 - Repository commits are signed by the CoreShift GitHub identity; the patch
   series themselves remain authored by Diky Vinus.

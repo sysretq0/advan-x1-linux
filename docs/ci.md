@@ -40,6 +40,9 @@ needs updating.
 
 The CCache statistics are written to the job summary on every run.
 
+The default upstream ref is Linux 7.4 (`LINUX_REF=v7.4`); `workflow_dispatch`
+can override it with `linux_ref`.
+
 ## Manual runs
 
 `workflow_dispatch` accepts `linux_ref`, `compression` and `use_ccache`.

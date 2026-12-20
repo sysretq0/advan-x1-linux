@@ -1,61 +1,75 @@
 # Upstream submission
 
-The MT6789 work is split into twenty-three series under `patches/`.
-Each directory is a standalone series with `base-commit: v7.4-rc6`.
-The existing base series carry their own cover letter
-(`0000-cover-letter.patch`); the newer SPI, touch, SCP, sensorhub, input, adc,
-iio, nvmem, soc, leds, power and maintainers series still need cover
-letters and per-patch numbering before sending. Cover
-letters are documentation only and are not listed in `patches/series`; the
-`base-commit` is the v7.4-rc6 commit hash
-`292ac9b693fa0ccb541abb54c60a8507507ce364`.
+The MT6789 work is split into 23 self-contained series under `patches/`.
+Every directory carries a cover letter (`0000-cover-letter.patch`) and
+numbered patches; cover letters are documentation only and are not listed in
+`patches/series`.  All series are based on Linux 7.4 (tag `v7.4`, commit
+`87b69755cfd30f028f8f8822a7f1ea88036f7d88`).
+
+Each series combines its DT bindings, driver changes and DTS companion; the
+base `arm64-dts/` series holds only the SoC/board skeleton, core clock/pinctrl
+nodes, ramoops and firmware carveouts.  Fixups are folded into the patches
+that introduce the code.  Audio is not part of this branch; it remains on
+`bringup/audio`.
 
 ## Order and dependencies
 
 | Order | Series | Patches | Subsystem |
 | :--- | :--- | :--- | :--- |
-| 1 | `clk/` | 9 | clock providers (incl. MFGCFG/MMSYS) |
+| 1 | `clk/` | 8 | clock providers (incl. MFGCFG) and reset IDs |
 | 2 | `pinctrl/` | 2 | pin controller |
-| 3 | `pwrap/` | 4 | PMIC wrapper arbiter fix + MT6789 + MT6366 |
-| 4 | `pmdomain/` | 5 | SCPSYS power domains + regulator coupler |
-| 5 | `ufs/` | 1 | UFS host binding |
-| 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
-| 7 | `watchdog/` | 1 | MTK watchdog binding |
-| 8 | `arm64-dts/` | 23 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC/LVTS thermal zones, AW3641E LED flash, CPU DVFS, haptic vibrator, CW2217/SC89601A/RT1711H charger/TCPC/fuel gauge |
-| 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
-| 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
-| 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (depends on display panel label) |
-| 12 | `scp/` | 2 | MT6789 SCP RV55 remoteproc |
-| 13 | `sensorhub/` | 3 | MT6789 SCP sensorhub IIO |
-| 14 | `input/` | 3 | MT6366 PMIC keys and MT6789 keypad compatibles; MT6358 long-press reset fix |
-| 15 | `adc/` | 2 | MT6366 PMIC AUXADC and MT6789 AP AUXADC compatibles |
-| 16 | `iio/` | 1 | MT6358 VCDT request bit fix |
-| 17 | `nvmem/` | 3 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding and driver |
-| 18 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
-| 19 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
-| 20 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
-| 21 | `leds/` | 2 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
-| 22 | `power/` | 12 | Southchip vendor prefix, SC89601A binding and quirk/chip-data patches, CW2217 fuel gauge binding/driver |
-| 23 | `maintainers/` | 1 | MAINTAINERS entries for the new PMIC eFuse/thermal and CW2217 files |
+| 3 | `arm64-dts/` | 6 | board binding, MT6789 SoC/board base, core clock/pinctrl nodes, ramoops and firmware carveouts |
+| 4 | `pmdomain/` | 6 | SCPSYS power domains, MFG supplies, regulator coupler and DTS |
+| 5 | `pwrap/` | 5 | PMIC wrapper arbiter fix, MT6789 pwrap, MT6366 PMIC and DTS |
+| 6 | `ufs/` | 2 | UFS host binding and DTS (MCQ disable and clock table folded in) |
+| 7 | `watchdog/` | 2 | MTK watchdog binding and DTS node |
+| 8 | `gpu/` | 3 | Mali Bifrost / Panfrost binding, match and GPU/MFG DTS |
+| 9 | `display/` | 35 | display pipeline: 4 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, I2C/PWM/SMI/IOMMU/GCE, DTS |
+| 10 | `spi/` | 3 | MT6789 SPI binding, controller data and SPI0 DTS |
+| 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (uses the display panel label) |
+| 12 | `scp/` | 3 | MT6789 SCP RV55 remoteproc binding, driver and DTS |
+| 13 | `sensorhub/` | 3 | MT6789 SCP sensorhub IIO binding, driver and board wiring |
+| 14 | `adc/` | 4 | MT6366 PMIC AUXADC, MT6789 AP AUXADC, MT6358 VCDT fix and AUXADC DTS |
+| 15 | `input/` | 6 | MT6366 PMIC keys, MT6789 keypad, MT6358 long-press fix, keys/keypad/haptic DTS |
+| 16 | `nvmem/` | 5 | MT6789 efuse, MT6358/MT6366 PMIC eFuse binding/driver and efuse cell DTS |
+| 17 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
+| 18 | `thermal/` | 3 | MT6366 PMIC thermal binding/driver and board NTC/PMIC thermal DTS |
+| 19 | `leds/` | 3 | Awinic AW3641E compatible, leds-sgm3140 VIN supply and board flash DTS |
+| 20 | `lvts/` | 8 | MT6789 LVTS binding, per-SoC infrastructure, controller data and LVTS/thermal-zone DTS |
+| 21 | `cpufreq/` | 1 | MT6789 CPU DVFS DTS |
+| 22 | `power/` | 13 | Southchip prefix, SC89601A binding/quirk/chip-data patches, CW2217 fuel gauge and charging DTS |
+| 23 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
 
-`arm64-dts` uses the bindings and drivers of the preceding series (including
-the GPU/watchdog compatibles and the input/adc/nvmem bindings), so send it
-only after they are accepted (or at least reviewed). `display` uses the
-bindings and drivers of all preceding series, so send it last among those;
-`touch` depends on the display panel label and should follow it. `scp` and
-`sensorhub` are independent of display but sensorhub depends on the SCP
-driver. The first five series, plus `input`, `adc` and `nvmem`, are
-independent of each other.
+Dependencies:
+
+- `clk` and `pinctrl` bindings precede `arm64-dts`, whose DTS includes their
+  headers; `arm64-dts` precedes every peripheral series that extends the SoC
+  or board tree.
+- `pmdomain` and `pwrap` add the SCPSYS and PMIC nodes that later series
+  (input, adc, nvmem, thermal, lvts, cpufreq, power) build on.
+- `display` uses the bindings and drivers of the preceding series and must
+  precede `touch`, which labels the panel node it references.
+- `adc` precedes `input` for the PMIC AUXADC/key node ordering; `nvmem`
+  precedes `thermal`, `soc` and `lvts` for the efuse cells they consume;
+  `thermal` precedes `lvts` for the shared thermal-zone block.
+- `scp` and `sensorhub` are independent of display; `sensorhub` depends on
+  the SCP driver.
+- `maintainers` is a bookkeeping series and can be sent last (or folded by
+  the subsystem maintainers).
 
 ## Recipients
 
-Generated from `scripts/get_maintainer.pl` on the applied tree. Re-run it
+Generated from `scripts/get_maintainer.pl` on the applied tree.  Re-run it
 before sending, the lists change:
 
 ```sh
 cd <applied-tree>
 scripts/get_maintainer.pl --git --no-rolestats <files-of-the-series>
 ```
+
+The lists below cover the older, long-standing series; run the command above
+for `watchdog`, `gpu`, `spi`, `touch`, `scp`, `sensorhub`, `adc`, `input`,
+`nvmem`, `soc`, `thermal`, `leds`, `lvts`, `cpufreq` and `maintainers`.
 
 ### clk
 
@@ -232,10 +246,11 @@ git config --global sendemail.smtpencryption none
 git config --global sendemail.smtpuser sysretq0@proton.me
 ```
 
-Send a series (dry run first - it prints the mails without sending):
+Send a series (dry run first - it prints the mails without sending).  The
+shell expands the glob in sorted order and includes the cover letter first:
 
 ```sh
-cd /work/mainline/advan-x1-linux
+cd <repo>
 git send-email --dry-run \
   --to='Stephen Boyd <sboyd@kernel.org>' \
   --to='Matthias Brugger <matthias.bgg@gmail.com>' \
@@ -244,7 +259,7 @@ git send-email --dry-run \
   --cc='linux-mediatek@lists.infradead.org' \
   --cc='linux-arm-kernel@lists.infradead.org' \
   --cc='linux-kernel@vger.kernel.org' \
-  patches/clk/0000-cover-letter.patch patches/clk/00[0-9][1-9]-*.patch
+  patches/clk/0000-cover-letter.patch patches/clk/000[1-9]-*.patch
 ```
 
 `git send-email` asks for the SMTP password unless it is in a credential
@@ -252,61 +267,36 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Review fixes and deferred follow-ups
 
-The current mainline/LKML review pass folded these fixes into the series:
+The `mainline-next` branch is a clean rebuild on Linux 7.4:
 
-- `thermal/0001`/`0002` and `arm64-dts/0018`: fixed the binding example's
-  missing `adc` label, referenced `thermal-sensor.yaml#`, renamed the calibration
-  cell to `calibration`, replaced the `__free(kfree)` error path with explicit
-  `kfree()` plus little-endian/unaligned-safe eFuse reads, and documented the
-  fallback calibration values.
-- `nvmem/0002`/`0003` and `arm64-dts/0018`: dropped the uninstantiable
-  `mediatek,mt6359p-efuse` compatible, made the eFuse read callback
-  endian/alignment-safe, replaced the duplicated MFD `efuse` schema with a
-  `$ref` to the standalone binding, and added the MT6366/MT6358 compatible
-  fallback.
-- `power/0000`/`0001`: split the Southchip vendor prefix into its own patch,
-  added the missing `usb-otg-vbus` child schema to `bq25890.yaml` so
-  `arm64-dts/0023` validates, and updated the title.
-- `power/0010`/`0011`: removed the unverified CW2215 compatible and validate
-  that `cellwise,battery-profile` is exactly 80 bytes before reading it.
-- `power/0002`-`0009`: reworked bq25890 SC89601A support into default-off
-  per-chip quirk patches (per-chip data infrastructure, absolute VINDPM,
-  DPDM/BC1.2/HVDCP disable, OTG CHG_CFG sequencing, TS hiding with an
-  explicit no-TEMP property set, TCPM power-supplies tracking/work with
-  explicit work/notifier cleanup and IRQ-before-cleanup action ordering, and
-  skip-reset), with a final chip ID/data/OF match patch.  The positional
-  `num_properties` hack was removed; existing TI chips keep their data and
-  behavior.  The lifetime cleanup has no `Fixes:` tag because v7.4-rc6 has no
-  `psy_work`/`psy_nb` code to fix; both are new in the rework.
-- `arm64-dts/0015-0018`: renamed the volume-up PMIC key child to
-  `key-volume-up`, folded the `input.h` include, AUXADC interrupt removal, and
-  4 KiB efuse window into the first patches for bisectability, and named the
-  PMIC eFuse node with the MT6366/MT6358 fallback.
-- `lvts/0004`: removed the board-specific `Advan X1` comment from the
-  generic LVTS driver.
-- `thermal/0001`-`0002` and `lvts/0001`-`0007`: kept the MT6366 PMIC thermal
-  and MT6789 LVTS work as separate series.  The LVTS series has a separate
-  binding, optional per-SoC infrastructure patches (`LVTS_CALSCALE`, V5
-  manual RCK calibration, STAGE3 hardware reboot, zero-MSR retry, start settle
-  delay) and a final MT6789 controller data/OF match patch; all per-SoC
-  behavior is selected through `lvts_data`.  `LVTS_CALSCALE` is now optional
-  per-SoC data and leaves existing LVTS SoCs on their current behavior.
-- `thermal/0002`: documented the MT6366 calibration factors and 1600/50/53
-  fallback values as matching MediaTek's downstream MT6366 PMIC thermal
-  driver for this device.
-- `iio/0001`, `input/0003`: added `Fixes:` and `Cc: stable@vger.kernel.org`
-  for the MT6358 VCDT request bit and long-press reset bit fixes.
-- `maintainers/0001`: added MAINTAINERS entries for the new PMIC eFuse,
-  PMIC thermal and CW2217 bindings/drivers.
+- All 126 patches were regenerated from clean commits on top of the Linux 7.4
+  release; patch headers, numbering, diffstats and cover letters are fresh.
+- The display series was consolidated from 61 incremental patches into 35
+  coherent per-component patches.  Fixups (DSI takeover/shadow/ULPS/D-PHY
+  quirks, DDP quirk data, gamma LUT size) are folded into the component
+  patches that introduce the code.
+- DTS changes now live in the series that owns the device.  The old
+  `arm64-dts` grab-bag was split: base SoC/board/ramoops/firmware carveouts
+  stay in `arm64-dts`; SCPSYS, PMIC, UFS, GPU, watchdog, display, SPI, touch,
+  SCP/sensorhub, AUXADC, keys/keypad/haptic, efuse cells, thermal, LVTS, CPU
+  DVFS, LED and charging DTS companions moved into their subsystem series.
+  Fixups (UFS MCQ/clock table, 32 kHz oscillator, sensorhub split, etc.) are
+  folded into the patch that introduces the node.
+- The old `iio` VCDT fix is merged into `adc`; `input` owns PMIC keys, keypad
+  and haptic DTS; `maintainers` holds the MAINTAINERS additions for all files.
+- The earlier review fixes (eFuse endian/layout handling, binding example
+  fixes, bq25890 per-chip quirk split, CW2217 profile-size validation,
+  `Fixes:`/`Cc: stable` tags on the MT6358 VCDT and long-press reset fixes,
+  LVTS per-SoC infrastructure split, thermal calibration documentation) are
+  retained in the rebuilt series.
+- Audio bring-up remains on `bringup/audio` and is not part of this branch.
 
-These review items are intentionally deferred because they need rework or
-design decisions rather than mechanical edits:
+Intentionally deferred because they need rework or design decisions:
 
 - `arm64-dts` thermal/tree cleanup: decide whether monitor-only NTC/PMIC
   thermal zones need trips (they currently log `No trip points found`) using
   hardware-backed limits, and do the remaining node ordering/naming cleanup.
-- Add cover letters and per-patch numbering for the remaining series before
-  sending; resolve the MediaTek provenance noted below.
+- Resolve the MediaTek provenance noted below.
 
 ## Vendor-derived files for provenance review
 
@@ -363,40 +353,35 @@ provenance statement in the patch message:
 
 ## Pre-send checklist
 
-- [x] `patches/series` applies cleanly to `v7.4-rc6` / current mainline.
-- [x] `checkpatch --strict` reports no errors; expected new-file MAINTAINERS
-      warnings, the pinctrl pin-table `MTK_PIN(` CHECKs, the `display/0052`
-      alignment CHECKs and four intentional `udelay()` CHECKs in atomic paths
-      remain.
-- [x] `dt_binding_check` and `dtbs_check` are clean for the original series.
-- [ ] Run `dt_binding_check` and `dtbs_check` on a machine with dtschema
-      before sending for these newly added bindings/DTS patches:
-      `input/0001`, `input/0002`, `adc/0001`, `adc/0002`, `nvmem/0001`,
-      `nvmem/0002`, `thermal/0001`, `lvts/0001`, `leds/0001`,
-      `power/0000`, `power/0001`, `power/0010`, and the `arm64-dts/0015`
-      through `arm64-dts/0023` updates (schemas:
-      `mediatek,pmic-keys.yaml`, `mediatek,mt6779-keypad.yaml`,
-      `mediatek,mt6359-auxadc.yaml`, `mediatek,mt2701-auxadc.yaml`,
-      `mediatek,efuse.yaml`, `mediatek,mt6358-efuse.yaml` +
-      `mediatek,mt6397.yaml`, `mediatek,mt6366-pmic-thermal.yaml`,
-      `mediatek,lvts-thermal.yaml` + `mediatek,lvts-thermal.h`,
-      `leds-sgm3140.yaml`, `vendor-prefixes.yaml`, `bq25890.yaml`,
-      `cellwise,cw2217.yaml`).
-- [x] The board boots from a healthy rootfs and the result is quoted in the
-      cover letter ("Tested-by" only if someone else ran it). The display
-      series boots the Gentoo f2fs rootfs to the Plasma Mobile desktop with
-      correct colour after the 1024-entry gamma LUT fix (`display/0061`).
-      Display, touch and the SCP RV55 sensorhub are hardware-verified and
-      working; the SCP/sensorhub series still needs upstream cleanup before
-      it is ready to send. The small-peripheral stack is also hardware-verified:
-      bringup-check reports 30 passed / 0 failed / 2 skipped (`evtest` missing;
-      keys tested manually), including PMIC/AP AUXADC, PMIC eFuse calibration,
-      MT6789 efuse/socinfo, 13 LVTS zones, CPU DVFS, AW3641E LED flash/torch,
-      CW2217 gauge, SC89601A charger, RT1711H Type-C/USB-C charging and
+- [x] `patches/series` applies cleanly to Linux 7.4 (`v7.4`,
+      `87b69755cfd30f028f8f8822a7f1ea88036f7d88`); the applied tree matches the
+      previous `main` tree (only one MAINTAINERS pattern-order line moved).
+- [x] Every series has a cover letter, per-patch `[PATCH N/M]` numbering and
+      fresh diffstats.
+- [x] `checkpatch --strict` (CI ignores `FILE_PATH_CHANGES,UNKNOWN_COMMIT_ID`)
+      reports 0 errors and 0 warnings for all 126 patches; remaining CHECKs
+      are the pinctrl pin tables (188 lines ending in `(`), 3 alignment
+      checks, 1 intentional atomic-path `udelay()` and 1 blank-line check.
+- [x] `dt_binding_check` and `dtbs_check` were clean for the original series;
+      the DTS snapshot in `dts/` matches the applied tree.
+- [ ] Re-run `dt_binding_check` and `dtbs_check` on a machine with dtschema
+      before sending for the newly added PMIC/thermal/power bindings and DTS
+      patches (`input`, `adc`, `nvmem`, `thermal`, `lvts`, `leds`, `power`,
+      `display`, `arm64-dts`, etc.); the earlier pass did not cover every
+      newly added binding.
+- [x] The board boots from a healthy rootfs. Display, touch and the SCP RV55
+      sensorhub are hardware-verified and working; the display series boots
+      the Gentoo f2fs rootfs to the Plasma Mobile desktop with correct colour
+      (the 1024-entry gamma LUT is part of `display/0025`). The SCP/sensorhub
+      series still needs upstream cleanup before it is ready to send. The
+      small-peripheral stack is hardware-verified: bringup-check reports
+      30 passed / 0 failed / 2 skipped (`evtest` missing; keys tested
+      manually), including PMIC/AP AUXADC, PMIC eFuse calibration, MT6789
+      efuse/socinfo, 13 LVTS zones, CPU DVFS, AW3641E LED flash/torch, CW2217
+      gauge, SC89601A charger, RT1711H Type-C/USB-C charging and
       `regulator-haptic` vibration.
 - [ ] Provenance of the MediaTek-copyright files, the vendor-derived files
       listed above and the MT6366 PMIC thermal calibration derivation is
       resolved (permission and `Co-developed-by:` / sign-offs from the
       original authors).
-- [x] Each cover letter has a real subject, a summary and `base-commit`.
 - [ ] `git send-email --dry-run` shows the expected To/Cc and threading.
