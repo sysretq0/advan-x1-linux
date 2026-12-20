@@ -1,0 +1,34 @@
+From 8c32611de483da567b57a49c9753375b7bee25a2 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 10:30:00 +0000
+Subject: [PATCH 0/7] thermal/drivers/mediatek/lvts: add MT6789 support
+
+Add MT6789 LVTS support for the Advan X1.
+
+The binding comes first, followed by optional per-SoC infrastructure for
+LVTS_CALSCALE, V5 manual RCK calibration, STAGE3 hardware reboot, zero-MSR
+retry and the start settle delay.  The last patch adds the MT6789
+controller data and OF match entry so the SoC only enables these
+behaviors together, keeping the preceding infrastructure patches no-ops
+for existing MediaTek SoCs.
+
+Based on v7.4-rc6.
+
+Diky Vinus (7):
+  dt-bindings: thermal: mediatek: lvts: add MT6789
+  thermal/drivers/mediatek/lvts: add per-SoC LVTS_CALSCALE setup
+  thermal/drivers/mediatek/lvts: add V5 manual RCK calibration
+  thermal/drivers/mediatek/lvts: add STAGE3 hardware reboot support
+  thermal/drivers/mediatek/lvts: add zero-MSR retry guard
+  thermal/drivers/mediatek/lvts: add post-enable settle delay
+  thermal/drivers/mediatek/lvts: add MT6789 support
+
+ .../bindings/thermal/mediatek,lvts-thermal.yaml    |   2 +
+ drivers/thermal/mediatek/lvts_thermal.c            | 271 ++++++++++++++++++++-
+ .../dt-bindings/thermal/mediatek,lvts-thermal.h    |  14 ++
+ 3 files changed, 285 insertions(+), 2 deletions(-)
+
+-- 
+2.55.0
+
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

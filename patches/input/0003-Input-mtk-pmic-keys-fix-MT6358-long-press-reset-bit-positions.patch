@@ -10,6 +10,8 @@ duration was programmed, disabling the hardware long-press reset.
 
 Use the MT6358-specific bit positions in mt6358_regs.
 
+Fixes: 994673dc6657 ("Input: mtk-pmic-keys - add support for MT6358")
+Cc: stable@vger.kernel.org
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/drivers/input/keyboard/mtk-pmic-keys.c b/drivers/input/keyboard/mtk-pmic-keys.c

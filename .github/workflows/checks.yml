@@ -2,7 +2,7 @@ name: checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'rework/**']
     paths:
       - 'patches/**'
       - '.github/workflows/checks.yml'
@@ -78,8 +78,10 @@ jobs:
             patch="$GITHUB_WORKSPACE/patches/$p"
             # FILE_PATH_CHANGES only asks whether MAINTAINERS needs an
             # entry; these new files sit under existing maintainers.
+            # The shallow kernel clone does not carry pre-base commit
+            # objects, so UNKNOWN_COMMIT_ID cannot resolve Fixes: tags.
             out=$(./scripts/checkpatch.pl --strict --no-tree \
-              --ignore FILE_PATH_CHANGES "$patch" 2>&1) || true
+              --ignore FILE_PATH_CHANGES,UNKNOWN_COMMIT_ID "$patch" 2>&1) || true
             printf '%s\n' "$out"
             if grep -qE '^(ERROR|WARNING):' <<<"$out"; then
               echo "::error file=$p::checkpatch reported problems"

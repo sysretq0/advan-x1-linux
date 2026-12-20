@@ -1,0 +1,110 @@
+From 652c057d93c0d5adda0023c614126be411642602 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 10:10:00 +0000
+Subject: [PATCH 4/7] thermal/drivers/mediatek/lvts: add STAGE3 hardware reboot support
+
+Add support for routing a critical thermal trip to the LVTS STAGE3
+hardware reboot (RGU reset) so the SoC is protected even if the kernel
+hangs.  Program the critical-trip raw threshold into PROTTC after masking
+STAGE3, select the max-of-4 strategy, then re-arm STAGE3 and clear
+PROTOFFSET.  The setup is gated on a per-SoC hw_reboot flag so existing
+SoCs keep their current behavior.
+
+The register sequence follows MediaTek's downstream LVTS driver for this
+SoC family.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+
+diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
+index 7ace02361..4545d86bc 100644
+--- a/drivers/thermal/mediatek/lvts_thermal.c
++++ b/drivers/thermal/mediatek/lvts_thermal.c
+@@ -86,6 +86,12 @@
+ #define LVTS_INT_SENSOR2			0x00247C00
+ #define LVTS_INT_SENSOR3			0x1FC00000
+ 
++/* MT6789 hardware thermal reset (STAGE3) */
++#define LVTS_MONINT_STAGE3_INT_EN		BIT(31)
++#define LVTS_PROTCTL_PROTOFFSET_SET		GENMASK(13, 0)
++#define LVTS_PROTCTL_PROTOFFSET			GENMASK(15, 0)
++#define LVTS_PROTCTL_STRATEGY_MAX		(0x1 << 16)
++
+ #define LVTS_SENSOR_MAX				4
+ #define LVTS_GOLDEN_TEMP_MAX		62
+ #define LVTS_GOLDEN_TEMP_DEFAULT	50
+@@ -177,6 +183,8 @@ struct lvts_data {
+ 	unsigned int def_calibration;
+ 	u32 calscale;
+ 	u16 msr_offset;
++	/* Program LVTS STAGE3 hardware reboot (MT6789) */
++	bool hw_reboot;
+ };
+ 
+ struct lvts_sensor {
+@@ -1399,11 +1407,42 @@ static int lvts_ctrl_configure(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+ 	return lvts_irq_init(lvts_ctrl);
+ }
+ 
++/*
++ * Program the MT6789 LVTS STAGE3 hardware reboot threshold: mask STAGE3
++ * while latching the critical-trip raw threshold into PROTTC, then re-arm
++ * STAGE3 and clear PROTOFFSET. The RGU reset is hardware-only, protecting
++ * the SoC even if the kernel hangs.
++ */
++static void lvts_ctrl_set_hw_reboot(struct lvts_ctrl *lvts_ctrl, int temp)
++{
++	void __iomem *base = lvts_ctrl->base;
++	u32 value, raw;
++
++	value = readl(LVTS_PROTCTL(base));
++	writel(value | LVTS_PROTCTL_PROTOFFSET_SET, LVTS_PROTCTL(base));
++	value = readl(LVTS_MONINT(base));
++	writel(value & ~LVTS_MONINT_STAGE3_INT_EN, LVTS_MONINT(base));
++
++	raw = lvts_temp_to_raw(temp, lvts_ctrl->lvts_data) & GENMASK(14, 0);
++
++	value = readl(LVTS_PROTCTL(base));
++	value &= ~GENMASK(17, 16);
++	value |= LVTS_PROTCTL_STRATEGY_MAX;
++	writel(value, LVTS_PROTCTL(base));
++	writel(raw, LVTS_PROTTC(base));
++
++	value = readl(LVTS_MONINT(base));
++	writel(value | LVTS_MONINT_STAGE3_INT_EN, LVTS_MONINT(base));
++	value = readl(LVTS_PROTCTL(base));
++	writel(value & ~LVTS_PROTCTL_PROTOFFSET, LVTS_PROTCTL(base));
++}
++
+ static int lvts_ctrl_start(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+ {
+ 	struct lvts_sensor *lvts_sensors = lvts_ctrl->sensors;
+ 	struct thermal_zone_device *tz;
+ 	u32 sensor_map = 0;
++	int crit_temp, hw_reboot_temp = 0;
+ 	int i;
+ 	/*
+ 	 * Bitmaps to enable each sensor on immediate and filtered modes, as
+@@ -1445,6 +1484,10 @@ static int lvts_ctrl_start(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+ 		 */
+ 		lvts_sensors[i].tz = tz;
+ 
++		crit_temp = 0;
++		if (!thermal_zone_get_crit_temp(tz, &crit_temp) && crit_temp > 0)
++			hw_reboot_temp = crit_temp;
++
+ 		/*
+ 		 * This sensor was correctly associated with a thermal
+ 		 * zone, let's set the corresponding bit in the sensor
+@@ -1454,6 +1497,9 @@ static int lvts_ctrl_start(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+ 		sensor_map |= sensor_bitmap[i];
+ 	}
+ 
++	if (lvts_ctrl->lvts_data->hw_reboot && hw_reboot_temp > 0)
++		lvts_ctrl_set_hw_reboot(lvts_ctrl, hw_reboot_temp);
++
+ 	/*
+ 	 * The initialization of the thermal zones give us
+ 	 * which sensor point to enable. If any thermal zone
+-- 
+2.47.3
+

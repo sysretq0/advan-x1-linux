@@ -29,7 +29,8 @@ developed and apply-tested on. Bumping the base means re-running
 | iio | 0001 | MT6358 VCDT request bit fix |
 | nvmem | 0001-0003 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding and driver |
 | soc | 0001 | MT6789 SoC support in mtk-socinfo |
-| thermal | 0001-0004 | MT6366 PMIC thermal binding/driver and MT6789 LVTS binding/driver |
+| thermal | 0001-0002 | MT6366 PMIC thermal binding and driver |
+| lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure, controller data and OF match |
 | leds | 0001-0002 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
 | power | 0001-0004 | SC89601A/bq25890 binding/driver support and CW2217 fuel gauge binding/driver |
 
@@ -106,11 +107,13 @@ Notes:
   rate forced), matching the vendor DT and mt8195.
 - MMC is deliberately absent: no SD card is available for raw verification, so
   the MSDC block cannot be confirmed and is not added.
-- The MT6789 LVTS series is now included (`thermal/0003-0004`, `arm64-dts/0020`):
-  it adds the V5 manual-RCK calibration, STAGE3 hardware reset threshold and
-  13 thermal zones. All 13 zones were hardware-verified; `dt_binding_check`
-  and `dtbs_check` on a machine with dtschema are still required before
-  upstream submission.
+- The MT6789 LVTS series is now included (`lvts/0001-0007`, `arm64-dts/0020`):
+  it adds the MT6789 LVTS binding, optional per-SoC infrastructure for
+  `LVTS_CALSCALE` setup, V5 manual-RCK calibration, STAGE3 hardware reboot,
+  zero-MSR retry and start settle delay, and a final MT6789 controller
+  data/OF match patch, plus 13 thermal zones. All 13 zones were
+  hardware-verified; `dt_binding_check` and `dtbs_check` on a machine with
+  dtschema are still required before upstream submission.
 
 ## Deferred absorption from `advan-x1-mainline`
 
