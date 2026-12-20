@@ -1,11 +1,11 @@
 # Upstream submission
 
-The MT6789 work is split into twenty series under `patches/`.
+The MT6789 work is split into twenty-one series under `patches/`.
 Each directory is a standalone series with `base-commit: v7.4-rc6`.
 The existing base series carry their own cover letter
 (`0000-cover-letter.patch`); the newer SPI, touch, SCP, sensorhub, input, adc,
-iio, nvmem, soc, thermal and leds series still need cover letters and per-patch
-numbering before sending. Cover
+iio, nvmem, soc, thermal, leds and power series still need cover letters and
+per-patch numbering before sending. Cover
 letters are documentation only and are not listed in `patches/series`; the
 `base-commit` is the v7.4-rc6 commit hash
 `292ac9b693fa0ccb541abb54c60a8507507ce364`.
@@ -21,7 +21,7 @@ letters are documentation only and are not listed in `patches/series`; the
 | 5 | `ufs/` | 1 | UFS host binding |
 | 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
 | 7 | `watchdog/` | 1 | MTK watchdog binding |
-| 8 | `arm64-dts/` | 19 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC thermal zones, AW3641E LED flash |
+| 8 | `arm64-dts/` | 24 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC/LVTS thermal zones, AW3641E LED flash, CPU DVFS, haptic vibrator, CW2217/SC89601A/RT1711H charger/TCPC/fuel gauge |
 | 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 | 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (depends on display panel label) |
@@ -32,8 +32,9 @@ letters are documentation only and are not listed in `patches/series`; the
 | 16 | `iio/` | 1 | MT6358 VCDT request bit fix |
 | 17 | `nvmem/` | 3 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding and driver |
 | 18 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
-| 19 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
+| 19 | `thermal/` | 4 | MT6366 PMIC thermal binding/driver and MT6789 LVTS binding/driver |
 | 20 | `leds/` | 2 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
+| 21 | `power/` | 4 | SC89601A/bq25890 binder and driver support, CW2217 fuel gauge binding and driver |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
 the GPU/watchdog compatibles and the input/adc/nvmem bindings), so send it
@@ -178,6 +179,23 @@ Cc:
 - `linux-phy@lists.infradead.org`
 - `linux-pwm@vger.kernel.org`
 - `iommu@lists.linux.dev`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
+### power
+
+To:
+- Sebastian Reichel `<sre@kernel.org>`
+
+Cc:
+- Rob Herring `<robh@kernel.org>`
+- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
+- Conor Dooley `<conor+dt@kernel.org>`
+- `devicetree@vger.kernel.org` (binding patches)
+- `linux-pm@vger.kernel.org`
+- `linux-i2c@vger.kernel.org`
+- `linux-usb@vger.kernel.org` (RT1711H / Type-C connector DT)
 - `linux-mediatek@lists.infradead.org`
 - `linux-arm-kernel@lists.infradead.org`
 - `linux-kernel@vger.kernel.org`

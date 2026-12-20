@@ -18,7 +18,7 @@ developed and apply-tested on. Bumping the base means re-running
 | ufs | 0001 | MT6789 UFS host binding |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | watchdog | 0001 | MTK watchdog MT6789 compatible |
-| arm64-dts | 0001-0019 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl, firmware-region carveouts, AUXADC, MT6366 PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC thermal zones, AW3641E LED flash |
+| arm64-dts | 0001-0024 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl, firmware-region carveouts, AUXADC, MT6366 PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC/LVTS thermal zones, AW3641E LED flash, CPU DVFS, haptic vibrator, battery/charger/TCPC/fuel gauge |
 | display | 0001-0061 | MT6789 display pipeline (mmsys, mutex, DRM/KMS DDP/DSI/DSC, panel, PHY, I2C6, PWM, SMI/IOMMU, GCE, DTS wiring) |
 | spi | 0001-0002 | MT6789 SPI binding and spi-mt65xx compatible/data |
 | touch | 0001-0003 | Chipone ICNL9922C SPI TDDI binding, driver and Advan X1 wiring |
@@ -29,8 +29,9 @@ developed and apply-tested on. Bumping the base means re-running
 | iio | 0001 | MT6358 VCDT request bit fix |
 | nvmem | 0001-0003 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding and driver |
 | soc | 0001 | MT6789 SoC support in mtk-socinfo |
-| thermal | 0001-0002 | MT6366 PMIC thermal binding and driver |
+| thermal | 0001-0004 | MT6366 PMIC thermal binding/driver and MT6789 LVTS binding/driver |
 | leds | 0001-0002 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
+| power | 0001-0004 | SC89601A/bq25890 binding/driver support and CW2217 fuel gauge binding/driver |
 
 The display fixups were merged from the `display-v2` branch into `main`
 (PR #1); the register work, boot logs and conclusions are kept in
@@ -63,9 +64,17 @@ complete their consumers in the DT:
   thermal calibration cell used by the PMIC thermal driver.
 - Awinic AW3641E rear LED flash/torch via the mainline `leds-sgm3140`
   driver (GPIO99 enable, GPIO36 flash), exposed as `/sys/class/leds/white:flash`.
+- MT6789 LVTS controller (`mt6789-lvts`) with eFuse calibration, 13 thermal
+  zones (CPU/GPU/SOC/MD), passive/critical trips and CPU/GPU cooling maps.
+- CPU DVFS through the mainline `mediatek,cpufreq-hw` performance controller
+  with VPROC11/VPROC12 supplies for the two clusters.
+- MT6366 vibrator via `regulator-haptic`.
+- Charging, USB-C PD and battery gauging through the mainline `bq25890`
+  driver (SC89601A compatible), `rt1711h`/TCPM and the CW2217 fuel gauge.
 
 `tools/bringup-check/bringup-check.sh` verifies the channels, thermal zones,
-socinfo, eFuse cells, LED flash and input devices after boot.
+socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS, haptic
+and battery/charger/Type-C supplies after boot.
 
 Notes:
 
@@ -91,8 +100,10 @@ Notes:
   rate forced), matching the vendor DT and mt8195.
 - MMC is deliberately absent: no SD card is available for raw verification, so
   the MSDC block cannot be confirmed and is not added.
-- The LVTS series is not included yet: MT6789 needs a runtime RCK calibration
-  op in the shared driver before sensor data can be upstreamed.
+- The MT6789 LVTS series is now included (`thermal/0003-0004`, `arm64-dts/0020`):
+  it adds the V5 manual-RCK calibration, STAGE3 hardware reset threshold and
+  13 thermal zones; it still needs hardware verification and dtbs_check on a
+  machine with dtschema before upstream submission.
 
 ## Deferred absorption from `advan-x1-mainline`
 

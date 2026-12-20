@@ -8,6 +8,10 @@
 #   - MT6366 PMIC eFuse     (nvmem-mt6358-efuse)
 #   - MT6366 PMIC AUXADC    (mt6359_auxadc) -> 4 PMIC thermal zones
 #   - Awinic AW3641E LED flash/torch (leds-sgm3140)
+#   - MT6789 LVTS thermal   (13 zones)
+#   - CPU DVFS              (mtk-cpufreq-hw, policy0/policy6)
+#   - regulator-haptic vibrator
+#   - CW2217 fuel gauge, SC89601A charger and RT1711H Type-C PD
 #   - MT6366 PMIC keys      (mtk-pmic-keys: power + volume up)
 #   - MT6789 keypad         (mt6779-keypad: volume down)
 #
@@ -506,6 +510,141 @@ check_led() {
 	fi
 }
 
+check_lvts() {
+	report ""
+	report "== MT6789 LVTS thermal =="
+	good=0
+	badz=0
+	vals=
+	for name in cpu0-thermal cpu1-thermal cpu2-thermal cpu3-thermal \
+		cpu4-thermal cpu5-thermal cpu6-thermal cpu7-thermal \
+		gpu1-thermal gpu2-thermal soc1-thermal soc2-thermal \
+		md-thermal; do
+		z=$(find_thermal_zone "$name")
+		if [ -z "${z:-}" ]; then
+			bad "LVTS thermal zone $name not registered"
+			badz=$((badz + 1))
+			continue
+		fi
+		t=$(cat "$z/temp" 2>/dev/null)
+		if ! is_int "$t" || [ "$t" -lt -40000 ] || [ "$t" -gt 150000 ]; then
+			bad "LVTS thermal zone $name invalid temp '$t'"
+			badz=$((badz + 1))
+			continue
+		fi
+		good=$((good + 1))
+		vals="$vals ${name%=thermal}=${t}"
+	done
+	[ "$badz" -eq 0 ] && ok "LVTS $good zones readable:$vals"
+}
+
+check_cpufreq() {
+	report ""
+	report "== CPU DVFS (mtk-cpufreq-hw) =="
+	for pol in policy0 policy6; do
+		d=/sys/devices/system/cpu/cpufreq/$pol
+		if [ ! -d "$d" ]; then
+			bad "cpufreq $pol not present; check dmesg for cpufreq-hw"
+			continue
+		fi
+		driver=$(cat "$d/scaling_driver" 2>/dev/null)
+		freqs=$(cat "$d/scaling_available_frequencies" 2>/dev/null)
+		cur=$(cat "$d/scaling_cur_freq" 2>/dev/null)
+		if [ "$driver" != "mtk-cpufreq-hw" ]; then
+			bad "cpufreq $pol driver is '$driver' (expected mtk-cpufreq-hw)"
+			continue
+		fi
+		if [ -z "$freqs" ] || ! is_uint "$cur"; then
+			bad "cpufreq $pol frequency table/current frequency unavailable"
+			continue
+		fi
+		set -- $freqs
+		n=$#
+		min=$1
+		max=$1
+		for f in "$@"; do
+			[ "$f" -lt "$min" ] && min=$f
+			[ "$f" -gt "$max" ] && max=$f
+		done
+		ok "cpufreq $pol: driver=$driver freq=${cur}kHz range=${min}..${max}kHz ($n steps)"
+	done
+}
+
+check_power() {
+	report ""
+	report "== Battery, charger and USB-C PD =="
+	psy=/sys/class/power_supply/cw2217-battery
+	if [ -d "$psy" ]; then
+		v=$(cat "$psy/voltage_now" 2>/dev/null)
+		i=$(cat "$psy/current_now" 2>/dev/null)
+		cap=$(cat "$psy/capacity" 2>/dev/null)
+		st=$(cat "$psy/status" 2>/dev/null)
+		if is_int "$v" && is_int "$i" && is_uint "$cap"; then
+			ok "fuel gauge cw2217-battery: ${v}uV ${i}uA ${cap}% status=${st}"
+		else
+			bad "fuel gauge cw2217-battery: invalid readings v='$v' i='$i' cap='$cap'"
+		fi
+	else
+		bad "cw2217-battery power supply not registered"
+	fi
+
+	chg=
+	for d in /sys/class/power_supply/*; do
+		case "${d##*/}" in
+		bq25890-charger*)
+			chg=$d
+			break
+			;;
+		esac
+	done
+	if [ -z "${chg:-}" ]; then
+		bad "bq25890 charger power supply not registered"
+	else
+		model=$(cat "$chg/model_name" 2>/dev/null)
+		manuf=$(cat "$chg/manufacturer" 2>/dev/null)
+		online=$(cat "$chg/online" 2>/dev/null)
+		st=$(cat "$chg/status" 2>/dev/null)
+		if [ "$model" = "SC89601A" ] && [ "$manuf" = "Southchip" ]; then
+			ok "charger ${chg##*/}: model=$model manufacturer=$manuf online=$online status=${st}"
+		else
+			bad "charger ${chg##*/}: unexpected model='$model' manufacturer='$manuf'"
+		fi
+	fi
+
+	port=
+	for d in /sys/class/typec/port*; do
+		[ -d "$d" ] || continue
+		port=$d
+		break
+	done
+	if [ -z "${port:-}" ]; then
+		bad "Type-C class port not registered (rt1711h/tcpci)"
+	else
+		pr=$(cat "$port/power_role" 2>/dev/null)
+		dr=$(cat "$port/data_role" 2>/dev/null)
+		if [ -n "$pr" ]; then
+			ok "Type-C ${port##*/}: power_role=${pr} data_role=${dr:-unknown}"
+		else
+			bad "Type-C ${port##*/}: power_role unavailable"
+		fi
+	fi
+
+	reg=
+	for r in /sys/class/regulator/regulator.*; do
+		[ -r "$r/name" ] || continue
+		if [ "$(cat "$r/name" 2>/dev/null)" = "usb-otg-vbus" ]; then
+			reg=$r
+			break
+		fi
+	done
+	if [ -n "${reg:-}" ]; then
+		ok "USB OTG VBUS regulator present"
+	else
+		bad "usb-otg-vbus regulator not registered"
+	fi
+	info "physical check: plug USB-C charger, verify charger online=1/status=Charging and /sys/class/typec/port0"
+}
+
 check_inputs() {
 	report ""
 	report "== Input devices =="
@@ -525,6 +664,14 @@ check_inputs() {
 		ok "keypad input device present: $kp_ev"
 		test_keys_interactive "$kp_ev" 114:KEY_VOLUMEDOWN
 	fi
+
+	haptic_ev=$(find_event_dev regulator-haptic)
+	if [ -z "${haptic_ev:-}" ]; then
+		bad "regulator-haptic input device not found; check dmesg for regulator-haptic"
+	else
+		ok "haptic input device present: $haptic_ev"
+		info "haptic check: trigger an FF effect on $haptic_ev (e.g. fftest) to verify vibration"
+	fi
 }
 
 report "== Advan X1 bring-up peripheral check =="
@@ -535,8 +682,11 @@ report "date: $(date 2>/dev/null || echo unknown)"
 
 check_ap_auxadc
 check_pmic_auxadc
+check_lvts
 check_efuse
 check_led
+check_cpufreq
+check_power
 check_inputs
 
 report ""
@@ -544,7 +694,7 @@ report "Summary: $PASS passed, $FAIL failed, $SKIP skipped"
 if [ "$FAIL" -ne 0 ]; then
 	report "Relevant dmesg:"
 	dmesg 2>/dev/null |
-		grep -Ei 'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal|sgm3140|led' |
+		grep -Ei 'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal|sgm3140|led|lvts|cpufreq|haptic|bq25890|rt1711|cw2217|typec|charger|battery' |
 		tail -n 40 | sed 's/^/  /'
 	exit 1
 fi

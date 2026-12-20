@@ -61,13 +61,17 @@ MT6789 volume-down keypad (`mt6779-keypad`), MT6789 AP and MT6366 PMIC AUXADC
 (`mt6577_auxadc` and `mt6359_auxadc`), the MT6789 efuse (`nvmem_mtk-efuse`)
 with socinfo, board NTC thermal zones (`generic-adc-thermal`), the MT6358/MT6366
 PMIC eFuse (`nvmem-mt6358-efuse`), the MT6366 PMIC thermal sensor
-(`mt6366-pmic-thermal`), the Awinic AW3641E LED flash/torch (`leds-sgm3140`)
-and the MT6358 VCDT/PMIC-key long-press driver fixes.
+(`mt6366-pmic-thermal`), the Awinic AW3641E LED flash/torch (`leds-sgm3140`),
+the MT6789 LVTS controller (`mt6789-lvts`) and 13 thermal zones, CPU DVFS
+(`mediatek,cpufreq-hw`), the `regulator-haptic` vibrator, and battery/charger/
+USB-C PD through `cw2217`, `bq25890` (SC89601A) and `rt1711h`, plus the MT6358
+VCDT/PMIC-key long-press driver fixes.
 `tools/bringup-check/bringup-check.sh` verifies the IIO channels, thermal
-zones, socinfo, eFuse cells, LED flash and input devices after boot.
+zones, socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS,
+haptic and power supplies after boot.
 
 Still deferred (documented, not in the series yet): audio, camera, MMC (no SD
-card owned), LVTS. Remaining display suspend/resume polish and
+card owned). Remaining display suspend/resume polish and
 vendor-quirk follow-ups are tracked in
 [`docs/kernel.md`](docs/kernel.md#deferred-absorption-from-advan-x1-mainline).
 
