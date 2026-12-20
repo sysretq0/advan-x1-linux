@@ -3,7 +3,8 @@
 #
 # Capture the MT6789/MT6366 peripheral and thermal state at this boot stage:
 # MT6789 efuse/socinfo, AP AUXADC (11001000) NTCs, MT6358/MT6366 PMIC efuse
-# and AUXADC, PMIC thermal zones, MT6366 PMIC keys and MT6789 keypad.
+# and AUXADC, PMIC thermal zones, AW3641E LED flash/torch, MT6366 PMIC keys
+# and MT6789 keypad.
 # BusyBox applets only; no interactive input.
 #
 # Output: $RD_DEBUG_DIR/$RD_STAGE.peripherals.txt
@@ -72,6 +73,24 @@ out="$RD_DEBUG_DIR/$RD_STAGE.peripherals.txt"
 	grep -B1 -A2 -Ei 'Name="mtk-pmic-keys"|Name="mt6779-keypad"' \
 		/proc/bus/input/devices 2>/dev/null
 
+	echo "--- LED flash/torch ---"
+	led_found=
+	for d in /sys/class/leds/*; do
+		[ -d "$d" ] || continue
+		case "${d##*/}" in
+		*:flash)
+			led_found=1
+			echo "$d"
+			for f in brightness max_brightness flash_strobe \
+				flash_timeout max_flash_timeout; do
+				[ -r "$d/$f" ] || continue
+				echo "  $f=$(cat "$d/$f" 2>/dev/null)"
+			done
+			;;
+		esac
+	done
+	[ -n "$led_found" ] || echo "missing"
+
 	echo "--- nvmem devices ---"
 	found=
 	for n in /sys/bus/nvmem/devices/*/nvmem; do
@@ -107,6 +126,6 @@ out="$RD_DEBUG_DIR/$RD_STAGE.peripherals.txt"
 
 	echo "--- relevant dmesg ---"
 	dmesg 2>/dev/null | grep -Ei \
-		'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal' |
+		'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal|sgm3140|led' |
 		tail -n 50
 } > "$out" 2>&1

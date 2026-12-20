@@ -1,10 +1,10 @@
 # Upstream submission
 
-The MT6789 work is split into nineteen series under `patches/`.
+The MT6789 work is split into twenty series under `patches/`.
 Each directory is a standalone series with `base-commit: v7.4-rc6`.
 The existing base series carry their own cover letter
 (`0000-cover-letter.patch`); the newer SPI, touch, SCP, sensorhub, input, adc,
-iio, nvmem, soc and thermal series still need cover letters and per-patch
+iio, nvmem, soc, thermal and leds series still need cover letters and per-patch
 numbering before sending. Cover
 letters are documentation only and are not listed in `patches/series`; the
 `base-commit` is the v7.4-rc6 commit hash
@@ -21,7 +21,7 @@ letters are documentation only and are not listed in `patches/series`; the
 | 5 | `ufs/` | 1 | UFS host binding |
 | 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
 | 7 | `watchdog/` | 1 | MTK watchdog binding |
-| 8 | `arm64-dts/` | 18 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC thermal zones |
+| 8 | `arm64-dts/` | 19 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC thermal zones, AW3641E LED flash |
 | 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 | 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (depends on display panel label) |
@@ -33,6 +33,7 @@ letters are documentation only and are not listed in `patches/series`; the
 | 17 | `nvmem/` | 3 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding and driver |
 | 18 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
 | 19 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
+| 20 | `leds/` | 2 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
 the GPU/watchdog compatibles and the input/adc/nvmem bindings), so send it

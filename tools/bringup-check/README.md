@@ -8,6 +8,7 @@
 - MT6358/MT6366 PMIC eFuse (`nvmem-mt6358-efuse`) calibration cell
 - MT6366 PMIC AUXADC (`mt6359_auxadc`) PMU/VCORE/VPROC/VGPU channels wired to
   the `mt6366-pmic-thermal` zones
+- Awinic AW3641E LED flash/torch (`leds-sgm3140`, `/sys/class/leds/white:flash`)
 - MT6366 PMIC keys (`mtk-pmic-keys`: `KEY_POWER`, `KEY_VOLUMEUP`)
 - MT6789 keypad (`mt6779-keypad`: `KEY_VOLUMEDOWN`)
 
@@ -27,7 +28,9 @@ while `evtest --grab` captures them:
 
 Press Enter after pressing the requested keys. `evtest` grabs the input device
 so the Power key press is not sent to the desktop session. Use `--no-keys` for
-a non-interactive presence/read check.
+a non-interactive presence/read check, and `--led-test` to run the LED
+torch-on/off (1 s) and flash-strobe (250 ms) cycle and verify the rear LED
+visibly lights.
 
 A boot-time, non-interactive snapshot is also available from the initramfs
 debug hooks:

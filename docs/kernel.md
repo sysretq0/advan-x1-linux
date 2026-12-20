@@ -18,7 +18,7 @@ developed and apply-tested on. Bumping the base means re-running
 | ufs | 0001 | MT6789 UFS host binding |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | watchdog | 0001 | MTK watchdog MT6789 compatible |
-| arm64-dts | 0001-0018 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl, firmware-region carveouts, AUXADC, MT6366 PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC thermal zones |
+| arm64-dts | 0001-0019 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl, firmware-region carveouts, AUXADC, MT6366 PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC thermal zones, AW3641E LED flash |
 | display | 0001-0061 | MT6789 display pipeline (mmsys, mutex, DRM/KMS DDP/DSI/DSC, panel, PHY, I2C6, PWM, SMI/IOMMU, GCE, DTS wiring) |
 | spi | 0001-0002 | MT6789 SPI binding and spi-mt65xx compatible/data |
 | touch | 0001-0003 | Chipone ICNL9922C SPI TDDI binding, driver and Advan X1 wiring |
@@ -30,6 +30,7 @@ developed and apply-tested on. Bumping the base means re-running
 | nvmem | 0001-0003 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding and driver |
 | soc | 0001 | MT6789 SoC support in mtk-socinfo |
 | thermal | 0001-0002 | MT6366 PMIC thermal binding and driver |
+| leds | 0001-0002 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
 
 The display fixups were merged from the `display-v2` branch into `main`
 (PR #1); the register work, boot logs and conclusions are kept in
@@ -60,9 +61,11 @@ complete their consumers in the DT:
   `socinfo-data1/2` cells for `mtk-socinfo` and the `lvts-calib` cell.
 - MT6358/MT6366 PMIC eFuse (`nvmem-mt6358-efuse`) supplying the 12-byte
   thermal calibration cell used by the PMIC thermal driver.
+- Awinic AW3641E rear LED flash/torch via the mainline `leds-sgm3140`
+  driver (GPIO99 enable, GPIO36 flash), exposed as `/sys/class/leds/white:flash`.
 
 `tools/bringup-check/bringup-check.sh` verifies the channels, thermal zones,
-socinfo, eFuse cells and input devices after boot.
+socinfo, eFuse cells, LED flash and input devices after boot.
 
 Notes:
 
@@ -139,7 +142,7 @@ ownership.
   (Panfrost and the MT6789 MFGCFG gate clock), SPI, Chipone ICNL9922C
   touchscreen, SCP RV55 remoteproc and SCP sensorhub IIO drivers, PMIC keys,
   MT6789 keypad, AP/PMIC AUXADC, MTK efuse, MT6358 PMIC eFuse, MT6366 PMIC
-  thermal and generic-adc-thermal NTC drivers.
+  thermal, generic-adc-thermal NTC and AW3641E LED flash drivers.
 - `mobile-perf.configfrag` - distro policy: uclamp, PSI, MGLRU, built-in
   zram/zswap (lz4/zstd backends for systemd-zram-generator), compressed
   firmware and AF_ALG crypto, LSM/hardening baseline, BBR, nftables NAT,
