@@ -1,10 +1,10 @@
 # Upstream submission
 
-The MT6789 work is split into thirteen series under `patches/`.
+The MT6789 work is split into sixteen series under `patches/`.
 Each directory is a standalone series with `base-commit: v7.4-rc6`.
 The existing base series carry their own cover letter
-(`0000-cover-letter.patch`); the newer SPI, touch, SCP and sensorhub series
-still need cover letters and per-patch numbering before sending. Cover
+(`0000-cover-letter.patch`); the newer SPI, touch, SCP, sensorhub, input, adc
+and nvmem series still need cover letters and per-patch numbering before sending. Cover
 letters are documentation only and are not listed in `patches/series`; the
 `base-commit` is the v7.4-rc6 commit hash
 `292ac9b693fa0ccb541abb54c60a8507507ce364`.
@@ -20,19 +20,23 @@ letters are documentation only and are not listed in `patches/series`; the
 | 5 | `ufs/` | 1 | UFS host binding |
 | 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
 | 7 | `watchdog/` | 1 | MTK watchdog binding |
-| 8 | `arm64-dts/` | 14 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts |
+| 8 | `arm64-dts/` | 16 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse |
 | 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 | 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (depends on display panel label) |
 | 12 | `scp/` | 2 | MT6789 SCP RV55 remoteproc |
 | 13 | `sensorhub/` | 3 | MT6789 SCP sensorhub IIO |
+| 14 | `input/` | 1 | MT6366 PMIC keys compatible |
+| 15 | `adc/` | 2 | MT6366 PMIC AUXADC and MT6789 AP AUXADC compatibles |
+| 16 | `nvmem/` | 1 | MT6789 efuse compatible |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
-the GPU/watchdog compatibles), so send it only after they are accepted (or at
-least reviewed). `display` uses the bindings and drivers of all preceding
-series, so send it last among those; `touch` depends on the display panel
-label and should follow it. `scp` and `sensorhub` are independent of display
-but sensorhub depends on the SCP driver. The first five series are
+the GPU/watchdog compatibles and the input/adc/nvmem bindings), so send it
+only after they are accepted (or at least reviewed). `display` uses the
+bindings and drivers of all preceding series, so send it last among those;
+`touch` depends on the display panel label and should follow it. `scp` and
+`sensorhub` are independent of display but sensorhub depends on the SCP
+driver. The first five series, plus `input`, `adc` and `nvmem`, are
 independent of each other.
 
 ## Recipients
