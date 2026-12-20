@@ -21,7 +21,7 @@ Advan X1:
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 366b087ae..bac948348 100644
+index 6e93cdf97..5935bb621 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -5,6 +5,7 @@
@@ -45,7 +45,7 @@ index 366b087ae..bac948348 100644
 +			      <&pmic_adc MT6358_AUXADC_VGPU_TEMP>;
 +		io-channel-names = "pmu", "vcore", "vproc", "vgpu";
 +		nvmem-cells = <&mt6366_thermal_efuse>;
-+		nvmem-cell-names = "mt6366_e_data";
++		nvmem-cell-names = "calibration";
 +		#thermal-sensor-cells = <1>;
 +	};
 +

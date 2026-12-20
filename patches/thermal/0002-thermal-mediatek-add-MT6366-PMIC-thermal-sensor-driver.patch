@@ -38,10 +38,10 @@ index 1c6daa1e6..88ab05200 100644
 +obj-$(CONFIG_MTK_MT6366_THERMAL)	+= mt6366_thermal.o
 diff --git a/drivers/thermal/mediatek/mt6366_thermal.c b/drivers/thermal/mediatek/mt6366_thermal.c
 new file mode 100644
-index 000000000..81c29e426
+index 000000000..76deb11ed
 --- /dev/null
 +++ b/drivers/thermal/mediatek/mt6366_thermal.c
-@@ -0,0 +1,232 @@
+@@ -0,0 +1,240 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6366 PMIC 4-channel thermal sensor driver.
@@ -55,7 +55,6 @@ index 000000000..81c29e426
 + */
 +
 +#include <linux/bits.h>
-+#include <linux/cleanup.h>
 +#include <linux/iio/consumer.h>
 +#include <linux/module.h>
 +#include <linux/nvmem-consumer.h>
@@ -63,6 +62,7 @@ index 000000000..81c29e426
 +#include <linux/platform_device.h>
 +#include <linux/slab.h>
 +#include <linux/thermal.h>
++#include <linux/unaligned.h>
 +
 +#include "../thermal_hwmon.h"
 +
@@ -122,29 +122,35 @@ index 000000000..81c29e426
 +	.get_temp = mt6366_thermal_get_temp,
 +};
 +
++static u16 mt6366_efuse_word(const u8 *buf, int index)
++{
++	return get_unaligned_le16(buf + index * sizeof(u16));
++}
++
 +static int mt6366_thermal_load_efuse(struct mt6366_thermal *priv)
 +{
 +	struct nvmem_cell *cell;
 +	size_t len = 0;
++	u8 *buf;
 +
 +	priv->degc_cali = 50;
 +	priv->o_slope = 0;
 +	priv->o_slope_sign = 0;
 +	priv->adc_cali_en = 0;
 +
-+	cell = nvmem_cell_get(priv->dev, "mt6366_e_data");
++	cell = nvmem_cell_get(priv->dev, "calibration");
 +	if (IS_ERR(cell)) {
 +		int err = PTR_ERR(cell);
 +
 +		if (err == -EPROBE_DEFER)
 +			return err;
 +		dev_warn(priv->dev,
-+			 "mt6366_e_data nvmem unavailable (%d), using defaults\n",
++			 "calibration nvmem unavailable (%d), using defaults\n",
 +			 err);
 +		return 0;
 +	}
 +
-+	u16 *buf __free(kfree) = nvmem_cell_read(cell, &len);
++	buf = nvmem_cell_read(cell, &len);
 +	nvmem_cell_put(cell);
 +	if (IS_ERR(buf))
 +		return PTR_ERR(buf);
@@ -152,20 +158,21 @@ index 000000000..81c29e426
 +	if (len != MT6366_EFUSE_LEN) {
 +		dev_warn(priv->dev, "unexpected eFuse size %zu (expected %d)\n",
 +			 len, MT6366_EFUSE_LEN);
++		kfree(buf);
 +		return 0;
 +	}
 +
-+	priv->adc_cali_en = (buf[0] & BIT(8)) >> 8;
++	priv->adc_cali_en = (mt6366_efuse_word(buf, 0) & BIT(8)) >> 8;
 +	if (priv->adc_cali_en) {
-+		priv->sensors[0].o_vts = buf[1] & GENMASK(12, 0);
-+		priv->sensors[1].o_vts = buf[4] & GENMASK(12, 0);
-+		priv->sensors[2].o_vts = buf[5] & GENMASK(12, 0);
-+		priv->sensors[3].o_vts = (buf[3] & GENMASK(15, 5)) >> 5;
++		priv->sensors[0].o_vts = mt6366_efuse_word(buf, 1) & GENMASK(12, 0);
++		priv->sensors[1].o_vts = mt6366_efuse_word(buf, 4) & GENMASK(12, 0);
++		priv->sensors[2].o_vts = mt6366_efuse_word(buf, 5) & GENMASK(12, 0);
++		priv->sensors[3].o_vts = (mt6366_efuse_word(buf, 3) & GENMASK(15, 5)) >> 5;
 +
-+		priv->degc_cali = buf[0] & GENMASK(5, 0);
-+		priv->o_slope_sign = (buf[2] & BIT(8)) >> 8;
-+		priv->o_slope = buf[2] & GENMASK(5, 0);
-+		priv->id = (buf[3] & BIT(4)) >> 4;
++		priv->degc_cali = mt6366_efuse_word(buf, 0) & GENMASK(5, 0);
++		priv->o_slope_sign = (mt6366_efuse_word(buf, 2) & BIT(8)) >> 8;
++		priv->o_slope = mt6366_efuse_word(buf, 2) & GENMASK(5, 0);
++		priv->id = (mt6366_efuse_word(buf, 3) & BIT(4)) >> 4;
 +
 +		if (priv->id == 0)
 +			priv->o_slope = 0;
@@ -179,6 +186,7 @@ index 000000000..81c29e426
 +		 priv->o_slope_sign, priv->sensors[0].o_vts,
 +		 priv->sensors[1].o_vts, priv->sensors[2].o_vts,
 +		 priv->sensors[3].o_vts);
++	kfree(buf);
 +	return 0;
 +}
 +

@@ -56,10 +56,10 @@ index 5e70bad9f..d1413bfda 100644
 +nvmem-mt6358-efuse-y			:= mt6358-efuse.o
 diff --git a/drivers/nvmem/mt6358-efuse.c b/drivers/nvmem/mt6358-efuse.c
 new file mode 100644
-index 000000000..20d3f39fa
+index 000000000..ed8a8f224
 --- /dev/null
 +++ b/drivers/nvmem/mt6358-efuse.c
-@@ -0,0 +1,191 @@
+@@ -0,0 +1,192 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6358/MT6366 PMIC OTP eFuse NVMEM driver.
@@ -79,6 +79,7 @@ index 000000000..20d3f39fa
 +#include <linux/of.h>
 +#include <linux/platform_device.h>
 +#include <linux/regmap.h>
++#include <linux/unaligned.h>
 +
 +#define MT6358_TOP_CKPDN_CON0		0x010c
 +#define MT6358_TOP_CKHWEN_CON0		0x012a
@@ -113,7 +114,7 @@ index 000000000..20d3f39fa
 +{
 +	struct mt6358_efuse *efuse = context;
 +	unsigned int end = offset + bytes;
-+	u16 *out = buf;
++	u8 *out = buf;
 +	int ret;
 +
 +	guard(mutex)(&efuse->lock);
@@ -167,7 +168,8 @@ index 000000000..20d3f39fa
 +		if (ret)
 +			goto out_disable;
 +
-+		*out++ = (u16)val;
++		put_unaligned_le16((u16)val, out);
++		out += sizeof(u16);
 +	}
 +
 +out_disable:
@@ -234,7 +236,6 @@ index 000000000..20d3f39fa
 +
 +static const struct of_device_id mt6358_efuse_of_match[] = {
 +	{ .compatible = "mediatek,mt6358-efuse" },
-+	{ .compatible = "mediatek,mt6359p-efuse" },
 +	{ }
 +};
 +MODULE_DEVICE_TABLE(of, mt6358_efuse_of_match);
