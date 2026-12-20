@@ -7,12 +7,12 @@
 #
 # Environment:
 #   KSRC        destination tree   (default ~/mt6789-work/linux)
-#   LINUX_REF   tag/branch/commit  (default v7.4-rc6, the series base)
+#   LINUX_REF   tag/branch/commit  (default v7.4, the series base)
 #   LINUX_URL   upstream remote    (default kernel.org)
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 KSRC=${KSRC:-$HOME/mt6789-work/linux}
-LINUX_REF=${LINUX_REF:-v7.4-rc6}
+LINUX_REF=${LINUX_REF:-v7.4}
 LINUX_URL=${LINUX_URL:-https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git}
 
 [ -e "$KSRC" ] && { echo "$KSRC exists; remove it or set KSRC" >&2; exit 1; }

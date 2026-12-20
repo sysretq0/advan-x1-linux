@@ -2,7 +2,7 @@ name: kernel
 
 on:
   push:
-    branches: [main, 'rework/**']
+    branches: [main, mainline-next, 'rework/**']
     paths:
       - 'patches/**'
       - 'config/**'
@@ -28,7 +28,7 @@ on:
       linux_ref:
         description: 'Upstream Linux ref (tag, branch, commit)'
         required: true
-        default: 'v7.4-rc6'
+        default: 'v7.4'
       compression:
         description: 'FIT kernel compression'
         type: choice
@@ -156,7 +156,7 @@ jobs:
       - name: Prepare kernel tree
         timeout-minutes: 10
         env:
-          LINUX_REF: ${{ inputs.linux_ref || 'v7.4-rc6' }}
+          LINUX_REF: ${{ inputs.linux_ref || 'v7.4' }}
         run: ./build/prepare-kernel.sh
 
       - name: Build kernel and board DTB
