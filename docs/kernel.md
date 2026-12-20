@@ -18,13 +18,13 @@ developed and apply-tested on. Bumping the base means re-running
 | ufs | 0001 | MT6789 UFS host binding |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | watchdog | 0001 | MTK watchdog MT6789 compatible |
-| arm64-dts | 0001-0016 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl, firmware-region carveouts, AUXADC, MT6366 PMIC keys/ADC, efuse |
+| arm64-dts | 0001-0017 | Advan X1 board binding, MT6789 SoC/board, SCPSYS, PMIC, UFS, ramoops, MCQ, clock table, watchdog, GPU/MFG, 32 kHz fix, imp_iic nodes, UART0 pinctrl, firmware-region carveouts, AUXADC, MT6366 PMIC keys/ADC, efuse, volume-down keypad |
 | display | 0001-0061 | MT6789 display pipeline (mmsys, mutex, DRM/KMS DDP/DSI/DSC, panel, PHY, I2C6, PWM, SMI/IOMMU, GCE, DTS wiring) |
 | spi | 0001-0002 | MT6789 SPI binding and spi-mt65xx compatible/data |
 | touch | 0001-0003 | Chipone ICNL9922C SPI TDDI binding, driver and Advan X1 wiring |
 | scp | 0001-0002 | MT6789 SCP RV55 remoteproc binding and driver |
 | sensorhub | 0001-0003 | MT6789 SCP sensorhub IIO binding, driver and Advan X1 wiring |
-| input | 0001 | MT6366 PMIC keys compatible (MT6358 fallback) |
+| input | 0001-0002 | MT6366 PMIC keys and MT6789 keypad compatibles |
 | adc | 0001-0002 | MT6366 PMIC AUXADC and MT6789 AP AUXADC compatibles |
 | nvmem | 0001 | MT6789 efuse compatible (generic efuse fallback) |
 
@@ -43,10 +43,12 @@ reserved-memory audit still pending); see `patches/scp/` and
 `patches/sensorhub/`.
 
 The input, ADC and nvmem additions are DT/config-only: the MT6366 PMIC keys
-use `mtk-pmic-keys` with its MT6358 register data, the PMIC and AP AUXADCs use
-`mt6359_auxadc` and `mt6577_auxadc` with their existing MT6358/MT6765
-fallbacks, and the MT6789 efuse uses `nvmem_mtk-efuse` through the generic
-`mediatek,efuse` compatible. They are ready for hardware validation.
+use `mtk-pmic-keys` with its MT6358 register data, the MT6789 keypad
+(volume-down) uses `mt6779-keypad` with the MT6779 fallback, the PMIC and AP
+AUXADCs use `mt6359_auxadc` and `mt6577_auxadc` with their existing
+MT6358/MT6765 fallbacks, and the MT6789 efuse uses `nvmem_mtk-efuse` through
+the generic `mediatek,efuse` compatible. They are ready for hardware
+validation; `tools/bringup-check/bringup-check.sh` checks them after boot.
 
 Notes:
 
@@ -122,7 +124,7 @@ ownership.
   settings (no debug info, no lockdep), plus the Mali-G57 MC2 GPU
   (Panfrost and the MT6789 MFGCFG gate clock), SPI, Chipone ICNL9922C
   touchscreen, SCP RV55 remoteproc and SCP sensorhub IIO drivers, PMIC keys,
-  AP/PMIC AUXADC and the MTK efuse driver.
+  MT6789 keypad, AP/PMIC AUXADC and the MTK efuse driver.
 - `mobile-perf.configfrag` - distro policy: uclamp, PSI, MGLRU, built-in
   zram/zswap (lz4/zstd backends for systemd-zram-generator), compressed
   firmware and AF_ALG crypto, LSM/hardening baseline, BBR, nftables NAT,

@@ -57,9 +57,10 @@ starts; the kernel's SCP driver is still being reconciled with that handoff,
 and the modem transport is parked pending a documented attach path.
 
 Small DT/config-only peripherals are also in the series on existing mainline
-drivers: MT6366 PMIC keys (`mtk-pmic-keys`), MT6789 AP and MT6366 PMIC AUXADC
-(`mt6577_auxadc` and `mt6359_auxadc`) and the MT6789 efuse
-(`nvmem_mtk-efuse`). They are ready for hardware validation.
+drivers: MT6366 PMIC keys (`mtk-pmic-keys`), MT6789 volume-down keypad
+(`mt6779-keypad`), MT6789 AP and MT6366 PMIC AUXADC (`mt6577_auxadc` and
+`mt6359_auxadc`) and the MT6789 efuse (`nvmem_mtk-efuse`). They are ready for
+hardware validation with `tools/bringup-check/bringup-check.sh`.
 
 Still deferred (documented, not in the series yet): audio, camera, MMC (no SD
 card owned), LVTS. Remaining display suspend/resume polish and

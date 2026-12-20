@@ -20,13 +20,13 @@ letters are documentation only and are not listed in `patches/series`; the
 | 5 | `ufs/` | 1 | UFS host binding |
 | 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
 | 7 | `watchdog/` | 1 | MTK watchdog binding |
-| 8 | `arm64-dts/` | 16 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse |
+| 8 | `arm64-dts/` | 17 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad |
 | 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 | 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (depends on display panel label) |
 | 12 | `scp/` | 2 | MT6789 SCP RV55 remoteproc |
 | 13 | `sensorhub/` | 3 | MT6789 SCP sensorhub IIO |
-| 14 | `input/` | 1 | MT6366 PMIC keys compatible |
+| 14 | `input/` | 2 | MT6366 PMIC keys and MT6789 keypad compatibles |
 | 15 | `adc/` | 2 | MT6366 PMIC AUXADC and MT6789 AP AUXADC compatibles |
 | 16 | `nvmem/` | 1 | MT6789 efuse compatible |
 
