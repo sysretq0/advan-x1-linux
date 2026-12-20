@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
 # Capture the MT6789/MT6366 peripheral and thermal state at this boot stage:
-# MT6789 efuse/socinfo, AP AUXADC (11001000) NTCs, MT6358/MT6366 PMIC efuse
-# and AUXADC, PMIC thermal zones, AW3641E LED flash/torch, MT6366 PMIC keys
-# and MT6789 keypad.
+# MT6789 efuse/socinfo, AP AUXADC NTCs, PMIC efuse/AUXADC and thermal zones,
+# LVTS zones, CPU DVFS, AW3641E LED, haptic, CW2217/SC89601A/RT1711H power
+# supplies, MT6366 PMIC keys and MT6789 keypad.
 # BusyBox applets only; no interactive input.
 #
 # Output: $RD_DEBUG_DIR/$RD_STAGE.peripherals.txt
@@ -65,12 +65,31 @@ out="$RD_DEBUG_DIR/$RD_STAGE.peripherals.txt"
 		echo "$f=$(cat "/sys/devices/soc0/$f" 2>/dev/null)"
 	done
 
+	echo "--- CPU DVFS ---"
+	for pol in policy0 policy6; do
+		d="/sys/devices/system/cpu/cpufreq/$pol"
+		[ -d "$d" ] || continue
+		echo "$pol driver=$(cat "$d/scaling_driver" 2>/dev/null) cur=$(cat "$d/scaling_cur_freq" 2>/dev/null)"
+		[ -r "$d/scaling_available_frequencies" ] &&
+			echo "  freqs=$(cat "$d/scaling_available_frequencies" 2>/dev/null)"
+	done
+
+	echo "--- power supplies ---"
+	for ps in /sys/class/power_supply/*; do
+		[ -d "$ps" ] || continue
+		echo "$(basename "$ps") type=$(cat "$ps/type" 2>/dev/null) status=$(cat "$ps/status" 2>/dev/null) online=$(cat "$ps/online" 2>/dev/null) capacity=$(cat "$ps/capacity" 2>/dev/null) voltage=$(cat "$ps/voltage_now" 2>/dev/null) current=$(cat "$ps/current_now" 2>/dev/null)"
+	done
+	for p in /sys/class/typec/port*; do
+		[ -d "$p" ] || continue
+		echo "typec $(basename "$p") power_role=$(cat "$p/power_role" 2>/dev/null) data_role=$(cat "$p/data_role" 2>/dev/null)"
+	done
+
 	echo "--- platform devices ---"
 	ls /sys/bus/platform/devices 2>/dev/null |
 		grep -Ei '10010000|11001000|mt6358|efuse|pmic|thermal'
 
 	echo "--- input devices ---"
-	grep -B1 -A2 -Ei 'Name="mtk-pmic-keys"|Name="mt6779-keypad"' \
+	grep -B1 -A2 -Ei 'Name="mtk-pmic-keys"|Name="mt6779-keypad"|Name="regulator-haptic"' \
 		/proc/bus/input/devices 2>/dev/null
 
 	echo "--- LED flash/torch ---"
@@ -126,6 +145,6 @@ out="$RD_DEBUG_DIR/$RD_STAGE.peripherals.txt"
 
 	echo "--- relevant dmesg ---"
 	dmesg 2>/dev/null | grep -Ei \
-		'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal|sgm3140|led' |
+		'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal|sgm3140|led|lvts|cpufreq|haptic|bq25890|rt1711|cw2217|typec|charger|battery' |
 		tail -n 50
 } > "$out" 2>&1

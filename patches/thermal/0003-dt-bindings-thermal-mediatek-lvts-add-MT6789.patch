@@ -1,0 +1,53 @@
+From 1d757587f4d70a6b19085df4c918b581674b5d73 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 09:30:00 +0000
+Subject: [PATCH] dt-bindings: thermal: mediatek: lvts: add MT6789
+
+Document the mediatek,mt6789-lvts compatible and add the MT6789
+LVTS sensor IDs.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+diff --git a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
+index 29f431fcd..db5f0b23c 100644
+--- a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
++++ b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
+@@ -18,6 +18,7 @@ description: |
+ properties:
+   compatible:
+     enum:
++      - mediatek,mt6789-lvts
+       - mediatek,mt7987-lvts-ap
+       - mediatek,mt7988-lvts-ap
+       - mediatek,mt8186-lvts
+@@ -66,6 +67,7 @@ allOf:
+         compatible:
+           contains:
+             enum:
++              - mediatek,mt6789-lvts
+               - mediatek,mt8188-lvts-ap
+               - mediatek,mt8188-lvts-mcu
+               - mediatek,mt8192-lvts-ap
+diff --git a/include/dt-bindings/thermal/mediatek,lvts-thermal.h b/include/dt-bindings/thermal/mediatek,lvts-thermal.h
+index 350f98178..ff24d679e 100644
+--- a/include/dt-bindings/thermal/mediatek,lvts-thermal.h
++++ b/include/dt-bindings/thermal/mediatek,lvts-thermal.h
+@@ -109,4 +109,18 @@
+ #define MT8196_AP_BOT2                  6
+ #define MT8196_AP_BOT3                  7
+ 
++#define MT6789_LITTLE_CPU0	0
++#define MT6789_LITTLE_CPU1	1
++#define MT6789_LITTLE_CPU2	2
++#define MT6789_LITTLE_CPU3	3
++#define MT6789_BIG_CPU0		4
++#define MT6789_BIG_CPU1		5
++#define MT6789_BIG_CPU2		6
++#define MT6789_BIG_CPU3		7
++#define MT6789_GPU0		8
++#define MT6789_GPU1		9
++#define MT6789_SOC0		10
++#define MT6789_SOC1		11
++#define MT6789_MD		12
++
+ #endif /* __MEDIATEK_LVTS_DT_H */

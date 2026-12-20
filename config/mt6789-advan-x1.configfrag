@@ -138,6 +138,22 @@ CONFIG_GENERIC_ADC_THERMAL=y
 CONFIG_LEDS_CLASS_FLASH=y
 CONFIG_LEDS_SGM3140=y
 
+# --- vibrator (regulator-haptic) and CPU DVFS ------------------------------
+CONFIG_INPUT_REGULATOR_HAPTIC=y
+CONFIG_ARM_MEDIATEK_CPUFREQ_HW=y
+
+# --- MT6789 LVTS thermal ---------------------------------------------------
+CONFIG_MTK_LVTS_THERMAL=y
+
+# --- battery, charger and USB-C PD (CW2217, SC89601A, RT1711H) -------------
+CONFIG_POWER_SUPPLY=y
+CONFIG_CHARGER_BQ25890=y
+CONFIG_BATTERY_CW2217=y
+CONFIG_TYPEC=y
+CONFIG_TYPEC_TCPM=y
+CONFIG_TYPEC_TCPCI=y
+CONFIG_TYPEC_RT1711H=y
+
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y

@@ -1,0 +1,42 @@
+From eed551b5d4e0d518ccb76b59d25df715ede1c107 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 09:30:00 +0000
+Subject: [PATCH] arm64: dts: mediatek: mt6789-advan-x1: add regulator-haptic vibrator
+
+Add the MT6366 vibr regulator and wire it to the mainline
+regulator-haptic driver for the Advan X1 vibrator.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 89c9f0ba9..223f0565b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -125,6 +125,13 @@ led {
+ 		};
+ 	};
+ 
++	vibrator {
++		compatible = "regulator-haptic";
++		haptic-supply = <&mt6366_vibr_reg>;
++		min-microvolt = <3000000>;
++		max-microvolt = <3300000>;
++	};
++
+ 	mt6366_thermal: pmic-thermal {
+ 		compatible = "mediatek,mt6366-pmic-thermal";
+ 		io-channels = <&pmic_adc MT6358_AUXADC_CHIP_TEMP>,
+@@ -772,6 +779,13 @@ vusb {
+ 				regulator-always-on;
+ 			};
+ 
++			mt6366_vibr_reg: vibr {
++				regulator-name = "vibr";
++				regulator-min-microvolt = <1200000>;
++				regulator-max-microvolt = <3300000>;
++				regulator-enable-ramp-delay = <60>;
++			};
++
+ 			mt6366_vemc_reg: vemc {
+ 				regulator-name = "vemc";
+ 				regulator-min-microvolt = <2900000>;
