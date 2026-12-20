@@ -1,0 +1,25 @@
+From 502aa0552d3ff72723ab6755e808ad90130c10d2 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 07:30:00 +0000
+Subject: [PATCH] dt-bindings: iio: adc: mediatek,mt6359-auxadc: add MT6366 compatible
+
+The MT6366 PMIC AUXADC is register-compatible with the MT6358 one.
+Document the MT6366 compatible with an MT6358 fallback.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+diff --git a/Documentation/devicetree/bindings/iio/adc/mediatek,mt6359-auxadc.yaml b/Documentation/devicetree/bindings/iio/adc/mediatek,mt6359-auxadc.yaml
+index c2f7387e4..e2597e423 100644
+--- a/Documentation/devicetree/bindings/iio/adc/mediatek,mt6359-auxadc.yaml
++++ b/Documentation/devicetree/bindings/iio/adc/mediatek,mt6359-auxadc.yaml
+@@ -30,6 +30,10 @@ properties:
+           - enum:
+               - mediatek,mt6365-auxadc
+           - const: mediatek,mt6359-auxadc
++      - items:
++          - enum:
++              - mediatek,mt6366-auxadc
++          - const: mediatek,mt6358-auxadc
+ 
+   "#io-channel-cells":
+     const: 1
