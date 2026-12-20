@@ -10,8 +10,9 @@ STAGE3, select the max-of-4 strategy, then re-arm STAGE3 and clear
 PROTOFFSET.  The setup is gated on a per-SoC hw_reboot flag so existing
 SoCs keep their current behavior.
 
-The register sequence follows MediaTek's downstream LVTS driver for this
-SoC family.
+The register sequence follows MediaTek's downstream kernel for this
+device (drivers/thermal/mediatek/soc_temp_lvts.c:
+set_tc_hw_reboot_threshold()).
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 

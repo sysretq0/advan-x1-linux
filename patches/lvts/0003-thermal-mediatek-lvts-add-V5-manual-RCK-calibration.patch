@@ -10,7 +10,9 @@ count_rc_offset is set, leaving other SoCs on the existing calibration
 path.
 
 The command sequence, eFuse count_rc layout and the 2750/1061 limits
-follow MediaTek's downstream LVTS driver for this SoC family.
+follow MediaTek's downstream kernel for this device
+(drivers/thermal/mediatek/soc_temp_lvts.c:
+mt6789_efuse_to_cal_data() and device_read_count_rc_n_v5()).
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 

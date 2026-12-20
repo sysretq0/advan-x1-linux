@@ -305,6 +305,59 @@ design decisions rather than mechanical edits:
 - Add cover letters and per-patch numbering for the remaining series before
   sending; resolve the MediaTek provenance noted below.
 
+## Vendor-derived files for provenance review
+
+List only; provenance and permission are not resolved here.
+
+Files carrying MediaTek copyright notices:
+
+- `include/dt-bindings/clock/mt6789-clk.h`
+- `include/dt-bindings/reset/mt6789-resets.h`
+- `include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h`
+- `drivers/clk/mediatek/clk-mt6789-apmixedsys.c`
+- `drivers/clk/mediatek/clk-mt6789-topckgen.c`
+- `drivers/clk/mediatek/clk-mt6789-infracfg_ao.c`
+- `drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c`
+- `drivers/clk/mediatek/clk-mt6789-mfgcfg.c`
+- `drivers/pinctrl/mediatek/pinctrl-mt6789.c`
+- `drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h`
+- `drivers/pmdomain/mediatek/mt6789-pm-domains.h`
+
+Files whose patch messages/comments state vendor-derived register data,
+tables, sequences or device-tree values:
+
+- `drivers/thermal/mediatek/mt6366_thermal.c`
+- `drivers/thermal/mediatek/lvts_thermal.c`
+- `drivers/gpu/drm/panel/panel-chipone-icnl9922c.c`
+- `drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c`
+- `drivers/phy/mediatek/phy-mtk-mipi-dsi.c`
+- `drivers/phy/mediatek/phy-mtk-mipi-dsi.h`
+- `drivers/gpu/drm/mediatek/mtk_dsi.c`
+- `drivers/gpu/drm/mediatek/mtk_ddp_comp.c`
+- `drivers/gpu/drm/mediatek/mtk_disp_ovl.c`
+- `drivers/gpu/drm/mediatek/mtk_disp_color.c`
+- `drivers/gpu/drm/mediatek/mtk_disp_rdma.c`
+- `drivers/gpu/drm/mediatek/mtk_disp_gamma.c`
+- `drivers/gpu/drm/mediatek/mtk_disp_aal.c`
+- `drivers/gpu/drm/mediatek/mtk_disp_ccorr.c`
+- `drivers/i2c/busses/i2c-mt65xx.c`
+- `drivers/memory/mtk-smi.c`
+- `drivers/mailbox/mtk-cmdq-mailbox.c`
+- `include/dt-bindings/gce/mt6789-gce.h`
+- `include/linux/phy/phy-mipi-dphy.h`
+- `drivers/soc/mediatek/mtk-pmic-wrap.c`
+- `drivers/pmdomain/mediatek/mtk-pm-domains.c`
+- `drivers/input/touchscreen/chipone_icnl9922c.c`
+- `include/dt-bindings/power/mediatek,mt6789-power.h`
+- `arch/arm64/boot/dts/mediatek/mt6789.dtsi`
+- `arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts`
+
+Files implementing MediaTek firmware/register protocols without an explicit
+provenance statement in the patch message:
+
+- `drivers/remoteproc/mtk_scp_rv55.c`
+- `drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c`
+
 ## Pre-send checklist
 
 - [x] `patches/series` applies cleanly to `v7.4-rc6` / current mainline.
@@ -338,8 +391,9 @@ design decisions rather than mechanical edits:
       MT6789 efuse/socinfo, 13 LVTS zones, CPU DVFS, AW3641E LED flash/torch,
       CW2217 gauge, SC89601A charger, RT1711H Type-C/USB-C charging and
       `regulator-haptic` vibration.
-- [ ] Provenance of the MediaTek-copyright files and the MT6366 PMIC thermal
-      calibration derivation is resolved (permission and `Co-developed-by:` /
-      sign-offs from the original authors).
+- [ ] Provenance of the MediaTek-copyright files, the vendor-derived files
+      listed above and the MT6366 PMIC thermal calibration derivation is
+      resolved (permission and `Co-developed-by:` / sign-offs from the
+      original authors).
 - [x] Each cover letter has a real subject, a summary and `base-commit`.
 - [ ] `git send-email --dry-run` shows the expected To/Cc and threading.

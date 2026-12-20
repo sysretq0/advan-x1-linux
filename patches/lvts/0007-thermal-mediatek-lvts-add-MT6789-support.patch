@@ -11,8 +11,9 @@ calibration, STAGE3 hardware reboot, zero-MSR retry and start settle
 delay for MT6789.
 
 The controller layout, initialization sequence and eFuse calibration
-layout follow MediaTek's downstream MT6789 LVTS driver for this SoC
-family.
+layout follow MediaTek's downstream kernel for this device
+(drivers/thermal/mediatek/soc_temp_lvts.c: mt6789_tc_settings[],
+mt6789_efuse_to_cal_data() and device_enable_and_init_v5()).
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 
