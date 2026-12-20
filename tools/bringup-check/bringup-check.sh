@@ -138,10 +138,14 @@ find_iio_name_contains() {
 find_event_dev() {
 	for e in /sys/class/input/event*; do
 		[ -e "$e/device/name" ] || continue
-		[ "$(cat "$e/device/name" 2>/dev/null)" = "$1" ] && {
-			echo "/dev/${e##*/}"
-			return 0
-		}
+		[ "$(cat "$e/device/name" 2>/dev/null)" = "$1" ] || continue
+		node=${e##*/}
+		if [ -e "/dev/input/$node" ]; then
+			echo "/dev/input/$node"
+		else
+			echo "/dev/$node"
+		fi
+		return 0
 	done
 	return 1
 }
