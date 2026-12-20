@@ -1,0 +1,39 @@
+From c04d53183cd1b63c92a34e2577539ba26ad471d4 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 14:30:00 +0000
+Subject: [PATCH] power: supply: bq25890: add SC89601A skip-reset quirk
+
+Add a default-off per-chip quirk that applies the existing skip-reset
+behavior without requiring the linux,skip-reset property.  The failure,
+if any, without skipping reset on SC89601A is not documented in the
+series or datasheet material; the existing chip behavior is retained for
+hardware validation.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+
+diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
+index 376ca35196695..389e362abf822 100644
+--- a/drivers/power/supply/bq25890_charger.c
++++ b/drivers/power/supply/bq25890_charger.c
+@@ -54,6 +54,7 @@ struct bq25890_chip_data {
+ 	bool otg_chg_cfg_sequence;
+ 	bool hide_temp_when_ts_absent;
+ 	bool track_power_supply;
++	bool skip_reset;
+ };
+ 
+ static const struct bq25890_chip_data bq25890_chips[] = {
+@@ -1627,7 +1628,9 @@ static int bq25890_fw_probe(struct bq25890_device *bq)
+ 		bq->iinlim_percentage = 100;
+ 	}
+ 
+-	bq->skip_reset = device_property_read_bool(bq->dev, "linux,skip-reset");
++	bq->skip_reset =
++		device_property_read_bool(bq->dev, "linux,skip-reset") ||
++		bq->chip_data->skip_reset;
+ 	bq->read_back_init_data = device_property_read_bool(bq->dev,
+ 						"linux,read-back-settings");
+ 	if (bq->read_back_init_data)
+-- 
+2.47.3
+

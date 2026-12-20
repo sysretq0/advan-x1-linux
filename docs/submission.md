@@ -35,7 +35,7 @@ letters are documentation only and are not listed in `patches/series`; the
 | 19 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
 | 20 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
 | 21 | `leds/` | 2 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
-| 22 | `power/` | 5 | SC89601A/bq25890 binding/driver support, Southchip vendor prefix, CW2217 fuel gauge binding and driver |
+| 22 | `power/` | 12 | Southchip vendor prefix, SC89601A binding and quirk/chip-data patches, CW2217 fuel gauge binding/driver |
 | 23 | `maintainers/` | 1 | MAINTAINERS entries for the new PMIC eFuse/thermal and CW2217 files |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
@@ -267,8 +267,17 @@ The current mainline/LKML review pass folded these fixes into the series:
 - `power/0000`/`0001`: split the Southchip vendor prefix into its own patch,
   added the missing `usb-otg-vbus` child schema to `bq25890.yaml` so
   `arm64-dts/0023` validates, and updated the title.
-- `power/0003`/`0004`: removed the unverified CW2215 compatible and validate
+- `power/0010`/`0011`: removed the unverified CW2215 compatible and validate
   that `cellwise,battery-profile` is exactly 80 bytes before reading it.
+- `power/0002`-`0009`: reworked bq25890 SC89601A support into default-off
+  per-chip quirk patches (per-chip data infrastructure, absolute VINDPM,
+  DPDM/BC1.2/HVDCP disable, OTG CHG_CFG sequencing, TS hiding with an
+  explicit no-TEMP property set, TCPM power-supplies tracking/work with
+  explicit work/notifier cleanup and IRQ-before-cleanup action ordering, and
+  skip-reset), with a final chip ID/data/OF match patch.  The positional
+  `num_properties` hack was removed; existing TI chips keep their data and
+  behavior.  The lifetime cleanup has no `Fixes:` tag because v7.4-rc6 has no
+  `psy_work`/`psy_nb` code to fix; both are new in the rework.
 - `arm64-dts/0015-0018`: renamed the volume-up PMIC key child to
   `key-volume-up`, folded the `input.h` include, AUXADC interrupt removal, and
   4 KiB efuse window into the first patches for bisectability, and named the
@@ -293,12 +302,6 @@ The current mainline/LKML review pass folded these fixes into the series:
 These review items are intentionally deferred because they need rework or
 design decisions rather than mechanical edits:
 
-- `power/0002` (bq25890 SC89601A): fix the work/IRQ lifetime (work is
-  initialized after the IRQ request, devm cleanup runs before IRQ release, and
-  notifier registration can unwind without cleanup), remove the positional
-  `num_properties` hack, and split the SC89601A policy/quirks (VINDPM, BC1.2,
-  OTG sequencing, TS hiding, TCPM tracking, skip-reset) into justified patches
-  or chip-data operations before sending.
 - `arm64-dts` thermal/tree cleanup: decide whether monitor-only NTC/PMIC
   thermal zones need trips (they currently log `No trip points found`) using
   hardware-backed limits, and do the remaining node ordering/naming cleanup.
@@ -370,7 +373,7 @@ provenance statement in the patch message:
       before sending for these newly added bindings/DTS patches:
       `input/0001`, `input/0002`, `adc/0001`, `adc/0002`, `nvmem/0001`,
       `nvmem/0002`, `thermal/0001`, `lvts/0001`, `leds/0001`,
-      `power/0000`, `power/0001`, `power/0003`, and the `arm64-dts/0015`
+      `power/0000`, `power/0001`, `power/0010`, and the `arm64-dts/0015`
       through `arm64-dts/0023` updates (schemas:
       `mediatek,pmic-keys.yaml`, `mediatek,mt6779-keypad.yaml`,
       `mediatek,mt6359-auxadc.yaml`, `mediatek,mt2701-auxadc.yaml`,
