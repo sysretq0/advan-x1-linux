@@ -1,0 +1,56 @@
+diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
+--- a/drivers/power/supply/bq25890_charger.c
++++ b/drivers/power/supply/bq25890_charger.c
+@@ -26,6 +26,10 @@
+ #define BQ25890_IRQ_PIN			"bq25890_irq"
+ 
+ #define BQ25890_TSPCT_OPEN		0x7f
++
++unsigned int fail_unwind_step;
++module_param(fail_unwind_step, uint, 0644);
++MODULE_PARM_DESC(fail_unwind_step, "Fail probe after registration step 1..4");
+ #define BQ25890_ID			3
+ #define BQ25895_ID			7
+ #define BQ25896_ID			0
+@@ -1760,11 +1764,19 @@
+ 			return ret;
+ 		bq->psy_nb_registered = true;
+ 
++		if (fail_unwind_step == 1) {
++			bq25890_psy_cleanup(bq);
++			return -ENOMEM;
++		}
++
+ 		ret = devm_add_action(dev, bq25890_psy_cleanup, bq);
+ 		if (ret) {
+ 			bq25890_psy_cleanup(bq);
+ 			return ret;
+ 		}
++
++		if (fail_unwind_step == 2)
++			return -EIO;
+ 	}
+ 
+ 	ret = devm_request_threaded_irq(dev, client->irq, NULL,
+@@ -1774,14 +1786,20 @@
+ 	if (ret)
+ 		return ret;
+ 
++	if (fail_unwind_step == 3)
++		return -EIO;
++
+ 	if (!IS_ERR_OR_NULL(bq->usb_phy)) {
+ 		INIT_WORK(&bq->usb_work, bq25890_usb_work);
+ 		bq->usb_nb.notifier_call = bq25890_usb_notifier;
+ 		usb_register_notifier(bq->usb_phy, &bq->usb_nb);
+ 	}
+ 
+-	if (bq->chip_data->track_power_supply)
++	if (bq->chip_data->track_power_supply) {
+ 		schedule_work(&bq->psy_work);
++		if (fail_unwind_step == 4)
++			return -EIO;
++	}
+ 
+ 	return 0;
+ }
