@@ -15,7 +15,7 @@ Host: x86_64 Linux (WSL2 works). Everything is cross-built for aarch64.
 ## Stages
 
 ```sh
-build/prepare-kernel.sh   # KSRC=~/mt6789-work/linux, LINUX_REF=v7.4-rc6
+build/prepare-kernel.sh   # KSRC=~/mt6789-work/linux, LINUX_REF=v7.4
 build/build-kernel.sh     # Image + mt6789-advan-x1.dtb -> out/
 build/build-initramfs.sh  # out/initramfs.cpio.gz
 build/build-boot.sh       # out/uboot/{advan-x1.itb,boot.scr,uEnv.txt}
@@ -29,6 +29,7 @@ build/flash.sh /mnt/esp   # deploy
 | Variable | Default | Meaning |
 | :--- | :--- | :--- |
 | `KSRC` | `~/mt6789-work/linux` | patched kernel tree |
+| `LINUX_REF` | `v7.4` | upstream tag/branch; series base is Linux 7.4 (`87b69755cfd3`) |
 | `OUT` | `<repo>/out` | build output |
 | `JOBS` | `nproc` | parallel make jobs |
 | `LLVM` | `1` | `1` = Clang/LLVM, `0` = GCC cross |
