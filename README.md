@@ -56,11 +56,14 @@ SCP, SPM, DPM and modem firmware is loaded by Loki-U-Boot before the kernel
 starts; the kernel's SCP driver is still being reconciled with that handoff,
 and the modem transport is parked pending a documented attach path.
 
-Small DT/config-only peripherals are also in the series on existing mainline
-drivers: MT6366 PMIC keys (`mtk-pmic-keys`), MT6789 volume-down keypad
-(`mt6779-keypad`), MT6789 AP and MT6366 PMIC AUXADC (`mt6577_auxadc` and
-`mt6359_auxadc`) and the MT6789 efuse (`nvmem_mtk-efuse`). They are ready for
-hardware validation with `tools/bringup-check/bringup-check.sh`.
+Small peripherals are also in the series: MT6366 PMIC keys (`mtk-pmic-keys`),
+MT6789 volume-down keypad (`mt6779-keypad`), MT6789 AP and MT6366 PMIC AUXADC
+(`mt6577_auxadc` and `mt6359_auxadc`), the MT6789 efuse (`nvmem_mtk-efuse`)
+with socinfo, board NTC thermal zones (`generic-adc-thermal`), the MT6358/MT6366
+PMIC eFuse (`nvmem-mt6358-efuse`), the MT6366 PMIC thermal sensor
+(`mt6366-pmic-thermal`) and the MT6358 VCDT/PMIC-key long-press driver fixes.
+`tools/bringup-check/bringup-check.sh` verifies the IIO channels, thermal
+zones, socinfo, eFuse cells and input devices after boot.
 
 Still deferred (documented, not in the series yet): audio, camera, MMC (no SD
 card owned), LVTS. Remaining display suspend/resume polish and

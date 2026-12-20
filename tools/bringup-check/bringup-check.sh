@@ -1,13 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Post-boot verification for the DT/config-only MT6789/MT6366 peripherals:
+# Post-boot verification for the MT6789/MT6366 peripherals:
 #
-#   - MT6789 AP AUXADC      (mt6577_auxadc, IIO device at 11001000)
-#   - MT6366 PMIC AUXADC    (mt6359_auxadc, IIO device "MT6358")
+#   - MT6789 efuse + socinfo (nvmem_mtk-efuse + mtk-socinfo)
+#   - MT6789 AP AUXADC      (mt6577_auxadc) -> 2 board NTC thermal zones
+#   - MT6366 PMIC eFuse     (nvmem-mt6358-efuse)
+#   - MT6366 PMIC AUXADC    (mt6359_auxadc) -> 4 PMIC thermal zones
 #   - MT6366 PMIC keys      (mtk-pmic-keys: power + volume up)
 #   - MT6789 keypad         (mt6779-keypad: volume down)
-#   - MT6789 efuse          (nvmem_mtk-efuse)
 #
 # Run as root after booting the kernel:
 #   ./bringup-check.sh [--no-keys] [--log FILE]
@@ -99,6 +100,57 @@ is_uint() {
 	''|*[!0-9]*) return 1 ;;
 	*) return 0 ;;
 	esac
+}
+
+is_int() {
+	case "$1" in
+	''|-) return 1 ;;
+	-*) is_uint "${1#-}" ;;
+	*) is_uint "$1" ;;
+	esac
+}
+
+find_thermal_zone() {
+	for z in /sys/class/thermal/thermal_zone*; do
+		[ -r "$z/type" ] || continue
+		[ "$(cat "$z/type" 2>/dev/null)" = "$1" ] && {
+			echo "$z"
+			return 0
+		}
+	done
+	return 1
+}
+
+check_thermal_zone() {
+	name=$1
+	min=$2
+	max=$3
+	z=$(find_thermal_zone "$name")
+	if [ -z "${z:-}" ]; then
+		bad "thermal zone $name not registered"
+		return
+	fi
+	t=$(cat "$z/temp" 2>/dev/null)
+	if ! is_int "$t"; then
+		bad "thermal zone $name: invalid temp '$t'"
+		return
+	fi
+	if [ "$t" -lt "$min" ] || [ "$t" -gt "$max" ]; then
+		bad "thermal zone $name: ${t}mC outside ${min}..${max}mC"
+		return
+	fi
+	ok "thermal zone $name: ${t}mC"
+}
+
+# sysfs nvmem binary attributes cannot be lseeked and reject reads smaller
+# than the device word size: read one block from offset 0 and drop the
+# leading bytes via a second dd.
+read_nvmem_at() {
+	node=$1
+	offset=$2
+	len=$3
+	dd if="$node" bs=$((offset + len)) count=1 2>/dev/null |
+		dd bs=1 skip="$offset" count="$len" 2>/dev/null
 }
 
 iio_of_path() {
@@ -238,28 +290,23 @@ check_ap_auxadc() {
 	fi
 	ok "IIO device present: $dev ($(cat "$dev/name" 2>/dev/null))"
 
+	# Only channels 0 and 1 are wired on this board (NTC1 and NTC2).
 	good=0
-	badch=0
 	vals=
-	for ch in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+	for ch in 0 1; do
 		f="$dev/in_voltage${ch}_input"
-		[ -r "$f" ] || continue
 		v=$(cat "$f" 2>/dev/null)
 		if ! is_uint "$v" || [ "$v" -gt 1500 ]; then
-			badch=$((badch + 1))
-			info "in_voltage${ch}_input = '$v' (invalid; expected 0..1500 mV)"
+			bad "AP AUXADC channel $ch invalid: '$v' (expected 0..1500 mV)"
 			continue
 		fi
 		good=$((good + 1))
 		vals="$vals ch${ch}=${v}mV"
 	done
-	if [ "$good" -eq 0 ]; then
-		bad "AP AUXADC no readable voltage channels"
-	elif [ "$badch" -ne 0 ]; then
-		bad "AP AUXADC $badch invalid channel read(s), $good valid"
-	else
-		ok "AP AUXADC $good channels readable, all in 0..1500 mV:$vals"
-	fi
+	[ "$good" -eq 2 ] &&
+		ok "AP AUXADC NTC channels readable:$vals"
+	check_thermal_zone ap-ntc-thermal -40000 125000
+	check_thermal_zone ltepa-ntc-thermal -40000 125000
 }
 
 check_pmic_auxadc() {
@@ -272,40 +319,52 @@ check_pmic_auxadc() {
 	fi
 	ok "IIO device present: $dev ($(cat "$dev/name" 2>/dev/null))"
 
-	# MT6358 channel layout: bat_adc, batt_temp, chip_temp, dcxo_v, batt_v.
+	# Channels consumed by mt6366-pmic-thermal: PMU die, VCORE, VPROC, VGPU.
 	good=0
-	badch=0
 	vals=
 	for spec in \
-		in_resistance0_raw:bat_adc \
-		in_temp2_raw:batt_temp \
-		in_temp3_raw:chip_temp \
-		in_voltage5_raw:dcxo_v \
-		in_voltage13_raw:batt_v; do
+		in_temp3_raw:pmu \
+		in_temp10_raw:vcore \
+		in_temp11_raw:vproc \
+		in_temp12_raw:vgpu; do
 		f=${spec%%:*}
 		label=${spec#*:}
-		p="$dev/$f"
-		if [ ! -r "$p" ]; then
-			badch=$((badch + 1))
-			info "$label: missing $f"
-			continue
-		fi
-		v=$(cat "$p" 2>/dev/null)
-		if ! is_uint "$v"; then
-			badch=$((badch + 1))
-			info "$label: invalid value '$v'"
+		v=$(cat "$dev/$f" 2>/dev/null)
+		if ! is_uint "$v" || [ "$v" -eq 0 ] || [ "$v" -gt 4095 ]; then
+			bad "PMIC AUXADC $label raw invalid: '$v' ($f)"
 			continue
 		fi
 		good=$((good + 1))
 		vals="$vals ${label}=${v}"
 	done
-	if [ "$good" -eq 0 ]; then
-		bad "PMIC AUXADC no readable channels"
-	elif [ "$badch" -ne 0 ]; then
-		bad "PMIC AUXADC $badch channel(s) failed, $good readable"
+	[ "$good" -eq 4 ] &&
+		ok "PMIC AUXADC thermal channels readable:$vals"
+
+	efuse=
+	for n in /sys/bus/nvmem/devices/*/nvmem; do
+		[ -r "$n" ] || continue
+		of=$(readlink -f "${n%/nvmem}/of_node" 2>/dev/null ||
+			readlink "${n%/nvmem}/of_node" 2>/dev/null)
+		case "$of" in
+		*11c10000*) continue ;;
+		*efuse*) efuse=$n; break ;;
+		esac
+	done
+	if [ -z "${efuse:-}" ]; then
+		bad "MT6358 PMIC efuse nvmem device not found"
 	else
-		ok "PMIC AUXADC $good channels readable:$vals"
+		hex=$(read_nvmem_at "$efuse" 64 12 2>/dev/null | od -An -tx1 | tr -d ' \n')
+		if [ "${#hex}" -ne 24 ] || [ -z "$(printf '%s' "$hex" | tr -d '0f')" ]; then
+			bad "MT6358 PMIC efuse calibration read failed or blank at 0x40: '$hex'"
+		else
+			ok "MT6358 PMIC efuse calibration: $hex"
+		fi
 	fi
+
+	check_thermal_zone pmic-pmu-thermal -40000 150000
+	check_thermal_zone pmic-vcore-thermal -40000 150000
+	check_thermal_zone pmic-vproc-thermal -40000 150000
+	check_thermal_zone pmic-vgpu-thermal -40000 150000
 }
 
 check_efuse() {
@@ -333,23 +392,36 @@ check_efuse() {
 	fi
 	ok "nvmem device present: $node"
 
-	tmp=$(mktemp /tmp/bringup-efuse.XXXXXX 2>/dev/null) || {
-		tmp=/tmp/bringup-efuse.$$
-		: > "$tmp"
-	}
-	# Read the efuse region the stock DT uses for calibration (offset 0x1b4,
-	# length 0x2c); this proves the nvmem read path, not just its sysfs glue.
-	# sysfs binary attributes cannot be lseeked, so read from offset 0 and
-	# drop the first 436 bytes from the pipe.
-	if dd if="$node" bs=1 count=452 2>/dev/null |
-		dd bs=1 skip=436 count=16 of="$tmp" 2>/dev/null &&
-		[ "$(wc -c < "$tmp")" -ge 16 ]; then
-		hex=$(od -An -tx1 "$tmp" | tr -d ' \n')
-		ok "efuse read at 0x1b4: $hex"
+	for spec in 76:4:socinfo-data1 80:4:socinfo-data2 420:16:lvts-calib; do
+		oldifs=$IFS
+		IFS=:
+		# shellcheck disable=SC2086
+		set -- $spec
+		IFS=$oldifs
+		offset=$1
+		len=$2
+		name=$3
+		hex=$(read_nvmem_at "$node" "$offset" "$len" 2>/dev/null |
+			od -An -tx1 | tr -d ' \n')
+		if [ "${#hex}" -ne $((len * 2)) ] ||
+			[ -z "$(printf '%s' "$hex" | tr -d '0f')" ]; then
+			bad "efuse cell $name read failed or blank at $offset: '$hex'"
+		else
+			ok "efuse cell $name: $hex"
+		fi
+	done
+
+	soc_id=$(cat /sys/devices/soc0/soc_id 2>/dev/null)
+	family=$(cat /sys/devices/soc0/family 2>/dev/null)
+	if [ "$soc_id" = "MT6789" ]; then
+		ok "socinfo soc_id: $soc_id"
 	else
-		bad "efuse nvmem read failed at offset 0x1b4"
+		bad "socinfo soc_id: '$soc_id' (expected MT6789); check dmesg for mtk-socinfo"
 	fi
-	rm -f "$tmp"
+	case "$family" in
+	*"Helio G99"*) ok "socinfo family: $family" ;;
+	*) bad "socinfo family: '$family' (expected MediaTek Helio G99)" ;;
+	esac
 }
 
 check_inputs() {
@@ -388,8 +460,9 @@ report ""
 report "Summary: $PASS passed, $FAIL failed, $SKIP skipped"
 if [ "$FAIL" -ne 0 ]; then
 	report "Relevant dmesg:"
-	dmesg 2>/dev/null | grep -Ei 'auxadc|pmic-keys|mtk-pmic|keypad|mtk-efuse|mt6358|mtk-socinfo' |
-		tail -n 30 | sed 's/^/  /'
+	dmesg 2>/dev/null |
+		grep -Ei 'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal' |
+		tail -n 40 | sed 's/^/  /'
 	exit 1
 fi
 exit 0

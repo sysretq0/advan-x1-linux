@@ -117,3 +117,11 @@ nvmem/0001-dt-bindings-nvmem-mediatek-efuse-add-MT6789.patch
 arm64-dts/0015-arm64-dts-mediatek-add-MT6789-AUXADC-and-MT6366-keys-and-ADC.patch
 arm64-dts/0016-arm64-dts-mediatek-add-MT6789-efuse-to-the-SoC.patch
 arm64-dts/0017-arm64-dts-mediatek-add-MT6789-volume-down-keypad.patch
+iio/0001-iio-adc-mt6359-auxadc-fix-MT6358-VCDT-request-bit-shift.patch
+input/0003-Input-mtk-pmic-keys-fix-MT6358-long-press-reset-bit-positions.patch
+soc/0001-soc-mediatek-socinfo-add-MT6789-SoC-support.patch
+nvmem/0002-dt-bindings-nvmem-mediatek-mt6358-efuse.patch
+nvmem/0003-nvmem-add-MediaTek-MT6358-MT6366-PMIC-eFuse-driver.patch
+thermal/0001-dt-bindings-thermal-mediatek-mt6366-pmic-thermal.patch
+thermal/0002-thermal-mediatek-add-MT6366-PMIC-thermal-sensor-driver.patch
+arm64-dts/0018-arm64-dts-mediatek-add-MT6789-efuse-cells-and-ADC-thermal-consumers.patch
