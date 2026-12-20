@@ -2,12 +2,12 @@
 # Fetch and cache Google's prebuilt Clang for kernel builds.
 #
 # Pinned revision mirrors AOSP android-mainline bazel/constants.scl:
-#   CLANG_VERSION="r614150"
+#   CLANG_VERSION="r639965"
 # Source of truth:
 #   https://android.googlesource.com/kernel/common/+/refs/heads/android-mainline/bazel/constants.scl
 #
 # Toolchain directory shape (AOSP prebuilts/clang/host/linux-x86/clang-r*):
-#   clang-r614150/bin/clang          compiler driver
+#   clang-r639965/bin/clang          compiler driver
 #                  /ld.lld, /llvm-ar, /llvm-nm, /llvm-objcopy,
 #                  /llvm-objdump, /llvm-readelf, /llvm-strip
 #                  /clang++ , /clang-cl, ...
@@ -24,7 +24,7 @@ if [ "$HOST_ARCH" != "x86_64" ]; then
     exit 1
 fi
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-CLANG_VERSION=${CLANG_VERSION:-r614150}
+CLANG_VERSION=${CLANG_VERSION:-r639965}
 AOSP_BRANCH=${AOSP_BRANCH:-main-kernel}
 TOOLCHAIN_ROOT=${TOOLCHAIN_ROOT:-$REPO/../toolchain}
 PRUNE_FOR_KERNEL=${PRUNE_FOR_KERNEL:-0}

@@ -2,7 +2,7 @@ name: checks
 
 on:
   push:
-    branches: [main, 'rework/**']
+    branches: [main, mainline-next, 'rework/**']
     paths:
       - 'patches/**'
       - '.github/workflows/checks.yml'
@@ -16,7 +16,7 @@ on:
       linux_ref:
         description: 'Upstream Linux ref (tag, branch, commit)'
         required: true
-        default: 'v7.4-rc6'
+        default: 'v7.4'
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 env:
-  LINUX_REF: ${{ inputs.linux_ref || 'v7.4-rc6' }}
+  LINUX_REF: ${{ inputs.linux_ref || 'v7.4' }}
   KSRC: ${{ github.workspace }}/linux
 
 jobs:

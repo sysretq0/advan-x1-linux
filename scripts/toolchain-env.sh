@@ -5,7 +5,7 @@
 #
 # GOOGLE_CLANG=1  -> fetch/use AOSP clang (x86_64 host only; default on x86_64).
 # GOOGLE_CLANG=0  -> use the host LLVM toolchain (default on non-x86_64).
-# CLANG_VERSION   -> pinned AOSP clang revision (default r614150).
+# CLANG_VERSION   -> pinned AOSP clang revision (default r639965).
 REPO_TOOLCHAIN_ENV="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOST_ARCH="$(uname -m)"
 
@@ -19,7 +19,7 @@ fi
 export GOOGLE_CLANG
 
 if [ "$GOOGLE_CLANG" != "0" ]; then
-    CLANG_VERSION=${CLANG_VERSION:-r614150}
+    CLANG_VERSION=${CLANG_VERSION:-r639965}
     CLANG_DIR=$("$REPO_TOOLCHAIN_ENV/setup-google-clang.sh")
     export PATH="$CLANG_DIR/bin:$PATH"
     export CLANG_DIR CLANG_VERSION
