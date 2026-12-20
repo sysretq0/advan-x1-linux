@@ -1,0 +1,347 @@
+From 9aeab097a488957c654b95839f4b4c2e0b54ddfa Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 15:40:00 +0000
+Subject: [PATCH] arm64: dts: mediatek: add MT6789 audio support
+
+Add the MT6789 audio front-end node, the MT6366 PMIC codec and ACCDET
+children, the board sound card, speaker amplifier and pinctrl states for
+the Advan X1.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 204 +++++++++++++++++-
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      |  61 ++++++
+ 2 files changed, 264 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 9792781d1e081..9166263732ba4 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -38,6 +38,47 @@ battery: battery {
+ 		constant-charge-current-max-microamp = <3000000>;
+ 	};
+ 
++
++	sound {
++		compatible = "mediatek,mt6789-mt6366-sound";
++		model = "mt6789-mt6366";
++		mediatek,platform = <&afe>;
++		mediatek,accdet = <&mt6358accdet>;
++		aux-devs = <&speaker_amp>;
++		pinctrl-names = "aud_clk_mosi_off",
++				"aud_clk_mosi_on",
++				"aud_clk_miso_off",
++				"aud_clk_miso_on",
++				"aud_dat_miso_off",
++				"aud_dat_miso_on",
++				"aud_dat_mosi_off",
++				"aud_dat_mosi_on",
++				"aud_gpio_i2s0_off",
++				"aud_gpio_i2s0_on",
++				"aud_gpio_i2s3_off",
++				"aud_gpio_i2s3_on";
++		pinctrl-0 = <&aud_clk_mosi_off>;
++		pinctrl-1 = <&aud_clk_mosi_on>;
++		pinctrl-2 = <&aud_clk_miso_off>;
++		pinctrl-3 = <&aud_clk_miso_on>;
++		pinctrl-4 = <&aud_dat_miso_off>;
++		pinctrl-5 = <&aud_dat_miso_on>;
++		pinctrl-6 = <&aud_dat_mosi_off>;
++		pinctrl-7 = <&aud_dat_mosi_on>;
++		pinctrl-8 = <&aud_gpio_i2s0_off>;
++		pinctrl-9 = <&aud_gpio_i2s0_on>;
++		pinctrl-10 = <&aud_gpio_i2s3_off>;
++		pinctrl-11 = <&aud_gpio_i2s3_on>;
++		audio-routing = "Ext Spk IN", "LINEOUT L",
++				"Speaker", "Ext Spk OUT",
++				"Headphone", "Headphone L",
++				"Headphone", "Headphone R",
++				"Earpiece", "Receiver",
++				"AIN0", "Main Mic",
++				"AIN1", "Headset Mic",
++				"AIN2", "Sub Mic";
++	};
++
+ 	reserved-memory {
+ 		#address-cells = <2>;
+ 		#size-cells = <2>;
+@@ -894,7 +935,7 @@ va12 {
+ 				regulator-always-on;
+ 			};
+ 
+-			vaud28 {
++			mt6366_vaud28_reg: vaud28 {
+ 				regulator-name = "vaud28";
+ 				regulator-min-microvolt = <2800000>;
+ 				regulator-max-microvolt = <2800000>;
+@@ -912,6 +953,35 @@ pmic_adc: adc {
+ 			#io-channel-cells = <1>;
+ 		};
+ 
++		mt6358codec: audio-codec {
++			compatible = "mediatek,mt6366-sound", "mediatek,mt6358-sound";
++			Avdd-supply = <&mt6366_vaud28_reg>;
++			mediatek,dmic-mode = <0>;
++		};
++
++		mt6358accdet: accdet {
++			compatible = "mediatek,mt6358-accdet";
++			io-channels = <&pmic_adc MT6358_AUXADC_ACCDET>;
++			io-channel-names = "pmic_accdet";
++			nvmem-cells = <&accdet_offset_efuse>,
++				      <&accdet_4key_efuse>,
++				      <&accdet_moisture_vdd>,
++				      <&accdet_moisture_off>;
++			nvmem-cell-names = "accdet-offset", "four-key",
++					   "moisture-vdd", "moisture-offset";
++			mediatek,mic-vol = <6>;
++			mediatek,mic-mode = <1>;
++			mediatek,plugout-debounce = <1>;
++			mediatek,eint-level-pol = <8>;
++			mediatek,pwm-deb-setting = <0x500 0x500 0x01 0x1f0
++						    0x800 0x800 0x20 0x44
++						    0x00 0x00 0x0e 0x00
++						    0x00 0x00 0x00>;
++			mediatek,three-key-threshold = <0 80 220 400>;
++			mediatek,three-key-threshold-cdd = <0 121 192 600>;
++			mediatek,four-key-threshold = <0 58 121 192 400>;
++		};
++
+ 		efuse {
+ 			compatible = "mediatek,mt6366-efuse", "mediatek,mt6358-efuse";
+ 
+@@ -923,6 +993,22 @@ nvmem-layout {
+ 				mt6366_thermal_efuse: thermal-cali@40 {
+ 					reg = <0x40 0x0c>;
+ 				};
++
++				accdet_offset_efuse: accdet-offset@e6 {
++					reg = <0xe6 0x02>;
++				};
++
++				accdet_4key_efuse: accdet-four-key@e8 {
++					reg = <0xe8 0x04>;
++				};
++
++				accdet_moisture_vdd: moisture-vdd@ec {
++					reg = <0xec 0x02>;
++				};
++
++				accdet_moisture_off: moisture-offset@ee {
++					reg = <0xee 0x02>;
++				};
+ 			};
+ 		};
+ 
+@@ -1076,6 +1162,112 @@ pins-spi1 {
+ 			input-enable;
+ 		};
+ 	};
++
++	aud_clk_mosi_off: aud-clk-mosi-off-pins {
++		pins-clk-sync {
++			pinmux = <PINMUX_GPIO169__FUNC_GPIO169>,
++				 <PINMUX_GPIO170__FUNC_GPIO170>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_clk_mosi_on: aud-clk-mosi-on-pins {
++		pins-clk-sync {
++			pinmux = <PINMUX_GPIO169__FUNC_AUD_CLK_MOSI>,
++				 <PINMUX_GPIO170__FUNC_AUD_SYNC_MOSI>;
++			input-schmitt-enable;
++			bias-disable;
++		};
++	};
++
++	aud_clk_miso_off: aud-clk-miso-off-pins {
++		pins-clk-sync {
++			pinmux = <PINMUX_GPIO173__FUNC_GPIO173>,
++				 <PINMUX_GPIO174__FUNC_GPIO174>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_clk_miso_on: aud-clk-miso-on-pins {
++		pins-clk-sync {
++			pinmux = <PINMUX_GPIO173__FUNC_AUD_CLK_MISO>,
++				 <PINMUX_GPIO174__FUNC_AUD_SYNC_MISO>;
++			input-schmitt-enable;
++			bias-disable;
++		};
++	};
++
++	aud_dat_mosi_off: aud-dat-mosi-off-pins {
++		pins-dat {
++			pinmux = <PINMUX_GPIO171__FUNC_GPIO171>,
++				 <PINMUX_GPIO172__FUNC_GPIO172>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_dat_mosi_on: aud-dat-mosi-on-pins {
++		pins-dat {
++			pinmux = <PINMUX_GPIO171__FUNC_AUD_DAT_MOSI0>,
++				 <PINMUX_GPIO172__FUNC_AUD_DAT_MOSI1>;
++			input-schmitt-enable;
++			bias-disable;
++		};
++	};
++
++	aud_dat_miso_off: aud-dat-miso-off-pins {
++		pins-dat {
++			pinmux = <PINMUX_GPIO175__FUNC_GPIO175>,
++				 <PINMUX_GPIO176__FUNC_GPIO176>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_dat_miso_on: aud-dat-miso-on-pins {
++		pins-dat {
++			pinmux = <PINMUX_GPIO175__FUNC_AUD_DAT_MISO0>,
++				 <PINMUX_GPIO176__FUNC_AUD_DAT_MISO1>;
++			input-schmitt-enable;
++			bias-disable;
++		};
++	};
++
++	aud_gpio_i2s0_off: aud-gpio-i2s0-off-pins {
++		pins-sdata {
++			pinmux = <PINMUX_GPIO53__FUNC_GPIO53>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_gpio_i2s0_on: aud-gpio-i2s0-on-pins {
++		pins-sdata {
++			pinmux = <PINMUX_GPIO53__FUNC_I2S0_DI>;
++			bias-disable;
++		};
++	};
++
++	aud_gpio_i2s3_off: aud-gpio-i2s3-off-pins {
++		pins-i2s3 {
++			pinmux = <PINMUX_GPIO50__FUNC_GPIO50>,
++				 <PINMUX_GPIO51__FUNC_GPIO51>,
++				 <PINMUX_GPIO52__FUNC_GPIO52>;
++			input-enable;
++			bias-pull-down;
++		};
++	};
++
++	aud_gpio_i2s3_on: aud-gpio-i2s3-on-pins {
++		pins-i2s3 {
++			pinmux = <PINMUX_GPIO50__FUNC_I2S3_DO>,
++				 <PINMUX_GPIO51__FUNC_I2S3_BCK>,
++				 <PINMUX_GPIO52__FUNC_I2S3_LRCK>;
++			bias-disable;
++		};
++	};
+ };
+ 
+ &uart0 {
+@@ -1111,6 +1303,10 @@ &ufs {
+ 	status = "okay";
+ };
+ 
++&afe {
++	status = "okay";
++};
++
+ &disp_pwm0 {
+ 	status = "okay";
+ };
+@@ -1213,6 +1409,12 @@ &i2c6 {
+ 	status = "okay";
+ 	clock-frequency = <400000>;
+ 
++	speaker_amp: audio-amplifier@34 {
++		compatible = "foursemi,fs1599";
++		reg = <0x34>;
++		sound-name-prefix = "Ext Spk";
++	};
++
+ 	lcd_bias: regulator@3e {
+ 		compatible = "ti,tps65132";
+ 		reg = <0x3e>;
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 1b7d203f8cf50..7bd6f60156b13 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -513,6 +513,67 @@ spi0: spi@1100a000 {
+ 			status = "disabled";
+ 		};
+ 
++		afe: audio-controller@11210000 {
++			compatible = "mediatek,mt6789-sound";
++			reg = <0x00 0x11210000 0x00 0x2000>;
++			interrupts = <GIC_SPI 234 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_AUDIO>;
++			mediatek,apmixedsys = <&apmixedsys>;
++			mediatek,infracfg = <&infracfg_ao>;
++			mediatek,topckgen = <&topckgen>;
++			clocks = <&infracfg_ao CLK_IFRAO_AUDIO>,
++				 <&infracfg_ao CLK_IFRAO_AUDIO_26M_BCLK>,
++				 <&topckgen CLK_TOP_AUDIO_SEL>,
++				 <&topckgen CLK_TOP_AUD_INTBUS_SEL>,
++				 <&topckgen CLK_TOP_MAINPLL_D4_D4>,
++				 <&topckgen CLK_TOP_AUD_1_SEL>,
++				 <&topckgen CLK_TOP_APLL1>,
++				 <&topckgen CLK_TOP_AUD_2_SEL>,
++				 <&topckgen CLK_TOP_APLL2>,
++				 <&topckgen CLK_TOP_AUD_ENGEN1_SEL>,
++				 <&topckgen CLK_TOP_APLL1_D8>,
++				 <&topckgen CLK_TOP_AUD_ENGEN2_SEL>,
++				 <&topckgen CLK_TOP_APLL2_D8>,
++				 <&topckgen CLK_TOP_APLL_I2S0_MCK_SEL>,
++				 <&topckgen CLK_TOP_APLL_I2S1_MCK_SEL>,
++				 <&topckgen CLK_TOP_APLL_I2S2_MCK_SEL>,
++				 <&topckgen CLK_TOP_APLL_I2S4_MCK_SEL>,
++				 <&topckgen CLK_TOP_APLL_I2S5_MCK_SEL>,
++				 <&topckgen CLK_TOP_APLL12_CK_DIV0>,
++				 <&topckgen CLK_TOP_APLL12_CK_DIV1>,
++				 <&topckgen CLK_TOP_APLL12_CK_DIV2>,
++				 <&topckgen CLK_TOP_APLL12_CK_DIV4>,
++				 <&topckgen CLK_TOP_APLL12_CK_DIV5>,
++				 <&topckgen CLK_TOP_AUDIO_H_SEL>,
++				 <&topckgen CLK_TOP_TCK_26M_MX9>;
++			clock-names = "aud_infra_clk",
++				      "mtkaif_26m_clk",
++				      "top_mux_audio",
++				      "top_mux_audio_int",
++				      "top_mainpll_d2_d4",
++				      "top_mux_aud_1",
++				      "top_apll1_ck",
++				      "top_mux_aud_2",
++				      "top_apll2_ck",
++				      "top_mux_aud_eng1",
++				      "top_apll1_d8",
++				      "top_mux_aud_eng2",
++				      "top_apll2_d8",
++				      "top_i2s0_m_sel",
++				      "top_i2s1_m_sel",
++				      "top_i2s2_m_sel",
++				      "top_i2s4_m_sel",
++				      "top_tdm_m_sel",
++				      "top_apll12_div0",
++				      "top_apll12_div1",
++				      "top_apll12_div2",
++				      "top_apll12_div4",
++				      "top_apll12_div_tdm",
++				      "top_mux_audio_h",
++				      "top_clk26m_clk";
++			status = "disabled";
++		};
++
+ 		uart0: serial@11002000 {
+ 			compatible = "mediatek,mt6577-uart";
+ 			reg = <0 0x11002000 0 0x1000>;
+-- 
+2.47.3
+

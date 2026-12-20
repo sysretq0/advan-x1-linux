@@ -38,7 +38,8 @@ that introduce the code.  Audio is not part of this branch; it remains on
 | 20 | `lvts/` | 8 | MT6789 LVTS binding, per-SoC infrastructure, controller data and LVTS/thermal-zone DTS |
 | 21 | `cpufreq/` | 1 | MT6789 CPU DVFS DTS |
 | 22 | `power/` | 13 | Southchip prefix, SC89601A binding/quirk/chip-data patches, CW2217 fuel gauge and charging DTS |
-| 23 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
+| 23 | `audio/` | 9 | MT6789 AFE/MT6366 sound card, MT6358 lineout, FS1599 speaker amp and MT6358/MT6366 ACCDET bindings/drivers and board DTS |
+| 24 | `maintainers/` | 2 | MAINTAINERS entries for the new files (incl. audio) |
 
 Dependencies:
 
@@ -345,6 +346,9 @@ tables, sequences or device-tree values:
 - `drivers/soc/mediatek/mtk-pmic-wrap.c`
 - `drivers/pmdomain/mediatek/mtk-pm-domains.c`
 - `drivers/input/touchscreen/chipone_icnl9922c.c`
+- `sound/soc/mediatek/mt8186/mt6789-mt6366.c`
+- `sound/soc/codecs/mt6358-accdet.c`
+- `sound/soc/codecs/fs1599.c`
 - `include/dt-bindings/power/mediatek,mt6789-power.h`
 - `arch/arm64/boot/dts/mediatek/mt6789.dtsi`
 - `arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts`

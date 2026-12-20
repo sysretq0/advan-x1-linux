@@ -125,4 +125,14 @@ power/0010-power-supply-bq25890-add-Southchip-SC89601A-support.patch
 power/0011-dt-bindings-power-supply-add-CellWise-CW2217-fuel-gauge.patch
 power/0012-power-supply-add-CellWise-CW2217-battery-fuel-gauge-driver.patch
 power/0013-arm64-dts-mediatek-mt6789-advan-x1-add-battery-charger-TCPC-an.patch
+audio/0001-dt-bindings-ASoC-mediatek-add-MT6789-AFE-and-MT6366-sound-card.patch
+audio/0002-dt-bindings-ASoC-add-FS1599-and-MT6358-ACCDET-bindings.patch
+audio/0003-ASoC-mediatek-mt8186-add-MT6789-AFE-and-MT6366-sound-card.patch
+audio/0004-ASoC-codecs-mt6358-add-lineout-power-sequencing.patch
+audio/0005-ASoC-codecs-add-FourSemi-FS1599-speaker-amplifier-driver.patch
+audio/0006-ASoC-codecs-add-MT6358-MT6366-ACCDET-headset-jack-driver.patch
+audio/0007-ASoC-mediatek-mt6789-wire-auxiliary-speaker-amp-and-ACCDET-jack.patch
+audio/0008-ASoC-mediatek-mt8186-restore-MT6789-AFE-across-system-sleep.patch
+audio/0009-arm64-dts-mediatek-add-MT6789-audio-support.patch
 maintainers/0001-MAINTAINERS-add-MT6789-MT6358-MT6366-and-CW2217-entries.patch
+maintainers/0002-MAINTAINERS-add-MT6789-audio-entries.patch

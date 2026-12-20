@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 15:00:00 +0000
+Subject: [PATCH 0/8] ASoC: mediatek: add MT6789 and MT6366 audio support
+
+This series adds mainline ASoC support for the MT6789 audio front-end
+with the MT6366 PMIC codec, the FourSemi FS1599 analog speaker
+amplifier and the MT6358/MT6366 accessory-detection headset jack on the
+Advan X1.
+
+The MT6789 AFE shares the MT8186 register map and audiosys clock gates,
+differing in AFE_AGENT_ON for the memory-interface enable bits and using
+the SCPSYS audio power domain instead of a mandatory TOPRGU reset.  The
+MT6366 codec needs an explicit LINEOUT power sequence to drive the
+external FS1599 amplifier, and the ACCDET block provides headset and
+button detection through the standard ASoC jack interface.
+
+The register data and DAI configuration were validated on Advan X1
+hardware in the predecessor stack; this rebased series is pending a
+board boot.
+
+Diky Vinus (8):
+  ASoC: dt-bindings: mediatek: add MT6789 AFE and MT6366 sound card
+  ASoC: dt-bindings: add FS1599 and MT6358 ACCDET bindings
+  ASoC: mediatek: mt8186: add MT6789 AFE and MT6366 sound card
+  ASoC: codecs: mt6358: add lineout power sequencing
+  ASoC: codecs: add FourSemi FS1599 speaker amplifier driver
+  ASoC: codecs: add MT6358/MT6366 ACCDET headset jack driver
+  ASoC: mediatek: mt6789: wire auxiliary speaker amp and ACCDET jack
+  ASoC: mediatek: mt8186: restore MT6789 AFE across system sleep
+
+ .../devicetree/bindings/mfd/mediatek,mt6397.yaml   |   7 +
+ .../devicetree/bindings/sound/foursemi,fs1599.yaml |  43 ++
+ .../bindings/sound/mediatek,mt6358-accdet.yaml     | 117 +++
+ .../sound/mediatek,mt6789-mt6366-sound.yaml        |  75 ++
+ .../devicetree/bindings/sound/mt8186-afe-pcm.yaml  |  20 +-
+ drivers/mfd/mt6397-core.c                          |  11 +
+ sound/soc/codecs/Kconfig                           |  23 +
+ sound/soc/codecs/Makefile                          |   4 +
+ sound/soc/codecs/fs1599.c                          | 328 +++++++++
+ sound/soc/codecs/mt6358-accdet.c                   | 813 +++++++++++++++++++++
+ sound/soc/codecs/mt6358-accdet.h                   |  25 +
+ sound/soc/codecs/mt6358.c                          | 150 +++-
+ sound/soc/mediatek/Kconfig                         |  11 +
+ sound/soc/mediatek/mt8186/Makefile                 |   1 +
+ sound/soc/mediatek/mt8186/mt6789-mt6366.c          | 354 ++++++++++
+ sound/soc/mediatek/mt8186/mt8186-afe-pcm.c         | 103 ++-
+ sound/soc/mediatek/mt8186/mt8186-reg.h             |   5 +
+ 17 files changed, 2076 insertions(+), 14 deletions(-)
+
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+-- 
+2.55.0

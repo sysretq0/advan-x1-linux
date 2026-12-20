@@ -204,6 +204,16 @@ CONFIG_USB_G_MULTI=n
 CONFIG_USB_G_HID=n
 CONFIG_USB_RAW_GADGET=n
 
+# --- Audio: MT6789 AFE + MT6366 codec + FS1599 amp + ACCDET -------------
+CONFIG_SOUND=y
+CONFIG_SND=y
+CONFIG_SND_SOC=y
+CONFIG_SND_SOC_MT8186=y
+CONFIG_SND_SOC_MT6789_MT6366=y
+CONFIG_SND_SOC_MT6358=y
+CONFIG_SND_SOC_FS1599=y
+CONFIG_SND_SOC_MT6358_ACCDET=y
+
 # --- hardening ----------------------------------------------------------
 # Keep /dev/mem hardened by default; opt in with an extra fragment.
 CONFIG_STRICT_DEVMEM=y

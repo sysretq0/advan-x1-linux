@@ -1,0 +1,61 @@
+From 9fc519da10dfbc9dd8257f42ddc9b7cf8ada66a0 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 15:45:00 +0000
+Subject: [PATCH] MAINTAINERS: add MT6789 audio entries
+
+Add maintainers entries for the MT6789 MT6366 audio machine driver,
+the MT6358/MT6366 ACCDET driver and the FourSemi FS1599 driver
+bindings.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ MAINTAINERS | 26 ++++++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 87e5994d1fe95..2b475e40615e9 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -10565,6 +10565,14 @@ F:	Documentation/devicetree/bindings/sound/foursemi,fs2105s.yaml
+ F:	sound/soc/codecs/fs-amp-lib.*
+ F:	sound/soc/codecs/fs210x.*
+ 
++FOURSEMI FS1599 AUDIO AMPLIFIER DRIVER
++M:	Diky Vinus <dikyvinus@gmail.com>
++L:	linux-sound@vger.kernel.org
++L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
++S:	Maintained
++F:	Documentation/devicetree/bindings/sound/foursemi,fs1599.yaml
++F:	sound/soc/codecs/fs1599.c
++
+ FPGA DFL DRIVERS
+ M:	Xu Yilun <yilun.xu@intel.com>
+ R:	Tom Rix <trix@redhat.com>
+@@ -17152,6 +17160,24 @@ S:	Maintained
+ F:	Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml
+ F:	drivers/nvmem/mt6358-efuse.c
+ 
++MEDIATEK MT6358/MT6366 ACCDET DRIVER
++M:	Diky Vinus <dikyvinus@gmail.com>
++L:	linux-sound@vger.kernel.org
++L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
++S:	Maintained
++F:	Documentation/devicetree/bindings/sound/mediatek,mt6358-accdet.yaml
++F:	sound/soc/codecs/mt6358-accdet.c
++F:	sound/soc/codecs/mt6358-accdet.h
++
++MEDIATEK MT6789 MT6366 AUDIO MACHINE DRIVER
++M:	Diky Vinus <dikyvinus@gmail.com>
++L:	linux-sound@vger.kernel.org
++L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
++S:	Maintained
++F:	Documentation/devicetree/bindings/sound/mediatek,mt6789-mt6366-sound.yaml
++F:	Documentation/devicetree/bindings/sound/mt8186-afe-pcm.yaml
++F:	sound/soc/mediatek/mt8186/mt6789-mt6366.c
++
+ MEDIATEK MT6366 PMIC THERMAL DRIVER
+ M:	Diky Vinus <dikyvinus@gmail.com>
+ L:	linux-pm@vger.kernel.org
+-- 
+2.47.3
+

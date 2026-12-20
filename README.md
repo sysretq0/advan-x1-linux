@@ -88,9 +88,11 @@ zones, socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS,
 haptic and power supplies after boot; `tools/bringup-check/haptic-test.py`
 plays the haptic test effect.
 
-Still deferred (documented, not in the series yet): camera, MMC (no SD card
-owned). Audio support is on the separate `bringup/audio` branch. Remaining
-display suspend/resume polish and vendor-quirk follow-ups are tracked in
+Audio support (MT6789 AFE, MT6366 codec, FS1599 speaker amplifier and
+MT6358/MT6366 ACCDET) is prepared on the `bringup/audio` branch pending a
+board boot. Still deferred (documented, not in the series yet): camera, MMC
+(no SD card owned). Remaining display suspend/resume polish and
+vendor-quirk follow-ups are tracked in
 [`docs/kernel.md`](docs/kernel.md#deferred-absorption-from-advan-x1-mainline).
 
 ## Quick start

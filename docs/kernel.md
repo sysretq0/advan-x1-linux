@@ -38,7 +38,8 @@ have been folded into the patches that introduce the code.
 | lvts | 0001-0008 | MT6789 LVTS binding, per-SoC infrastructure, controller data/OF match and LVTS/thermal-zone DTS |
 | cpufreq | 0001 | MT6789 CPU DVFS DTS |
 | power | 0001-0013 | Southchip prefix, SC89601A binding/quirk split/chip data, CW2217 fuel gauge driver/binding and board charging DTS |
-| maintainers | 0001 | MAINTAINERS entries for the files added by the series |
+| audio | 0001-0009 | MT6789 AFE/MT6366 sound card, MT6358 lineout, FS1599 speaker amp and MT6358/MT6366 ACCDET bindings/drivers and board DTS |
+| maintainers | 0001-0002 | MAINTAINERS entries for the files added by the series (incl. audio) |
 
 `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the final files from
 applying `patches/series` to upstream `master`.  The display series was
@@ -82,6 +83,11 @@ complete their consumers in the DT:
 - Charging, USB-C PD and battery gauging through the mainline `bq25890`
   driver (SC89601A compatible), `rt1711h`/TCPM and the CW2217 fuel gauge
   (`power/0013`).
+- Audio bring-up on the `bringup/audio` branch adds the MT6789 AFE,
+  MT6366 PMIC codec, FourSemi FS1599 speaker amplifier and MT6358/MT6366
+  ACCDET headset jack.  The register data and DAI configuration were
+  validated in the predecessor stack; this rebased series is pending a
+  board boot.
 
 `tools/bringup-check/bringup-check.sh` verifies the channels, thermal zones,
 socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS, haptic
