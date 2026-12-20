@@ -1,6 +1,6 @@
 # Upstream submission
 
-The MT6789 work is split into 23 self-contained series under `patches/`.
+The MT6789 work is split into 24 self-contained series under `patches/`.
 Every directory carries a cover letter (`0000-cover-letter.patch`) and
 numbered patches; cover letters are documentation only and are not listed in
 `patches/series`.  All series are based on upstream Linux `master` (commit
@@ -9,8 +9,7 @@ numbered patches; cover letters are documentation only and are not listed in
 Each series combines its DT bindings, driver changes and DTS companion; the
 base `arm64-dts/` series holds only the SoC/board skeleton, core clock/pinctrl
 nodes, ramoops and firmware carveouts.  Fixups are folded into the patches
-that introduce the code.  Audio is not part of this branch; it remains on
-`bringup/audio`.
+that introduce the code.  The `audio/` series is carried on this branch.
 
 ## Order and dependencies
 
@@ -217,6 +216,25 @@ Cc:
 - `linux-arm-kernel@lists.infradead.org`
 - `linux-kernel@vger.kernel.org`
 
+### audio
+
+To:
+- Liam Girdwood `<lgirdwood@gmail.com>`
+- Mark Brown `<broonie@kernel.org>`
+
+Cc:
+- Jaroslav Kysela `<perex@perex.cz>`
+- Takashi Iwai `<tiwai@suse.com>`
+- Lee Jones `<lee@kernel.org>` (MT6397 ACCDET MFD binding)
+- Rob Herring `<robh@kernel.org>`
+- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
+- Conor Dooley `<conor+dt@kernel.org>`
+- `devicetree@vger.kernel.org` (binding patches)
+- `linux-sound@vger.kernel.org`
+- `linux-mediatek@lists.infradead.org`
+- `linux-arm-kernel@lists.infradead.org`
+- `linux-kernel@vger.kernel.org`
+
 ## git send-email setup
 
 Repository commits are authored and signed by the CoreShift GitHub identity
@@ -291,7 +309,11 @@ The `mainline-next` branch is rebased onto upstream `master`:
   `Fixes:`/`Cc: stable` tags on the MT6358 VCDT and long-press reset fixes,
   LVTS per-SoC infrastructure split, thermal calibration documentation) are
   retained in the rebuilt series.
-- Audio bring-up remains on `bringup/audio` and is not part of this branch.
+- `audio/0001`-`0009`, `maintainers/0002`: the audio branch boots on hardware
+  (FS1599, `mt6358-sound`, MT6789 AFE, card0 `mt6789-mt6366` and ACCDET jack
+  probe).  The routing lives in the UCM2 HiFi profile under `tools/ucm2/`;
+  without it `Playback_1` fails with "no backend DAIs enabled".  End-to-end
+  playback with the profile installed is pending.
 
 Intentionally deferred because they need rework or design decisions:
 
@@ -374,10 +396,10 @@ provenance statement in the patch message:
 - [x] `dt_binding_check` and `dtbs_check` were clean for the original series;
       the DTS snapshot in `dts/` matches the applied tree.
 - [ ] Re-run `dt_binding_check` and `dtbs_check` on a machine with dtschema
-      before sending for the newly added PMIC/thermal/power bindings and DTS
-      patches (`input`, `adc`, `nvmem`, `thermal`, `lvts`, `leds`, `power`,
-      `display`, `arm64-dts`, etc.); the earlier pass did not cover every
-      newly added binding.
+      before sending for the newly added PMIC/thermal/power/audio bindings and
+      DTS patches (`input`, `adc`, `nvmem`, `thermal`, `lvts`, `leds`, `power`,
+      `audio`, `display`, `arm64-dts`, etc.); the earlier pass did not cover
+      every newly added binding.
 - [x] The board boots from a healthy rootfs. Display, touch and the SCP RV55
       sensorhub are hardware-verified and working; the display series boots
       the Gentoo f2fs rootfs to the Plasma Mobile desktop with correct colour
@@ -388,7 +410,9 @@ provenance statement in the patch message:
       manually), including PMIC/AP AUXADC, PMIC eFuse calibration, MT6789
       efuse/socinfo, 13 LVTS zones, CPU DVFS, AW3641E LED flash/torch, CW2217
       gauge, SC89601A charger, RT1711H Type-C/USB-C charging and
-      `regulator-haptic` vibration.
+      `regulator-haptic` vibration. The audio branch boot/probe is verified on
+      the same board (card0 `mt6789-mt6366`, FS1599, AFE and ACCDET jack);
+      playback with the UCM2 HiFi profile is still pending.
 - [ ] Provenance of the MediaTek-copyright files, the vendor-derived files
       listed above and the MT6366 PMIC thermal calibration derivation is
       resolved (permission and `Co-developed-by:` / sign-offs from the

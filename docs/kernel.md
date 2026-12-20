@@ -85,9 +85,17 @@ complete their consumers in the DT:
   (`power/0013`).
 - Audio bring-up on the `bringup/audio` branch adds the MT6789 AFE,
   MT6366 PMIC codec, FourSemi FS1599 speaker amplifier and MT6358/MT6366
-  ACCDET headset jack.  The register data and DAI configuration were
-  validated in the predecessor stack; this rebased series is pending a
-  board boot.
+  ACCDET headset jack.  Hardware boot is verified: FS1599 is detected at
+  `2-0034` (`id=0x0021 rev=0x24a1`), `mt6358-sound` and the MT6789 AFE probe
+  (41 DAIs), card0 `mt6789-mt6366` registers and the ACCDET `Headset Jack`
+  input device is created.  The kernel does not hardwire the AFE `DL1`/`ADDA`
+  mixer switches; without the ALSA UCM2 routing profile in `tools/ucm2/`
+  `Playback_1` fails with "no backend DAIs enabled".  The HiFi profile is
+  ported from the hardware-validated predecessor stack and caps
+  `Lineout Volume` at 8 (-200 mB) for FS1599 protection; end-to-end playback
+  with it installed is still pending on this branch.  See
+  [`docs/audio-bringup.md`](audio-bringup.md) and
+  [`docs/audio-speaker-protection.md`](audio-speaker-protection.md).
 
 `tools/bringup-check/bringup-check.sh` verifies the channels, thermal zones,
 socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS, haptic
@@ -98,10 +106,6 @@ were confirmed manually).  Verified on hardware: PMIC eFuse calibration
 CW2217 gauge, SC89601A charger and RT1711H Type-C charging, AW3641E LED
 flash/torch, and `regulator-haptic` vibration via an `FF_RUMBLE` effect on
 `/dev/input/event2` (`tools/bringup-check/haptic-test.py`).
-
-The audio bring-up (MT6789 AFE, MT6366 codec, FS1599 amplifier, ACCDET and
-UCM2 profile) is on the separate `bringup/audio` branch and is not part of
-`mainline-next`.
 
 Notes:
 
@@ -198,8 +202,9 @@ ownership.
   touchscreen, SCP RV55 remoteproc and SCP sensorhub IIO drivers, PMIC keys,
   MT6789 keypad, AP/PMIC AUXADC, MTK efuse, MT6358 PMIC eFuse, MT6366 PMIC
   thermal, generic-adc-thermal NTC, AW3641E LED flash, MT6789 LVTS,
-  `regulator-haptic`, CPU DVFS (`mediatek,cpufreq-hw`) and the battery/
-  charger/Type-C stack (CW2217 gauge, SC89601A charger, RT1711H TCPM).
+  `regulator-haptic`, CPU DVFS (`mediatek,cpufreq-hw`), the battery/
+  charger/Type-C stack (CW2217 gauge, SC89601A charger, RT1711H TCPM) and
+  the audio stack (MT6789 AFE/MT6366 codec, FS1599 amp, ACCDET).
 - `mobile-perf.configfrag` - distro policy: uclamp, PSI, MGLRU, built-in
   zram/zswap (lz4/zstd backends for systemd-zram-generator), compressed
   firmware and AF_ALG crypto, LSM/hardening baseline, BBR, nftables NAT,

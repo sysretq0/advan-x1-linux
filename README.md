@@ -5,13 +5,12 @@ Mainline Linux bootstrap for the **Advan X1** (MediaTek **MT6789 / Helio G99**,
 on upstream Linux, with a distro-neutral build/deploy layer.
 
 The `mainline-next` branch is based on **upstream Linux `master`** (commit
-`64d0b2eb8742862beb59c400a33fafcf924f1165`, tracked by `LINUX_REF=master`). The
-audio bring-up remains on the separate `bringup/audio` branch and is not part
-of this branch.
+`64d0b2eb8742862beb59c400a33fafcf924f1165`, tracked by `LINUX_REF=master`); the
+audio bring-up is carried here on `bringup/audio`.
 
 This repository is the distro-facing layer:
 
-- `patches/` - 23 self-contained MT6789 series, applied in the order listed in
+- `patches/` - 24 self-contained MT6789 series, applied in the order listed in
   `patches/series`. Each series carries its DT bindings, driver changes and
   device-tree companion together; the `arm64-dts` series holds only the base
   SoC/board, ramoops and firmware carveouts. Every series has a cover letter
@@ -27,8 +26,13 @@ This repository is the distro-facing layer:
   pre-switch and emergency stages; artifacts in `/run/boot-debug/` survive
   `switch_root`).
 - `.github/workflows/` - cached CI (kernel build + patch checks).
-- `docs/` - bring-up log (`display-bringup.md`), kernel/series notes
-  (`kernel.md`) and upstream submission notes (`submission.md`).
+- `docs/` - bring-up logs (`display-bringup.md`, `audio-bringup.md`),
+  FS1599 speaker protection notes (`audio-speaker-protection.md`),
+  kernel/series notes (`kernel.md`) and upstream submission notes
+  (`submission.md`).
+- `tools/ucm2/` and `tools/pipewire/` - ALSA UCM2 HiFi routing profile and
+  optional PipeWire/WirePlumber latency drop-ins for the `mt6789-mt6366`
+  sound card.
 - `tools/display-debug/` - rootfs-side debug tooling: the DRM commit
   sampler (records the plane formats and blend modes the compositor
   commits - evidence the initramfs hooks cannot see), the capture service
@@ -55,6 +59,7 @@ Boot-critical support in this series is silicon-verified:
 | Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop with correct colour; `patches/display/` is a 35-patch series (prep fixes, bindings, mmsys/mutex/GCE, DDP/DSC, DSI/PHY, ICNL9922C panel, support buses and full DT wiring); see `docs/display-bringup.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
 | Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); SCP + sensorhub series works on hardware, upstream cleanup still pending |
+| Audio (MT6789 AFE / MT6366 / FS1599 / ACCDET) | boots, playback pending | `bringup/audio` boot log: card0 `mt6789-mt6366`, FS1599 detected at `2-0034`, AFE 41 DAIs, `Headset Jack` input registered; DAPM playback requires the UCM2 profile in `tools/ucm2/` (without it `Playback_1` reports no backend DAIs); see `docs/audio-bringup.md` |
 
 The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series pass checkpatch,
 `dt_binding_check`, `dtbs_check` and a cross compile; the whole stack applies
@@ -89,9 +94,16 @@ haptic and power supplies after boot; `tools/bringup-check/haptic-test.py`
 plays the haptic test effect.
 
 Audio support (MT6789 AFE, MT6366 codec, FS1599 speaker amplifier and
-MT6358/MT6366 ACCDET) is prepared on the `bringup/audio` branch pending a
-board boot. Still deferred (documented, not in the series yet): camera, MMC
-(no SD card owned). Remaining display suspend/resume polish and
+MT6358/MT6366 ACCDET) is carried on this branch. Hardware boot is
+verified: FS1599 is detected, `mt6358-sound` and the MT6789 AFE probe, the
+`mt6789-mt6366` card registers and the ACCDET `Headset Jack` input device is
+created. Playback needs the ALSA mixer routing in the UCM2 profile under
+`tools/ucm2/` (the kernel does not hardwire the AFE `DL1` switches); without
+it `Playback_1` fails with "no backend DAIs enabled". End-to-end playback
+with the profile installed is still to be confirmed on this branch; see
+`docs/audio-bringup.md` and `docs/audio-speaker-protection.md`. Still
+deferred (documented, not in the series yet): camera, MMC (no SD card
+owned). Remaining display suspend/resume polish and
 vendor-quirk follow-ups are tracked in
 [`docs/kernel.md`](docs/kernel.md#deferred-absorption-from-advan-x1-mainline).
 

@@ -16,8 +16,12 @@ external FS1599 amplifier, and the ACCDET block provides headset and
 button detection through the standard ASoC jack interface.
 
 The register data and DAI configuration were validated on Advan X1
-hardware in the predecessor stack; this rebased series is pending a
-board boot.
+hardware in the predecessor stack; this rebased series has now been
+booted on an Advan X1, where the FS1599, mt6358-sound codec, MT6789 AFE
+(41 DAIs), card0 mt6789-mt6366 and ACCDET jack all probe and register.
+Playback needs the ALSA UCM2 mixer routing profile because the AFE DL1
+switches default off; the HiFi profile is under tools/ucm2/, and
+end-to-end playback with it installed is still pending.
 
 Diky Vinus (8):
   ASoC: dt-bindings: mediatek: add MT6789 AFE and MT6366 sound card
