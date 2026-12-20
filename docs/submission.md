@@ -1,10 +1,11 @@
 # Upstream submission
 
-The MT6789 work is split into sixteen series under `patches/`.
+The MT6789 work is split into nineteen series under `patches/`.
 Each directory is a standalone series with `base-commit: v7.4-rc6`.
 The existing base series carry their own cover letter
-(`0000-cover-letter.patch`); the newer SPI, touch, SCP, sensorhub, input, adc
-and nvmem series still need cover letters and per-patch numbering before sending. Cover
+(`0000-cover-letter.patch`); the newer SPI, touch, SCP, sensorhub, input, adc,
+iio, nvmem, soc and thermal series still need cover letters and per-patch
+numbering before sending. Cover
 letters are documentation only and are not listed in `patches/series`; the
 `base-commit` is the v7.4-rc6 commit hash
 `292ac9b693fa0ccb541abb54c60a8507507ce364`.
@@ -20,15 +21,18 @@ letters are documentation only and are not listed in `patches/series`; the
 | 5 | `ufs/` | 1 | UFS host binding |
 | 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
 | 7 | `watchdog/` | 1 | MTK watchdog binding |
-| 8 | `arm64-dts/` | 17 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad |
+| 8 | `arm64-dts/` | 18 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC thermal zones |
 | 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 | 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (depends on display panel label) |
 | 12 | `scp/` | 2 | MT6789 SCP RV55 remoteproc |
 | 13 | `sensorhub/` | 3 | MT6789 SCP sensorhub IIO |
-| 14 | `input/` | 2 | MT6366 PMIC keys and MT6789 keypad compatibles |
+| 14 | `input/` | 3 | MT6366 PMIC keys and MT6789 keypad compatibles; MT6358 long-press reset fix |
 | 15 | `adc/` | 2 | MT6366 PMIC AUXADC and MT6789 AP AUXADC compatibles |
-| 16 | `nvmem/` | 1 | MT6789 efuse compatible |
+| 16 | `iio/` | 1 | MT6358 VCDT request bit fix |
+| 17 | `nvmem/` | 3 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding and driver |
+| 18 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
+| 19 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
 the GPU/watchdog compatibles and the input/adc/nvmem bindings), so send it

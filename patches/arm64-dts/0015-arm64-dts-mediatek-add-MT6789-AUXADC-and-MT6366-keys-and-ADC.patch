@@ -9,7 +9,7 @@ advan-x1 PMIC node.
 
 The MT6789 AUXADC uses the MT6765 register set with the already described
 infracfg_ao AUXADC gate. The MT6366 PMIC AUXADC and keys use the MT6358
-register sets. The key node keeps the stock keycodes: KEY_POWER for the
+register sets. The key node uses the board keycodes: KEY_POWER for the
 power key with wakeup support and KEY_VOLUMEUP for the second key.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>

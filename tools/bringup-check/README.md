@@ -1,12 +1,15 @@
 # Bring-up peripheral check
 
-`bringup-check.sh` verifies the DT/config-only peripherals added on `main`:
+`bringup-check.sh` verifies the MT6789/MT6366 peripheral stack added on `main`:
 
-- MT6789 AP AUXADC (`mt6577_auxadc`, IIO device at `11001000`)
-- MT6366 PMIC AUXADC (`mt6359_auxadc`, IIO device name `MT6358`)
+- MT6789 efuse (`nvmem_mtk-efuse`) + `mtk-socinfo` (`MT6789`, `Helio G99`)
+- MT6789 AP AUXADC (`mt6577_auxadc`) channels 0/1 wired to the
+  `ap-ntc-thermal` and `ltepa-ntc-thermal` generic-adc-thermal zones
+- MT6358/MT6366 PMIC eFuse (`nvmem-mt6358-efuse`) calibration cell
+- MT6366 PMIC AUXADC (`mt6359_auxadc`) PMU/VCORE/VPROC/VGPU channels wired to
+  the `mt6366-pmic-thermal` zones
 - MT6366 PMIC keys (`mtk-pmic-keys`: `KEY_POWER`, `KEY_VOLUMEUP`)
 - MT6789 keypad (`mt6779-keypad`: `KEY_VOLUMEDOWN`)
-- MT6789 efuse (`nvmem_mtk-efuse`)
 
 ## Run after booting the kernel
 
@@ -14,9 +17,10 @@
 sudo /path/to/bringup-check.sh --log /tmp/bringup-check.txt
 ```
 
-The script checks the IIO devices and reads channels, reads the efuse through
-nvmem, finds both input devices (`mtk-pmic-keys` and `mt6779-keypad`), and
-asks you to press the keys while `evtest --grab` captures them:
+The script checks the IIO devices and wired channels, reads the efuse cells
+through nvmem, validates the six thermal zones and socinfo, finds both input
+devices (`mtk-pmic-keys` and `mt6779-keypad`), and asks you to press the keys
+while `evtest --grab` captures them:
 
 1. on `mtk-pmic-keys`: press Volume Up, then short-press Power
 2. on `mt6779-keypad`: press Volume Down
@@ -30,7 +34,7 @@ debug hooks:
 
 ```sh
 # add rd.debug=all (or rd.debug=peripherals) on the kernel command line
-# artifact: /run/boot-debug/post-modules.60-peripherals.sh.log
+# artifact: /run/boot-debug/post-modules.peripherals.txt
 ```
 
 Volume Down is not a PMIC key on the Advan X1: the MT6366 PMIC exposes Power

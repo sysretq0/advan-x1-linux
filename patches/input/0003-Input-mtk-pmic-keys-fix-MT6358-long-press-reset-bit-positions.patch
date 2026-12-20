@@ -1,0 +1,46 @@
+From 80bd34be368aa835c038ac904e989bdd14da53da Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 08:30:00 +0000
+Subject: [PATCH] Input: mtk-pmic-keys: fix MT6358 long-press reset bit positions
+
+On MT6358 and MT6366, TOP_RST_MISC places the power/home key reset
+enables at bits 9 and 8 and the long-press duration at bits 13:12.
+The MT6397 bit positions cleared the reset enables when the long-press
+duration was programmed, disabling the hardware long-press reset.
+
+Use the MT6358-specific bit positions in mt6358_regs.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+diff --git a/drivers/input/keyboard/mtk-pmic-keys.c b/drivers/input/keyboard/mtk-pmic-keys.c
+index 6f14318f3..422a1f429 100644
+--- a/drivers/input/keyboard/mtk-pmic-keys.c
++++ b/drivers/input/keyboard/mtk-pmic-keys.c
+@@ -29,6 +29,10 @@
+ #define MTK_PMIC_MT6331_PWRKEY_RST	BIT(9)
+ #define MTK_PMIC_MT6331_HOMEKEY_RST	BIT(8)
+ 
++#define MTK_PMIC_MT6358_RST_DU_MASK	GENMASK(13, 12)
++#define MTK_PMIC_MT6358_PWRKEY_RST	BIT(9)
++#define MTK_PMIC_MT6358_HOMEKEY_RST	BIT(8)
++
+ #define MTK_PMIC_PWRKEY_INDEX	0
+ #define MTK_PMIC_HOMEKEY_INDEX	1
+ #define MTK_PMIC_MAX_KEY_COUNT	2
+@@ -110,13 +114,13 @@ static const struct mtk_pmic_regs mt6358_regs = {
+ 	.keys_regs[MTK_PMIC_PWRKEY_INDEX] =
+ 		MTK_PMIC_KEYS_REGS(MT6358_TOPSTATUS,
+ 				   0x2, MT6358_PSC_TOP_INT_CON0, 0x5,
+-				   MTK_PMIC_PWRKEY_RST),
++				   MTK_PMIC_MT6358_PWRKEY_RST),
+ 	.keys_regs[MTK_PMIC_HOMEKEY_INDEX] =
+ 		MTK_PMIC_KEYS_REGS(MT6358_TOPSTATUS,
+ 				   0x8, MT6358_PSC_TOP_INT_CON0, 0xa,
+-				   MTK_PMIC_HOMEKEY_RST),
++				   MTK_PMIC_MT6358_HOMEKEY_RST),
+ 	.pmic_rst_reg = MT6358_TOP_RST_MISC,
+-	.rst_lprst_mask = MTK_PMIC_RST_DU_MASK,
++	.rst_lprst_mask = MTK_PMIC_MT6358_RST_DU_MASK,
+ 	.key_release_irq = true,
+ };
+ 
