@@ -248,6 +248,60 @@ git send-email --dry-run \
 `git send-email` asks for the SMTP password unless it is in a credential
 store. Use `--smtp-server` to test against a local MTA instead.
 
+## Review fixes and deferred follow-ups
+
+The current mainline/LKML review pass folded these mechanical fixes into the
+series:
+
+- `thermal/0001`/`0002` and `arm64-dts/0018`: fixed the binding example's
+  missing `adc` label, referenced `thermal-sensor.yaml#`, renamed the calibration
+  cell to `calibration`, and replaced the `__free(kfree)` error path with
+  explicit `kfree()` plus little-endian/unaligned-safe eFuse reads.
+- `nvmem/0002`/`0003`: dropped the uninstantiable `mediatek,mt6359p-efuse`
+  compatible and made the eFuse read callback endian/alignment-safe.
+- `power/0001`: added the missing `usb-otg-vbus` child schema to
+  `bq25890.yaml` so `arm64-dts/0023` validates, and updated the title.
+- `power/0004`: validate that `cellwise,battery-profile` is exactly 80 bytes
+  before reading it.
+- `arm64-dts/0015`: renamed the volume-up PMIC key child from `home` to
+  `key-volume-up`.
+- `thermal/0004`: removed the board-specific `Advan X1` comment from the
+  generic LVTS driver.
+
+These review items are intentionally deferred because they need rework or
+design decisions rather than mechanical edits:
+
+- `power/0002` (bq25890 SC89601A): fix the work/IRQ lifetime (work is
+  initialized after the IRQ request, devm cleanup runs before IRQ release, and
+  notifier registration can unwind without cleanup), remove the positional
+  `num_properties` hack, and split the SC89601A policy/quirks (VINDPM, BC1.2,
+  OTG sequencing, TS hiding, TCPM tracking, skip-reset) into justified patches
+  or chip-data operations before sending.
+- `thermal/0004` (LVTS): split MT6789 support, V5 manual-RCK calibration,
+  STAGE3 hardware reboot, zero-MSR retry, settle delay, and the generic
+  `LVTS_CALSCALE` write into separate patches; add `Fixes:` for the CALSCALE
+  fix and document provenance of the command/calibration tables.
+- `nvmem/0002`/`0003`: the MFD `efuse` node duplicates the standalone binding;
+  replace it with `$ref` while preserving `mt6323-efuse` support, and consider
+  a `mediatek,mt6366-efuse` fallback-compatible consistent with the other
+  MT6366 PMIC children.
+- `arm64-dts/0015-0018`: fold the AUXADC interrupt drop, efuse window shrink,
+  and `input.h` include cleanup into the first patches for per-patch
+  bisectability; decide whether monitor-only thermal zones need trips (they
+  currently log `No trip points found`); keep node ordering/naming cleanup
+  separate.
+- `thermal/0002`: document the origin of the MT6366 calibration constants and
+  fallback values (`1681`/`1863`/`1600`/`50`/`53`) and whether missing
+  calibration may continue to fall back to them.
+- `power/0004`: verify whether CW2215 uses the same chip ID (`0xa0`) as CW2217,
+  or drop the CW2215 compatible.
+- `iio/0001`, `input/0003`: add `Fixes:` and `Cc: stable@vger.kernel.org` once
+  the originating upstream commits are identified.
+- `power/0001`: the new Southchip vendor prefix could be split into its own
+  vendor-prefixes patch.
+- Add MAINTAINERS entries for new drivers/bindings and cover letters/per-patch
+  numbering before sending; resolve the MediaTek provenance noted below.
+
 ## Pre-send checklist
 
 - [x] `patches/series` applies cleanly to `v7.4-rc6` / current mainline.

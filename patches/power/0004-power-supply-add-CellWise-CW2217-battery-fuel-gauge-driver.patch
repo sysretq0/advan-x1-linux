@@ -45,10 +45,10 @@ index f3c0d1006..66e630388 100644
  obj-$(CONFIG_BATTERY_DS2781)	+= ds2781_battery.o
 diff --git a/drivers/power/supply/cw2217_battery.c b/drivers/power/supply/cw2217_battery.c
 new file mode 100644
-index 000000000..46710d05c
+index 000000000..06a3a90a3
 --- /dev/null
 +++ b/drivers/power/supply/cw2217_battery.c
-@@ -0,0 +1,468 @@
+@@ -0,0 +1,478 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * CellWise CW2215/CW2217 Battery Fuel Gauge driver
@@ -458,13 +458,23 @@ index 000000000..46710d05c
 +		return dev_err_probe(cw->dev, -ENODEV,
 +				     "unexpected chip ID 0x%02x\n", val);
 +
-+	ret = device_property_read_u8_array(cw->dev, "cellwise,battery-profile",
-+					    cw->profile, sizeof(cw->profile));
-+	if (!ret)
++	ret = device_property_count_u8(cw->dev, "cellwise,battery-profile");
++	if (ret < 0) {
++		cw->has_profile = false;
++	} else if (ret != CW2217_PROFILE_SIZE) {
++		return dev_err_probe(cw->dev, -EINVAL,
++				     "cellwise,battery-profile must be %d bytes\n",
++				     CW2217_PROFILE_SIZE);
++	} else {
++		ret = device_property_read_u8_array(cw->dev,
++						    "cellwise,battery-profile",
++						    cw->profile,
++						    sizeof(cw->profile));
++		if (ret)
++			return dev_err_probe(cw->dev, ret,
++					     "invalid cellwise,battery-profile\n");
 +		cw->has_profile = true;
-+	else if (ret != -EINVAL)
-+		return dev_err_probe(cw->dev, ret,
-+				     "invalid cellwise,battery-profile\n");
++	}
 +
 +	ret = cw2217_init(cw);
 +	if (ret)

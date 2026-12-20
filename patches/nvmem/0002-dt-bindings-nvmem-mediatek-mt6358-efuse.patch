@@ -10,10 +10,10 @@ described with a fixed-layout nvmem-layout for its calibration cells.
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml b/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml
-index 055625362..b0e722647 100644
+index 055625362..ee6bb96e5 100644
 --- a/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml
 +++ b/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml
-@@ -180,7 +180,10 @@ properties:
+@@ -180,7 +180,9 @@ properties:
  
      properties:
        compatible:
@@ -21,16 +21,15 @@ index 055625362..b0e722647 100644
 +        enum:
 +          - mediatek,mt6323-efuse
 +          - mediatek,mt6358-efuse
-+          - mediatek,mt6359p-efuse
  
        nvmem-layout:
          $ref: /schemas/nvmem/layouts/nvmem-layout.yaml#
 diff --git a/Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml b/Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml
 new file mode 100644
-index 000000000..74ad80d5f
+index 000000000..f2dcac0c3
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,45 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -54,7 +53,6 @@ index 000000000..74ad80d5f
 +  compatible:
 +    enum:
 +      - mediatek,mt6358-efuse
-+      - mediatek,mt6359p-efuse
 +
 +required:
 +  - compatible

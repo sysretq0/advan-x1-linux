@@ -11,10 +11,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/Documentation/devicetree/bindings/thermal/mediatek,mt6366-pmic-thermal.yaml b/Documentation/devicetree/bindings/thermal/mediatek,mt6366-pmic-thermal.yaml
 new file mode 100644
-index 000000000..c5424ee55
+index 000000000..54a9a6731
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/thermal/mediatek,mt6366-pmic-thermal.yaml
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,93 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -31,6 +31,9 @@ index 000000000..c5424ee55
 +  the PMU die, and the VCORE, VPROC and VGPU bucks. They are sampled through
 +  the MT6358/MT6366 PMIC AUXADC and calibrated with per-unit slope and
 +  intercept data stored in the PMIC eFuse.
++
++allOf:
++  - $ref: thermal-sensor.yaml#
 +
 +properties:
 +  compatible:
@@ -55,7 +58,7 @@ index 000000000..c5424ee55
 +    description: Phandle to the 12-byte PMIC thermal calibration cell
 +
 +  nvmem-cell-names:
-+    const: mt6366_e_data
++    const: calibration
 +
 +  "#thermal-sensor-cells":
 +    const: 1
@@ -73,7 +76,7 @@ index 000000000..c5424ee55
 +    #include <dt-bindings/iio/adc/mediatek,mt6358-auxadc.h>
 +
 +    pmic {
-+        adc {
++        adc: adc {
 +            compatible = "mediatek,mt6358-auxadc";
 +            #io-channel-cells = <1>;
 +        };
@@ -101,7 +104,7 @@ index 000000000..c5424ee55
 +                      <&adc MT6358_AUXADC_VGPU_TEMP>;
 +        io-channel-names = "pmu", "vcore", "vproc", "vgpu";
 +        nvmem-cells = <&thermal_cali>;
-+        nvmem-cell-names = "mt6366_e_data";
++        nvmem-cell-names = "calibration";
 +        #thermal-sensor-cells = <1>;
 +    };
 +...
