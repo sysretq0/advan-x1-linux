@@ -121,6 +121,12 @@ CONFIG_MTK_SCP_RV55=y
 CONFIG_IIO=y
 CONFIG_IIO_MTK_SCP_SENSORHUB=y
 
+# --- PMIC keys, aux ADCs and efuse --------------------------------------
+CONFIG_KEYBOARD_MTK_PMIC=y
+CONFIG_MEDIATEK_MT6577_AUXADC=y
+CONFIG_MEDIATEK_MT6359_AUXADC=y
+CONFIG_NVMEM_MTK_EFUSE=y
+
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y
