@@ -255,14 +255,22 @@ store. Use `--smtp-server` to test against a local MTA instead.
       warnings, the pinctrl pin-table `MTK_PIN(` CHECKs, the `display/0052`
       alignment CHECKs and four intentional `udelay()` CHECKs in atomic paths
       remain.
-- [x] `dt_binding_check` and `dtbs_check` are clean.
+- [x] `dt_binding_check` and `dtbs_check` are clean for the original series.
+- [ ] Run `dt_binding_check` and `dtbs_check` for the newly added LVTS,
+      AW3641E, CW2217/SC89601A and arm64-dts updates on a machine with
+      dtschema before sending.
 - [x] The board boots from a healthy rootfs and the result is quoted in the
       cover letter ("Tested-by" only if someone else ran it). The display
       series boots the Gentoo f2fs rootfs to the Plasma Mobile desktop with
       correct colour after the 1024-entry gamma LUT fix (`display/0061`).
       Display, touch and the SCP RV55 sensorhub are hardware-verified and
       working; the SCP/sensorhub series still needs upstream cleanup before
-      it is ready to send.
+      it is ready to send. The small-peripheral stack is also hardware-verified:
+      bringup-check reports 30 passed / 0 failed / 2 skipped (`evtest` missing;
+      keys tested manually), including PMIC/AP AUXADC, PMIC eFuse calibration,
+      MT6789 efuse/socinfo, 13 LVTS zones, CPU DVFS, AW3641E LED flash/torch,
+      CW2217 gauge, SC89601A charger, RT1711H Type-C/USB-C charging and
+      `regulator-haptic` vibration.
 - [ ] Provenance of the MediaTek-copyright files is resolved (permission
       and `Co-developed-by:` / sign-offs from the original authors).
 - [x] Each cover letter has a real subject, a summary and `base-commit`.

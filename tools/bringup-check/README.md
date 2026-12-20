@@ -12,7 +12,8 @@
 - MT6789 LVTS thermal controller (13 zones: CPU/GPU/SOC/MD)
 - CPU DVFS (`mtk-cpufreq-hw`, policy0/policy6 driver, frequency tables and
   current frequencies)
-- MT6366 vibrator (`regulator-haptic` input device)
+- MT6366 vibrator (`regulator-haptic` input device, tested with an `FF_RUMBLE`
+  effect via `haptic-test.py`)
 - CW2217 battery fuel gauge, SC89601A charger (`bq25890`) and RT1711H Type-C
   port/TCPM, plus the `usb-otg-vbus` regulator
 - MT6366 PMIC keys (`mtk-pmic-keys`: `KEY_POWER`, `KEY_VOLUMEUP`)
@@ -38,6 +39,21 @@ so the Power key press is not sent to the desktop session. Use `--no-keys` for
 a non-interactive presence/read check, and `--led-test` to run the LED
 torch-on/off (1 s) and flash-strobe (250 ms) cycle and verify the rear LED
 visibly lights.
+
+The haptic FF `regulator-haptic` input device is only presence-checked by
+`bringup-check.sh`; exercise the motor separately with:
+
+```sh
+sudo python3 /path/to/haptic-test.py /dev/input/event2 800
+```
+
+The device should vibrate for 800 ms. The same test can be run with
+`fftest /dev/input/event2` when `app-misc/joystick` is installed.
+
+Hardware validation on the Advan X1 reports **30 passed, 0 failed, 2 skipped**
+(the skips are only the optional `evtest` key-press checks; keys were verified
+manually, LED flash/torch from Plasma Mobile, USB-C charging with a real
+charger, and haptic vibration with `haptic-test.py`).
 
 A boot-time, non-interactive snapshot is also available from the initramfs
 debug hooks:
