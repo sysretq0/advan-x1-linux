@@ -125,3 +125,6 @@ nvmem/0003-nvmem-add-MediaTek-MT6358-MT6366-PMIC-eFuse-driver.patch
 thermal/0001-dt-bindings-thermal-mediatek-mt6366-pmic-thermal.patch
 thermal/0002-thermal-mediatek-add-MT6366-PMIC-thermal-sensor-driver.patch
 arm64-dts/0018-arm64-dts-mediatek-add-MT6789-efuse-cells-and-ADC-thermal-consumers.patch
+leds/0001-dt-bindings-leds-sgm3140-add-Awinic-AW3641E.patch
+leds/0002-leds-sgm3140-add-Awinic-AW3641E-compatible-and-optional-vin-supply.patch
+arm64-dts/0019-arm64-dts-mediatek-advan-x1-add-AW3641E-LED-flash.patch

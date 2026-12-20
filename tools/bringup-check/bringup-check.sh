@@ -7,11 +7,12 @@
 #   - MT6789 AP AUXADC      (mt6577_auxadc) -> 2 board NTC thermal zones
 #   - MT6366 PMIC eFuse     (nvmem-mt6358-efuse)
 #   - MT6366 PMIC AUXADC    (mt6359_auxadc) -> 4 PMIC thermal zones
+#   - Awinic AW3641E LED flash/torch (leds-sgm3140)
 #   - MT6366 PMIC keys      (mtk-pmic-keys: power + volume up)
 #   - MT6789 keypad         (mt6779-keypad: volume down)
 #
 # Run as root after booting the kernel:
-#   ./bringup-check.sh [--no-keys] [--log FILE]
+#   ./bringup-check.sh [--no-keys] [--led-test] [--log FILE]
 #
 # Without --no-keys (or when not on a tty) the script asks you to press the
 # keys while evtest grabs the input device, so key events are verified rather
@@ -20,14 +21,16 @@
 set -u
 
 TEST_KEYS=1
+TEST_LED=0
 LOGFILE=
 KEY_WAIT=60
 
 usage() {
 	cat <<EOF
-Usage: $0 [--no-keys] [--log FILE] [--key-wait SECONDS]
+Usage: $0 [--no-keys] [--led-test] [--log FILE] [--key-wait SECONDS]
 
   --no-keys          skip the interactive evtest key-press test
+  --led-test         run the AW3641E torch/flash hardware exercise
   --log FILE         also write the report to FILE
   --key-wait SECS    seconds to wait for key presses (default: $KEY_WAIT)
 EOF
@@ -37,6 +40,9 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 	--no-keys)
 		TEST_KEYS=0
+		;;
+	--led-test)
+		TEST_LED=1
 		;;
 	--log)
 		shift
@@ -424,6 +430,82 @@ check_efuse() {
 	esac
 }
 
+check_led() {
+	report ""
+	report "== AW3641E LED flash/torch =="
+	led=
+	for d in /sys/class/leds/*; do
+		[ -d "$d" ] || continue
+		case "${d##*/}" in
+		white:flash)
+			led=$d
+			break
+			;;
+		esac
+	done
+	if [ -z "${led:-}" ]; then
+		for d in /sys/class/leds/*; do
+			[ -d "$d" ] || continue
+			case "${d##*/}" in
+			*:flash) led=$d; break ;;
+			esac
+		done
+	fi
+	if [ -z "${led:-}" ]; then
+		bad "LED flash class device not found (expected white:flash); check dmesg for leds-sgm3140"
+		return
+	fi
+	ok "LED class device present: $led"
+
+	for f in brightness flash_strobe flash_timeout max_flash_timeout \
+		max_brightness; do
+		if [ ! -e "$led/$f" ]; then
+			bad "LED attribute missing: $f"
+			return
+		fi
+	done
+	ok "LED flash attributes present"
+
+	max=$(cat "$led/max_flash_timeout" 2>/dev/null)
+	if is_uint "$max" && [ "$max" -gt 0 ]; then
+		ok "LED flash max timeout: ${max}us"
+	else
+		bad "LED flash max timeout invalid: '$max'"
+	fi
+
+	if [ "$TEST_LED" -ne 1 ]; then
+		info "torch/flash not exercised; rerun with --led-test to pulse the LED"
+		return
+	fi
+	if [ ! -w "$led/brightness" ] || [ ! -w "$led/flash_strobe" ]; then
+		bad "LED sysfs attributes not writable (run as root?)"
+		return
+	fi
+	if printf '1\n' > "$led/brightness" 2>/dev/null; then
+		sleep 1
+		printf '0\n' > "$led/brightness" 2>/dev/null
+		val=$(cat "$led/brightness" 2>/dev/null)
+		if [ "$val" = "0" ]; then
+			ok "LED torch on/off cycle completed (verify it lit)"
+		else
+			bad "LED torch did not turn off (brightness='$val')"
+		fi
+	else
+		bad "failed to enable LED torch"
+	fi
+	if printf '1\n' > "$led/flash_strobe" 2>/dev/null; then
+		sleep 1
+		state=$(cat "$led/flash_strobe" 2>/dev/null)
+		if [ "$state" = "0" ]; then
+			ok "LED flash strobe completed and cleared (verify pulse)"
+		else
+			bad "LED flash strobe did not clear (flash_strobe='$state')"
+		fi
+	else
+		bad "failed to trigger LED flash strobe"
+	fi
+}
+
 check_inputs() {
 	report ""
 	report "== Input devices =="
@@ -454,6 +536,7 @@ report "date: $(date 2>/dev/null || echo unknown)"
 check_ap_auxadc
 check_pmic_auxadc
 check_efuse
+check_led
 check_inputs
 
 report ""
@@ -461,7 +544,7 @@ report "Summary: $PASS passed, $FAIL failed, $SKIP skipped"
 if [ "$FAIL" -ne 0 ]; then
 	report "Relevant dmesg:"
 	dmesg 2>/dev/null |
-		grep -Ei 'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal' |
+		grep -Ei 'auxadc|pmic-keys|mtk-pmic|keypad|efuse|mt6358|mtk-socinfo|thermal|sgm3140|led' |
 		tail -n 40 | sed 's/^/  /'
 	exit 1
 fi

@@ -134,6 +134,10 @@ CONFIG_MTK_THERMAL=y
 CONFIG_MTK_MT6366_THERMAL=y
 CONFIG_GENERIC_ADC_THERMAL=y
 
+# --- rear LED flash/torch (Awinic AW3641E) --------------------------------
+CONFIG_LEDS_CLASS_FLASH=y
+CONFIG_LEDS_SGM3140=y
+
 # --- root filesystem / block basics -------------------------------------
 CONFIG_DEVTMPFS=y
 CONFIG_DEVTMPFS_MOUNT=y
