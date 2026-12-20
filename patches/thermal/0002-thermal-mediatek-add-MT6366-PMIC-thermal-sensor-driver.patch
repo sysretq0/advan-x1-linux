@@ -11,8 +11,9 @@ per-unit slope/intercept calibration from the PMIC eFuse.
 The nominal calibration factors (1681 for the PMU die channel and 1863
 for the three buck channels), the 1600 o_vts fallback, the 50 initial
 degc_cali fallback and the 53 degc_cali replacement for out-of-range
-eFuse data match MediaTek's downstream MT6366 PMIC thermal driver for
-this device.
+eFuse data match MediaTek's downstream kernel for this device
+(drivers/thermal/mediatek/pmic_temp.c: mt6366_cali_data[],
+mt6366_pmic_tz_data and mt6366_get_cali_data()).
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 
@@ -47,7 +48,7 @@ new file mode 100644
 index 000000000..03632ad51
 --- /dev/null
 +++ b/drivers/thermal/mediatek/mt6366_thermal.c
-@@ -0,0 +1,251 @@
+@@ -0,0 +1,253 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6366 PMIC 4-channel thermal sensor driver.
@@ -109,7 +110,9 @@ index 000000000..03632ad51
 + * is applied, and as the fallback when the cell is unavailable.  The
 + * 1681/1863 factors, the 1600 o_vts fallback, the 50 initial degc_cali
 + * fallback and the 53 degc_cali substitution for out-of-range eFuse data
-+ * match MediaTek's downstream MT6366 PMIC thermal driver for this device.
++ * match MediaTek's downstream kernel for this device
++ * (drivers/thermal/mediatek/pmic_temp.c: mt6366_cali_data[],
++ * mt6366_pmic_tz_data and mt6366_get_cali_data()).
 + */
 +static const int mt6366_cali_factors[MT6366_NUM_SENSORS] = {
 +	1681, 1863, 1863, 1863,
