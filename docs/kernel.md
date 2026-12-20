@@ -74,7 +74,13 @@ complete their consumers in the DT:
 
 `tools/bringup-check/bringup-check.sh` verifies the channels, thermal zones,
 socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS, haptic
-and battery/charger/Type-C supplies after boot.
+and battery/charger/Type-C supplies after boot. A hardware run reports
+30 passed / 0 failed / 2 skipped (only the optional `evtest` tests skip; keys
+were confirmed manually). Verified on hardware: PMIC eFuse calibration
+(`2b0164060000e0c41d061c06`), all 13 LVTS zones, CPU DVFS on policy0/policy6,
+CW2217 gauge, SC89601A charger and RT1711H Type-C charging, AW3641E LED
+flash/torch, and `regulator-haptic` vibration via an `FF_RUMBLE` effect on
+`/dev/input/event2` (`tools/bringup-check/haptic-test.py`).
 
 Notes:
 
@@ -102,8 +108,9 @@ Notes:
   the MSDC block cannot be confirmed and is not added.
 - The MT6789 LVTS series is now included (`thermal/0003-0004`, `arm64-dts/0020`):
   it adds the V5 manual-RCK calibration, STAGE3 hardware reset threshold and
-  13 thermal zones; it still needs hardware verification and dtbs_check on a
-  machine with dtschema before upstream submission.
+  13 thermal zones. All 13 zones were hardware-verified; `dt_binding_check`
+  and `dtbs_check` on a machine with dtschema are still required before
+  upstream submission.
 
 ## Deferred absorption from `advan-x1-mainline`
 

@@ -66,9 +66,17 @@ the MT6789 LVTS controller (`mt6789-lvts`) and 13 thermal zones, CPU DVFS
 (`mediatek,cpufreq-hw`), the `regulator-haptic` vibrator, and battery/charger/
 USB-C PD through `cw2217`, `bq25890` (SC89601A) and `rt1711h`, plus the MT6358
 VCDT/PMIC-key long-press driver fixes.
+These are all hardware-verified on the Advan X1: `bringup-check.sh` reports
+30 passed / 0 failed / 2 skipped (only the optional `evtest` key-press tests
+skip; keys were tested manually), with live AP/PMIC/LVTS thermal zones, both
+CPU DVFS policies, PMIC eFuse calibration, LED flash/torch, CW2217 gauge,
+SC89601A charger, RT1711H Type-C port and USB-C charging, plus
+`regulator-haptic` vibration confirmed with an `FF_RUMBLE` effect on
+`/dev/input/event2`.
 `tools/bringup-check/bringup-check.sh` verifies the IIO channels, thermal
 zones, socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS,
-haptic and power supplies after boot.
+haptic and power supplies after boot; `tools/bringup-check/haptic-test.py`
+plays the haptic test effect.
 
 Still deferred (documented, not in the series yet): audio, camera, MMC (no SD
 card owned). Remaining display suspend/resume polish and
