@@ -1,38 +1,31 @@
-From 6b503b2007fdfa7e777dca939fa02f2490e7f95f Mon Sep 17 00:00:00 2001
+From 728e023f0d8424ce6fd6f9c0e7ad923406cbbc0b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:50:17 +0700
-Subject: [PATCH 0/5] pmdomain: mediatek: add MT6789 power domains
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/06] pmdomain: mediatek: add MT6789 power domains
 
-Add MT6789 SCPSYS power-domain support: the power-domain IDs, the
-SCPSYS MFD compatible and the pmdomain driver data for the fifteen
-domains.
+Add the MT6789 SCPSYS power-domain bindings and driver, the MFG domain
+supplies and the MT6789 regulator coupler support, and describe the
+SCPSYS power domains in the SoC device tree.
 
-The status bits, control offsets and domain hierarchy were checked
-against live SCPSYS state. The arm64 DTS series adds the syscon +
-power-controller node, so the driver has a consumer.
-
-Bus protection and power sequencing are intentionally left out until
-consumers need them.
-
-Based on v7.4-rc6.
-
-Diky Vinus (5):
+Diky Vinus (6):
   dt-bindings: power: mediatek: add MT6789 power domain IDs
   dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
   pmdomain: mediatek: add MT6789 power domains
   pmdomain: mediatek: add MT6789 MFG domain supplies and bus protection
   soc: mediatek: regulator-coupler: add MT6789 support
+  arm64: dts: mediatek: add MT6789 SCPSYS power domains
 
- .../bindings/mfd/mediatek,mt8195-scpsys.yaml  |   1 +
- .../power/mediatek,power-controller.yaml      |   2 +
- drivers/pmdomain/mediatek/mt6789-pm-domains.h | 212 ++++++++++++++++++
- drivers/pmdomain/mediatek/mtk-pm-domains.c    |   5 +
- drivers/soc/mediatek/mtk-regulator-coupler.c  |   3 +-
- .../dt-bindings/power/mediatek,mt6789-power.h |  23 ++
- 6 files changed, 245 insertions(+), 1 deletion(-)
+ .../bindings/mfd/mediatek,mt8195-scpsys.yaml       |   1 +
+ .../bindings/power/mediatek,power-controller.yaml  |   2 +
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi           |  92 +++++++++
+ drivers/pmdomain/mediatek/mt6789-pm-domains.h      | 212 +++++++++++++++++++++
+ drivers/pmdomain/mediatek/mtk-pm-domains.c         |   5 +
+ drivers/soc/mediatek/mtk-regulator-coupler.c       |   3 +-
+ include/dt-bindings/power/mediatek,mt6789-power.h  |  23 +++
+ 7 files changed, 337 insertions(+), 1 deletion(-)
  create mode 100644 drivers/pmdomain/mediatek/mt6789-pm-domains.h
  create mode 100644 include/dt-bindings/power/mediatek,mt6789-power.h
 -- 
-2.55.0
+2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

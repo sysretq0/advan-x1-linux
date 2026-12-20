@@ -1,7 +1,7 @@
-From d0d0262fd588c187c06e86735ae5d3530ed5c070 Mon Sep 17 00:00:00 2001
+From 8d7b9520925947ce5c6e0418309e2c01a953ebb5 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 10 Dec 2026 04:29:23 +0700
-Subject: [PATCH 09/61] soc: mediatek: mutex: add MT6789 display mutex support
+Date: Sun, 20 Dec 2026 08:00:00 +0000
+Subject: [PATCH 09/35] soc: mediatek: mutex: add MT6789 display mutex support
 
 Add the MT6789 mutex data, with the module register at offset 0x30
 and the SOF register at 0x2c.
@@ -17,7 +17,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 50 insertions(+)
 
 diff --git a/drivers/soc/mediatek/mtk-mutex.c b/drivers/soc/mediatek/mtk-mutex.c
-index 6d4e475cb..d41dea15a 100644
+index fb64312db..5fa8cafba 100644
 --- a/drivers/soc/mediatek/mtk-mutex.c
 +++ b/drivers/soc/mediatek/mtk-mutex.c
 @@ -60,6 +60,27 @@
@@ -83,7 +83,7 @@ index 6d4e475cb..d41dea15a 100644
  static const u8 mt8186_mutex_mod[DDP_COMPONENT_ID_MAX] = {
  	[DDP_COMPONENT_AAL0] = MT8186_MUTEX_MOD_DISP_AAL0,
  	[DDP_COMPONENT_CCORR] = MT8186_MUTEX_MOD_DISP_CCORR0,
-@@ -1133,6 +1182,7 @@ static int mtk_mutex_probe(struct platform_device *pdev)
+@@ -1136,6 +1185,7 @@ static int mtk_mutex_probe(struct platform_device *pdev)
  static const struct of_device_id mutex_driver_dt_match[] = {
  	{ .compatible = "mediatek,mt2701-disp-mutex", .data = &mt2701_mutex_driver_data },
  	{ .compatible = "mediatek,mt2712-disp-mutex", .data = &mt2712_mutex_driver_data },

@@ -1,12 +1,16 @@
-From ca2a8decfda477dca3d7f20c653ba806138b8685 Mon Sep 17 00:00:00 2001
+From d5fc8bd6ccf7e96c39c696983d624931a6ac7e3d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 09:30:00 +0000
-Subject: [PATCH 1/7] dt-bindings: thermal: mediatek: lvts: add MT6789
+Subject: [PATCH 01/08] dt-bindings: thermal: mediatek: lvts: add MT6789
 
 Document the mediatek,mt6789-lvts compatible and add the MT6789
 LVTS sensor IDs.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../bindings/thermal/mediatek,lvts-thermal.yaml    |  2 ++
+ .../dt-bindings/thermal/mediatek,lvts-thermal.h    | 14 ++++++++++++++
+ 2 files changed, 16 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
 index 29f431fcd..db5f0b23c 100644

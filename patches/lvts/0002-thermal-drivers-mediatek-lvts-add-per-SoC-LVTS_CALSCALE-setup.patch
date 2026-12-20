@@ -1,0 +1,43 @@
+From 901cadd3070e0190ddcfe821fe4a9af7e1a8796c Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 10:00:00 +0000
+Subject: [PATCH 02/08] thermal/drivers/mediatek/lvts: add per-SoC LVTS_CALSCALE
+ setup
+
+Add an optional per-SoC LVTS_CALSCALE value to struct lvts_data and
+program it when non-zero.  Existing SoCs leave the field zero and keep
+their current behaviour; the MT6789 platform data will use it to program
+the 0x300 ADC scaling value.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/thermal/mediatek/lvts_thermal.c | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
+index 350fffd3e..e8c5c597d 100644
+--- a/drivers/thermal/mediatek/lvts_thermal.c
++++ b/drivers/thermal/mediatek/lvts_thermal.c
+@@ -159,6 +159,7 @@ struct lvts_data {
+ 	int temp_offset;
+ 	int gt_calib_bit_offset;
+ 	unsigned int def_calibration;
++	u32 calscale;
+ 	u16 msr_offset;
+ };
+ 
+@@ -1197,8 +1198,9 @@ static int lvts_ctrl_configure(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+ 	/*
+ 	 * LVTS_CALSCALE : ADC voltage round
+ 	 */
+-	value = 0x300;
+-	value = LVTS_CALSCALE_CONF;
++	if (lvts_ctrl->lvts_data->calscale)
++		writel(lvts_ctrl->lvts_data->calscale,
++		       LVTS_CALSCALE(lvts_ctrl->base));
+ 
+ 	/*
+ 	 * LVTS_MSRCTL0 : Sensor filtering strategy
+-- 
+2.47.3
+

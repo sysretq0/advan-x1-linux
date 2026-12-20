@@ -1,22 +1,23 @@
-From 8d681151d7ef8644fd2d59f3b9dae43ca124f697 Mon Sep 17 00:00:00 2001
+From bd0916af11d8537a7fa3b2a10187b95d5945786c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 17 Dec 2026 14:12:45 +0000
-Subject: [PATCH 0/2] drm/panfrost: add MT6789 Mali-G57 MC2 support
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/03] drm/panfrost: add MT6789 Mali-G57 MC2 support
 
-Add MT6789 Mali-G57 MC2 support to the Arm Mali Bifrost binding and the
-Panfrost driver match table.
+Add the MT6789 Mali Bifrost binding compatible, match it in Panfrost
+and describe the MT6789 GPU, MFG clocks and power domains in the device
+tree.
 
-Based on v7.4-rc6.
-
-Diky Vinus (2):
+Diky Vinus (3):
   dt-bindings: gpu: arm,mali-bifrost: add MT6789 compatible
   drm/panfrost: add MT6789 Mali-G57 MC2 compatible
+  arm64: dts: mediatek: add MT6789 GPU and MFG support
 
- .../devicetree/bindings/gpu/arm,mali-bifrost.yaml      |  2 ++
- drivers/gpu/drm/panfrost/panfrost_drv.c                | 10 ++++++++++
- 2 files changed, 12 insertions(+)
-
+ .../devicetree/bindings/gpu/arm,mali-bifrost.yaml  |  2 +
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 37 +++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 71 ++++++++++++++++++++++
+ drivers/gpu/drm/panfrost/panfrost_drv.c            | 10 +++
+ 4 files changed, 120 insertions(+)
 -- 
 2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

@@ -1,42 +1,30 @@
-From 3b8e5859fa56c7ad944edc9e5edd622e1d56eca3 Mon Sep 17 00:00:00 2001
+From fbfd64c37e3444651d426659c00a1720ac1aecc2 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:50:17 +0700
-Subject: [PATCH 0/2] pinctrl: mediatek: add MT6789 pinctrl support
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/02] pinctrl: mediatek: add MT6789 pinctrl support
 
-Add pinctrl support for the MT6789: the DT binding, the pin function
-definitions and the Paris-based pin controller driver.
+Add the MT6789 pin controller binding and driver.
 
-The controller has 188 physical GPIOs and 34 EINT-only lines. The
-EINT-only lines are exposed as virtual GPIOs so that
-gpiochip_lock_as_irq() can back EINTs 126..159; gpio-ranges covers only
-the physical pins. The register layout, mux, bias and raw drive values
-were checked against a live device.
-
-The binding uses the standard drive-strength mA values and the
-drive-strength-microamp values, matching the revision-1 pinctrl
-scaling used by other MediaTek SoCs.
-
-The board DTS that uses this driver is in the arm64 series.
-
-Based on v7.4-rc6.
+The SoC has 222 pins and 160 EINT lines; the pin table, EINT layout,
+drive strength and pull settings were checked against the hardware
+pinctrl registers on the Advan X1.
 
 Diky Vinus (2):
   dt-bindings: pinctrl: mediatek: add MT6789 pinctrl bindings
   pinctrl: mediatek: add MT6789 pinctrl driver
 
- .../pinctrl/mediatek,mt6789-pinctrl.yaml      |  191 ++
- MAINTAINERS                                   |    1 +
- drivers/pinctrl/mediatek/Kconfig              |   10 +
- drivers/pinctrl/mediatek/Makefile             |    1 +
- drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1391 +++++++++++
- drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h | 2101 +++++++++++++++++
- .../pinctrl/mediatek,mt6789-pinfunc.h         |  949 ++++++++
- 7 files changed, 4644 insertions(+)
+ .../bindings/pinctrl/mediatek,mt6789-pinctrl.yaml  |  194 ++
+ drivers/pinctrl/mediatek/Kconfig                   |   10 +
+ drivers/pinctrl/mediatek/Makefile                  |    1 +
+ drivers/pinctrl/mediatek/pinctrl-mt6789.c          | 1391 +++++++++++++
+ drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h      | 2101 ++++++++++++++++++++
+ .../dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h  |  949 +++++++++
+ 6 files changed, 4646 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/pinctrl/mediatek,mt6789-pinctrl.yaml
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mt6789.c
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
  create mode 100644 include/dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h
 -- 
-2.55.0
+2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

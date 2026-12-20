@@ -1,0 +1,31 @@
+From d0bb8f58d056b9f7993ab5fcb2031e7c06837cb2 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 07:30:00 +0000
+Subject: [PATCH 01/06] dt-bindings: input: mediatek,pmic-keys: add MT6366 compatible
+
+The MT6366 PMIC key block is register-compatible with the MT6358 one.
+Document the MT6366 compatible with an MT6358 fallback.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../devicetree/bindings/input/mediatek,pmic-keys.yaml         | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/input/mediatek,pmic-keys.yaml b/Documentation/devicetree/bindings/input/mediatek,pmic-keys.yaml
+index 140a862ec..4f7a76314 100644
+--- a/Documentation/devicetree/bindings/input/mediatek,pmic-keys.yaml
++++ b/Documentation/devicetree/bindings/input/mediatek,pmic-keys.yaml
+@@ -36,6 +36,10 @@ properties:
+           - enum:
+               - mediatek,mt6365-keys
+           - const: mediatek,mt6359-keys
++      - items:
++          - enum:
++              - mediatek,mt6366-keys
++          - const: mediatek,mt6358-keys
+ 
+   power-off-time-sec: true
+ 
+-- 
+2.47.3
+

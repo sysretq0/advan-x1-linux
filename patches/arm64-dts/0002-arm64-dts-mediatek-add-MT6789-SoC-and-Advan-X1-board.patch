@@ -1,7 +1,7 @@
-From b1ee3ee0a858b280b1cbec90722b9219a9965632 Mon Sep 17 00:00:00 2001
+From 3b6d00631ca7d8511f15859c531fa7213dfa4f9a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:04:38 +0700
-Subject: [PATCH 02/13] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
+Subject: [PATCH 02/06] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
 
 Add the base MT6789 SoC description and the Advan X1 board that uses
 it.
@@ -16,6 +16,9 @@ The CPU topology, timer frequency, interrupt numbers and register
 bases are the values verified against the running device. The PMIC and
 UFS nodes are added by later patches together with their drivers; MMC,
 I2C and thermal are not part of this series yet.
+
+The MT6789 32 kHz clock is 32768 Hz, not 32000 Hz. Use the standard
+frequency so the RTC and timer consumers calculate the correct rate.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
@@ -67,7 +70,7 @@ index 000000000..a3aea8a39
 +};
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 new file mode 100644
-index 000000000..743c754a0
+index 000000000..b9d831412
 --- /dev/null
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -0,0 +1,221 @@
@@ -201,7 +204,7 @@ index 000000000..743c754a0
 +	clk32k: oscillator-32k {
 +		compatible = "fixed-clock";
 +		#clock-cells = <0>;
-+		clock-frequency = <32000>;
++		clock-frequency = <32768>;
 +		clock-output-names = "clk32k";
 +	};
 +

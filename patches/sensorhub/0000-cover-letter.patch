@@ -1,0 +1,30 @@
+From 03c2395445e6baff4c0463aacd3f5a8d268e3d82 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/03] iio: add MT6789 SCP sensorhub driver
+
+Add the MT6789 SCP sensorhub binding and IIO driver, and describe the
+sensorhub interface and its board pinmux on the Advan X1.
+
+Diky Vinus (3):
+  dt-bindings: iio: add MT6789 SCP sensorhub
+  iio: add MT6789 SCP sensorhub driver
+  arm64: dts: mediatek: add MT6789 SCP sensorhub
+
+ .../iio/mediatek,mt6789-scp-sensorhub.yaml         |   80 ++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   |   23 +
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi           |   15 +
+ drivers/iio/common/Kconfig                         |    1 +
+ drivers/iio/common/Makefile                        |    1 +
+ drivers/iio/common/mtk_scp_sensorhub/Kconfig       |   13 +
+ drivers/iio/common/mtk_scp_sensorhub/Makefile      |    2 +
+ .../common/mtk_scp_sensorhub/mtk_scp_sensorhub.c   | 1100 ++++++++++++++++++++
+ 8 files changed, 1235 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/iio/mediatek,mt6789-scp-sensorhub.yaml
+ create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Kconfig
+ create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Makefile
+ create mode 100644 drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c
+-- 
+2.47.3
+
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

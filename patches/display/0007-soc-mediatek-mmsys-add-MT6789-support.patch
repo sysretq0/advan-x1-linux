@@ -1,7 +1,7 @@
-From 07c8321193d798f9edf30a5cdd91ac5a46deb6a0 Mon Sep 17 00:00:00 2001
+From 1ae25b2d8f9ac70be85ba92b4e4ecfdb97a75748 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 10 Dec 2026 04:29:22 +0700
-Subject: [PATCH 07/61] soc: mediatek: mmsys: add MT6789 support
+Date: Sun, 20 Dec 2026 08:00:00 +0000
+Subject: [PATCH 07/35] soc: mediatek: mmsys: add MT6789 support
 
 Add the MT6789 routing table and driver data. The table describes
 the main display path OVL0 -> RDMA0 -> COLOR0 -> CCORR -> AAL0 ->
@@ -17,27 +17,14 @@ their blocks through the mmsys reset controller.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- MAINTAINERS                         |   1 +
  drivers/soc/mediatek/mt6789-mmsys.h | 158 ++++++++++++++++++++++++++++
  drivers/soc/mediatek/mtk-mmsys.c    |  10 ++
- 3 files changed, 169 insertions(+)
+ 2 files changed, 168 insertions(+)
  create mode 100644 drivers/soc/mediatek/mt6789-mmsys.h
 
-diff --git a/MAINTAINERS b/MAINTAINERS
-index efaa953af..0cce319b0 100644
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -3255,6 +3255,7 @@ L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)
- L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
- S:	Maintained
- F:	drivers/clk/mediatek/clk-mt6789-mm.c
-+F:	drivers/soc/mediatek/mt6789-mmsys.h
- 
- ARM/Mediatek USB3 PHY DRIVER
- M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
 diff --git a/drivers/soc/mediatek/mt6789-mmsys.h b/drivers/soc/mediatek/mt6789-mmsys.h
 new file mode 100644
-index 000000000..b7b34c9dd
+index 000000000..ba81ba801
 --- /dev/null
 +++ b/drivers/soc/mediatek/mt6789-mmsys.h
 @@ -0,0 +1,158 @@
@@ -200,7 +187,7 @@ index 000000000..b7b34c9dd
 +
 +#endif /* __SOC_MEDIATEK_MT6789_MMSYS_H */
 diff --git a/drivers/soc/mediatek/mtk-mmsys.c b/drivers/soc/mediatek/mtk-mmsys.c
-index bfcd93830..f5c7a5aa6 100644
+index bfcd93830..0c53d4a84 100644
 --- a/drivers/soc/mediatek/mtk-mmsys.c
 +++ b/drivers/soc/mediatek/mtk-mmsys.c
 @@ -14,6 +14,7 @@
@@ -226,7 +213,7 @@ index bfcd93830..f5c7a5aa6 100644
  static const struct mtk_mmsys_driver_data mt8186_mmsys_driver_data = {
  	.clk_driver = "clk-mt8186-mm",
  	.routes = mmsys_mt8186_routing_table,
-@@ -466,6 +473,7 @@ static const struct of_device_id of_match_mtk_mmsys[] = {
+@@ -466,6 +475,7 @@ static const struct of_device_id of_match_mtk_mmsys[] = {
  	{ .compatible = "mediatek,mt8167-mmsys", .data = &mt8167_mmsys_driver_data },
  	{ .compatible = "mediatek,mt8173-mmsys", .data = &mt8173_mmsys_driver_data },
  	{ .compatible = "mediatek,mt8183-mmsys", .data = &mt8183_mmsys_driver_data },

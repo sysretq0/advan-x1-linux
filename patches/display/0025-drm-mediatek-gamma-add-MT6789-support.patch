@@ -1,0 +1,64 @@
+From 7c607d1150bdeb19fc8151a025ec765e779d9350 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 08:00:00 +0000
+Subject: [PATCH 25/35] drm/mediatek: gamma: add MT6789 support
+
+Add MT6789 support to the gamma block: bypass its shadow registers
+and default it to relay mode on MT6789 (which has no dither path), and
+set the LUT size to 1024 entries (four 256-entry banks in 12-bit mode)
+so the full CRTC gamma LUT is programmed.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_gamma.c | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_gamma.c b/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
+index 787f68e7d..3cff0f4ef 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
+@@ -45,6 +45,7 @@
+ struct mtk_disp_gamma_data {
+ 	bool has_dither;
+ 	bool lut_diff;
++	bool relay_default;
+ 	u16 lut_bank_size;
+ 	u16 lut_size;
+ 	u8 lut_bits;
+@@ -220,6 +221,9 @@ void mtk_gamma_config(struct device *dev, unsigned int w,
+ 	if (gamma->data && gamma->data->has_dither)
+ 		mtk_dither_set_common(gamma->regs, &gamma->cmdq_reg, bpc,
+ 				      DISP_GAMMA_CFG, GAMMA_DITHERING, cmdq_pkt);
++	else if (gamma->data && gamma->data->relay_default)
++		mtk_ddp_write(cmdq_pkt, GAMMA_RELAY_MODE, &gamma->cmdq_reg,
++			      gamma->regs, DISP_GAMMA_CFG);
+ }
+ 
+ void mtk_gamma_start(struct device *dev)
+@@ -314,7 +318,23 @@ static const struct mtk_disp_gamma_data mt8195_gamma_driver_data = {
+ 	.lut_size = 1024,
+ };
+ 
++static const struct mtk_disp_gamma_data mt6789_gamma_driver_data = {
++	/*
++	 * 12-bit LUT mode has four 256-entry banks (vendor
++	 * DISP_GAMMA_12BIT_LUT_SIZE / DISP_GAMMA_BLOCK_SIZE = 1024 / 256).
++	 * A 512-entry table only programs two banks and leaves the upper
++	 * half of the CRTC gamma LUT unprogrammed.
++	 */
++	.lut_bank_size = 256,
++	.lut_bits = 12,
++	.lut_diff = true,
++	.lut_size = 1024,
++	.relay_default = true,
++};
++
+ static const struct of_device_id mtk_disp_gamma_driver_dt_match[] = {
++	{ .compatible = "mediatek,mt6789-disp-gamma",
++	  .data = &mt6789_gamma_driver_data},
+ 	{ .compatible = "mediatek,mt8173-disp-gamma",
+ 	  .data = &mt8173_gamma_driver_data},
+ 	{ .compatible = "mediatek,mt8183-disp-gamma",
+-- 
+2.47.3
+
