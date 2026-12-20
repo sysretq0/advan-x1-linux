@@ -1,7 +1,7 @@
-From ed62eb780ef28751eed9d4a0873341919b8a2301 Mon Sep 17 00:00:00 2001
+From b0268d3d72747463d8e25e3de7dc0644fd9663a6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 18:14:33 +0700
-Subject: [PATCH 2/2] pinctrl: mediatek: add MT6789 pinctrl driver
+Subject: [PATCH 02/02] pinctrl: mediatek: add MT6789 pinctrl driver
 
 Add the pin controller driver for the MT6789 SoC, based on the paris
 driver. The controller exposes 188 GPIOs and 34 EINT-only pins, for a
@@ -66,7 +66,7 @@ index 998286635..5f96295db 100644
  obj-$(CONFIG_PINCTRL_MT6858)		+= pinctrl-mt6858.o
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mt6789.c b/drivers/pinctrl/mediatek/pinctrl-mt6789.c
 new file mode 100644
-index 000000000..88b9cb99a
+index 000000000..5abe36940
 --- /dev/null
 +++ b/drivers/pinctrl/mediatek/pinctrl-mt6789.c
 @@ -0,0 +1,1391 @@

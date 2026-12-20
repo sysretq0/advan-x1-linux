@@ -1,0 +1,68 @@
+From 3232cc64ac051806913a75f782b0e7f940fbe124 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH 06/06] arm64: dts: mediatek: reserve MT6789 firmware regions
+
+Reserve the SPM, modem firmware and CCCI shared-memory regions used by
+the firmware that the bootloader loads and protects before the kernel
+starts, so the kernel never allocates into them.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 40 +++++++++++++++++++
+ 1 file changed, 40 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 39523060d..b75c70f14 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -43,6 +43,46 @@ ramoops@48090000 {
+ 			ecc-size = <0>;
+ 			no-map;
+ 		};
++
++		spm_mem: memory@77ff0000 {
++			reg = <0 0x77ff0000 0 0x10000>;
++			no-map;
++		};
++
++		md_c_smem: memory@8c000000 {
++			reg = <0 0x8c000000 0 0x16a0000>;
++			no-map;
++		};
++
++		md_nc_smem: memory@8e000000 {
++			reg = <0 0x8e000000 0 0xe10000>;
++			no-map;
++		};
++
++		md1_rom: memory@dc000000 {
++			reg = <0 0xdc000000 0 0x13f0000>;
++			no-map;
++		};
++
++		md_mem1: memory@ddc00000 {
++			reg = <0 0xddc00000 0 0x430000>;
++			no-map;
++		};
++
++		md_mem2: memory@de800000 {
++			reg = <0 0xde800000 0 0x2c4000>;
++			no-map;
++		};
++
++		md1_drdi: memory@e1400000 {
++			reg = <0 0xe1400000 0 0x80000>;
++			no-map;
++		};
++
++		md1_dsp: memory@e3200000 {
++			reg = <0 0xe3200000 0 0xe00000>;
++			no-map;
++		};
+ 	};
+ };
+ &pio {
+-- 
+2.47.3
+

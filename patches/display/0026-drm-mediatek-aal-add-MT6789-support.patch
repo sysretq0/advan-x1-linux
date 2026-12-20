@@ -1,0 +1,62 @@
+From a3684ced1691a8d39e76c3d3202edbf7b3c73387 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 08:00:00 +0000
+Subject: [PATCH 26/35] drm/mediatek: aal: add MT6789 support
+
+Add MT6789 support to the AAL block: bypass its shadow registers and
+forward frames in relay mode from config.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_aal.c | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_aal.c b/drivers/gpu/drm/mediatek/mtk_disp_aal.c
+index 192c1a7d5..42d70f998 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_aal.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_aal.c
+@@ -31,9 +31,12 @@
+ #define DISP_AAL_GAMMA_LUT_B				GENMASK(9, 0)
+ #define DISP_AAL_LUT_BITS			10
+ #define DISP_AAL_LUT_SIZE			512
++#define DISP_AAL_SHADOW_CTRL			0x00f0
++#define AAL_BYPASS_SHADOW				BIT(0)
+ 
+ struct mtk_disp_aal_data {
+ 	bool has_gamma;
++	bool bypass_shadow;
+ };
+ 
+  /**
+@@ -71,6 +74,15 @@ void mtk_aal_config(struct device *dev, unsigned int w,
+ 	struct mtk_disp_aal *aal = dev_get_drvdata(dev);
+ 	u32 sz;
+ 
++	if (aal->data && aal->data->bypass_shadow) {
++		mtk_ddp_write_mask(cmdq_pkt, AAL_BYPASS_SHADOW,
++				   &aal->cmdq_reg, aal->regs,
++				   DISP_AAL_SHADOW_CTRL, AAL_BYPASS_SHADOW);
++		mtk_ddp_write_mask(cmdq_pkt, AAL_RELAY_MODE,
++				   &aal->cmdq_reg, aal->regs,
++				   DISP_AAL_CFG, AAL_RELAY_MODE);
++	}
++
+ 	sz = FIELD_PREP(DISP_AAL_SIZE_HSIZE, w);
+ 	sz |= FIELD_PREP(DISP_AAL_SIZE_VSIZE, h);
+ 
+@@ -209,7 +221,12 @@ static const struct mtk_disp_aal_data mt8173_aal_driver_data = {
+ 	.has_gamma = true,
+ };
+ 
++static const struct mtk_disp_aal_data mt6789_aal_driver_data = {
++	.bypass_shadow = true,
++};
++
+ static const struct of_device_id mtk_disp_aal_driver_dt_match[] = {
++	{ .compatible = "mediatek,mt6789-disp-aal", .data = &mt6789_aal_driver_data },
+ 	{ .compatible = "mediatek,mt8173-disp-aal", .data = &mt8173_aal_driver_data },
+ 	{ .compatible = "mediatek,mt8183-disp-aal" },
+ 	{ /* sentinel */ }
+-- 
+2.47.3
+

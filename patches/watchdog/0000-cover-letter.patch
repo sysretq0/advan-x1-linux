@@ -1,19 +1,19 @@
-From fc68e0d18de4b2b826c9e132e913522d983a733c Mon Sep 17 00:00:00 2001
+From 777be943b1d419c1a6620ec780352e3944bd0915 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Thu, 17 Dec 2026 14:12:45 +0000
-Subject: [PATCH 0/1] watchdog: mediatek: add MT6789 compatible
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/02] watchdog: mediatek: add MT6789 compatible
 
-Add the MT6789 compatible to the MediaTek watchdog binding.
+Add the MT6789 watchdog compatible and describe the watchdog node in
+the MT6789 SoC device tree.
 
-Based on v7.4-rc6.
-
-Diky Vinus (1):
+Diky Vinus (2):
   dt-bindings: watchdog: mediatek: add MT6789 compatible
+  arm64: dts: mediatek: add the MT6789 watchdog node
 
  Documentation/devicetree/bindings/watchdog/mediatek,mtk-wdt.yaml | 1 +
- 1 file changed, 1 insertion(+)
-
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi                         | 6 ++++++
+ 2 files changed, 7 insertions(+)
 -- 
 2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

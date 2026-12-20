@@ -1,0 +1,91 @@
+From ea082c16267638d648ef41ed3daaa26248ccd5b1 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 08:00:00 +0000
+Subject: [PATCH 03/03] arm64: dts: mediatek: advan-x1: add ICNL9922C touchscreen
+
+Enable the Chipone ICNL9922C touchscreen on SPI0 of the Advan X1
+board, including its SPI and touch pinctrl states, reset/interrupt
+wiring, panel link and firmware name.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 35 +++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      |  1 +
+ 2 files changed, 36 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index 69ffea0c1..1204acdda 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -344,6 +344,7 @@ pins {
+ 			bias-pull-up;
+ 		};
+ 	};
++
+ 	spi0_pins: spi0-pins {
+ 		pins-bus {
+ 			pinmux = <PINMUX_GPIO30__FUNC_SPI0_CLK>,
+@@ -353,6 +354,18 @@ pins-bus {
+ 			bias-disable;
+ 		};
+ 	};
++
++	touch_pins: touch-pins {
++		pins-irq {
++			pinmux = <PINMUX_GPIO9__FUNC_GPIO9>;
++			input-enable;
++			bias-pull-up;
++		};
++		pins-reset {
++			pinmux = <PINMUX_GPIO107__FUNC_GPIO107>;
++			output-high;
++		};
++	};
+ };
+ 
+ &uart0 {
+@@ -360,7 +373,29 @@ &uart0 {
+ 	pinctrl-0 = <&uart0_pins>;
+ };
+ 
++&spi0 {
++	pinctrl-names = "default";
+ 	pinctrl-0 = <&spi0_pins>;
++	status = "okay";
++
++	touchscreen@0 {
++		compatible = "chipone,icnl9922c-ts";
++		reg = <0>;
++		spi-max-frequency = <3000000>;
++		panel = <&display_panel>;
++		reset-gpios = <&pio 107 GPIO_ACTIVE_LOW>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&touch_pins>;
++		interrupt-parent = <&pio>;
++		interrupts = <9 IRQ_TYPE_EDGE_FALLING>;
++		firmware-name = "chipone/icnl9922c.bin";
++		touchscreen-size-x = <1080>;
++		touchscreen-size-y = <2460>;
++		touchscreen-x-mm = <70>;
++		touchscreen-y-mm = <160>;
++	};
++};
++
+ &ufs {
+ 	vcc-supply = <&mt6366_vemc_reg>;
+ 	status = "okay";
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 23f301c9c..067ca259b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -440,6 +440,7 @@ spi0: spi@1100a000 {
+ 			mediatek,pad-select = <0>;
+ 			status = "disabled";
+ 		};
++
+ 		uart0: serial@11002000 {
+ 			compatible = "mediatek,mt6577-uart";
+ 			reg = <0 0x11002000 0 0x1000>;
+-- 
+2.47.3
+

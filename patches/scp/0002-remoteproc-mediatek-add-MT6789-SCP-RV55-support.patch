@@ -1,7 +1,7 @@
-From 8446d5914abe1c7201ce63a346bc7634081bf9f6 Mon Sep 17 00:00:00 2001
+From 70da5d143abf9d970808d712aa550f80eae4c8d5 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:08 +0000
-Subject: [PATCH] remoteproc: mediatek: add MT6789 SCP RV55 support
+Subject: [PATCH 02/03] remoteproc: mediatek: add MT6789 SCP RV55 support
 
 Add a remoteproc driver for the MT6789 SCP RV55. It requests both raw
 firmware images through the remoteproc framework, loads the reserved SCP
@@ -10,15 +10,14 @@ controls the SRAM power and core reset registers directly.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/remoteproc/Kconfig | 9 +++++++++
- drivers/remoteproc/Makefile | 1 +
- drivers/remoteproc/mtk_scp_rv55.c | 301 ++++++++++++++++++++
- MAINTAINERS | 1 +
- 4 files changed, 312 insertions(+)
+ drivers/remoteproc/Kconfig        |   9 +
+ drivers/remoteproc/Makefile       |   1 +
+ drivers/remoteproc/mtk_scp_rv55.c | 301 ++++++++++++++++++++++++++++++
+ 3 files changed, 311 insertions(+)
  create mode 100644 drivers/remoteproc/mtk_scp_rv55.c
 
 diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
-index 70dec8c3f..48c12d1c5 100644
+index 70dec8c3f..4aeea5e00 100644
 --- a/drivers/remoteproc/Kconfig
 +++ b/drivers/remoteproc/Kconfig
 @@ -75,6 +75,15 @@ config MTK_SCP
@@ -51,7 +50,7 @@ index 689686de0..8df2f0a18 100644
  obj-$(CONFIG_DA8XX_REMOTEPROC)		+= da8xx_remoteproc.o
 diff --git a/drivers/remoteproc/mtk_scp_rv55.c b/drivers/remoteproc/mtk_scp_rv55.c
 new file mode 100644
-index 000000000..7d603c35e
+index 000000000..60bffde20
 --- /dev/null
 +++ b/drivers/remoteproc/mtk_scp_rv55.c
 @@ -0,0 +1,301 @@
@@ -356,17 +355,6 @@ index 000000000..7d603c35e
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 SCP RV55 remoteproc driver");
 +MODULE_LICENSE("GPL");
-diff --git a/MAINTAINERS b/MAINTAINERS
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -3260,6 +3260,7 @@
- F:	drivers/clk/mediatek/clk-mt6789-mm.c
- F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
- F:	drivers/input/touchscreen/chipone_icnl9922c.c
-+F:	drivers/remoteproc/mtk_scp_rv55.c
- F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
- F:	drivers/soc/mediatek/mt6789-mmsys.h
- F:	include/dt-bindings/memory/mt6789-larb-port.h
 -- 
 2.47.3
 

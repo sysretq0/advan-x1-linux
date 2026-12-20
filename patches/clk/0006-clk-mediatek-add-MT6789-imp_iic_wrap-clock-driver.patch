@@ -1,7 +1,7 @@
-From 44211e9134b6d6182f9f3aa53bf008b742395f47 Mon Sep 17 00:00:00 2001
+From 3b15dfc0a6c1d6b6c1dad0dad1b9f57a72055245 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:35:46 +0700
-Subject: [PATCH 6/9] clk: mediatek: add MT6789 imp_iic_wrap clock driver
+Subject: [PATCH 06/08] clk: mediatek: add MT6789 imp_iic_wrap clock driver
 
 Add the clock driver for the MT6789 implementation wrap blocks, which
 gate the I2C pseudo clock of the I2C controllers instantiated in each

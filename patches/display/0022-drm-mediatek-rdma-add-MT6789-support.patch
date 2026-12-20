@@ -1,0 +1,222 @@
+From 98278676852d886f15a4ca87b7ed666dce2bd0b6 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 08:00:00 +0000
+Subject: [PATCH 22/35] drm/mediatek: rdma: add MT6789 support
+
+Add MT6789 support to the RDMA block: feed it 10-bit RGB, bypass
+its shadow registers with READ_WORK_REG and soft-reset a running engine
+before reconfiguring it without CMDQ, program the FIFO threshold for
+video mode, move the 10-bit pixel setup into config and add the vendor
+GMC golden-setting calculation driven by per-SoC latency thresholds.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_rdma.c | 137 ++++++++++++++++++++++-
+ 1 file changed, 133 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
+index 67bd9e1ca..459e49422 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
+@@ -29,6 +29,8 @@
+ #define DISP_REG_RDMA_GLOBAL_CON		0x0010
+ #define RDMA_ENGINE_EN					BIT(0)
+ #define RDMA_MODE_MEMORY				BIT(1)
++#define RDMA_RG_PIXEL_10_BIT				BIT(3)
++#define RDMA_SOFT_RESET					BIT(4)
+ #define DISP_REG_RDMA_SIZE_CON_0		0x0014
+ #define RDMA_MATRIX_ENABLE				BIT(17)
+ #define RDMA_MATRIX_INT_MTX_SEL				GENMASK(23, 20)
+@@ -45,11 +47,16 @@
+ #define MEM_MODE_INPUT_SWAP				BIT(8)
+ #define DISP_RDMA_MEM_SRC_PITCH			0x002c
+ #define DISP_RDMA_MEM_GMC_SETTING_0		0x0030
++#define DISP_RDMA_MEM_GMC_SETTING_1		0x0034
++#define DISP_RDMA_MEM_GMC_SETTING_2		0x003c
+ #define DISP_REG_RDMA_FIFO_CON			0x0040
+ #define RDMA_FIFO_UNDERFLOW_EN				BIT(31)
+ #define RDMA_FIFO_PSEUDO_SIZE(bytes)			(((bytes) / 16) << 16)
+ #define RDMA_OUTPUT_VALID_FIFO_THRESHOLD(bytes)		((bytes) / 16)
+ #define RDMA_FIFO_SIZE(rdma)			((rdma)->data->fifo_size)
++#define DISP_REG_RDMA_SHADOW_UPDATE		0x00bc
++#define RDMA_BYPASS_SHADOW				BIT(1)
++#define RDMA_READ_WORK_REG				BIT(2)
+ #define DISP_RDMA_MEM_START_ADDR		0x0f00
+ 
+ #define RDMA_MEM_GMC				0x40402020
+@@ -70,6 +77,13 @@ static const u32 mt8173_formats[] = {
+ 
+ struct mtk_disp_rdma_data {
+ 	unsigned int fifo_size;
++	bool pixel_10bit;
++	bool bypass_shadow;
++	bool zero_fifo_threshold;
++	/* Golden-setting thresholds in us; zero disables programming. */
++	unsigned int pre_ultra_low_us;
++	unsigned int pre_ultra_high_us;
++	unsigned int ultra_low_us;
+ 	const u32 *formats;
+ 	size_t num_formats;
+ };
+@@ -172,8 +186,15 @@ void mtk_rdma_clk_disable(struct device *dev)
+ 
+ void mtk_rdma_start(struct device *dev)
+ {
++	struct mtk_disp_rdma *rdma = dev_get_drvdata(dev);
++
+ 	rdma_update_bits(dev, DISP_REG_RDMA_GLOBAL_CON, RDMA_ENGINE_EN,
+ 			 RDMA_ENGINE_EN);
++
++	/* The MT6789 overlay feeds this RDMA in 10-bit RGB. */
++	if (rdma->data->pixel_10bit)
++		rdma_update_bits(dev, DISP_REG_RDMA_GLOBAL_CON,
++				 RDMA_RG_PIXEL_10_BIT, RDMA_RG_PIXEL_10_BIT);
+ }
+ 
+ void mtk_rdma_stop(struct device *dev)
+@@ -190,6 +211,43 @@ void mtk_rdma_config(struct device *dev, unsigned int width,
+ 	struct mtk_disp_rdma *rdma = dev_get_drvdata(dev);
+ 	u32 rdma_fifo_size;
+ 
++	if (rdma->data->bypass_shadow) {
++		/*
++		 * The shadow registers must be bypassed before any other
++		 * register is written, or this configuration only latches
++		 * at the next EOF -- which never arrives if the first
++		 * frame cannot run.  When reconfiguring a running engine
++		 * without CMDQ, soft-reset it first so no stale shadow
++		 * state survives.
++		 */
++		if (!cmdq_pkt &&
++		    (readl(rdma->regs + DISP_REG_RDMA_GLOBAL_CON) &
++		     RDMA_ENGINE_EN)) {
++			u32 int_enable;
++
++			int_enable = readl(rdma->regs +
++					   DISP_REG_RDMA_INT_ENABLE);
++			writel(0x0, rdma->regs + DISP_REG_RDMA_INT_ENABLE);
++			writel(RDMA_SOFT_RESET,
++			       rdma->regs + DISP_REG_RDMA_GLOBAL_CON);
++			writel(0x0, rdma->regs + DISP_REG_RDMA_GLOBAL_CON);
++			writel(0x0, rdma->regs + DISP_REG_RDMA_INT_STATUS);
++			writel(int_enable, rdma->regs +
++			       DISP_REG_RDMA_INT_ENABLE);
++		}
++		mtk_ddp_write_mask(cmdq_pkt,
++				   RDMA_BYPASS_SHADOW | RDMA_READ_WORK_REG,
++				   &rdma->cmdq_reg, rdma->regs,
++				   DISP_REG_RDMA_SHADOW_UPDATE,
++				   RDMA_BYPASS_SHADOW | RDMA_READ_WORK_REG);
++	}
++
++	if (rdma->data->pixel_10bit)
++		mtk_ddp_write_mask(cmdq_pkt, RDMA_RG_PIXEL_10_BIT,
++				   &rdma->cmdq_reg, rdma->regs,
++				   DISP_REG_RDMA_GLOBAL_CON,
++				   RDMA_RG_PIXEL_10_BIT);
++
+ 	mtk_ddp_write_mask(cmdq_pkt, width, &rdma->cmdq_reg, rdma->regs,
+ 			   DISP_REG_RDMA_SIZE_CON_0, 0xfff);
+ 	mtk_ddp_write_mask(cmdq_pkt, height, &rdma->cmdq_reg, rdma->regs,
+@@ -202,15 +260,71 @@ void mtk_rdma_config(struct device *dev, unsigned int width,
+ 
+ 	/*
+ 	 * Enable FIFO underflow since DSI and DPI can't be blocked.
+-	 * Keep the FIFO pseudo size reset default of 8 KiB. Set the
+-	 * output threshold to 70% of max fifo size to make sure the
+-	 * threhold will not overflow
++	 * Set the output threshold to 70% of max fifo size to make sure
++	 * the threshold will not overflow.  In video mode the vendor
++	 * driver programs a zero output threshold instead, so the RDMA
++	 * starts forwarding bytes as soon as they arrive.
+ 	 */
+-	threshold = rdma_fifo_size * 7 / 10;
++	threshold = rdma->data->zero_fifo_threshold ? 0 :
++						      rdma_fifo_size * 7 / 10;
+ 	reg = RDMA_FIFO_UNDERFLOW_EN |
+ 	      RDMA_FIFO_PSEUDO_SIZE(rdma_fifo_size) |
+ 	      RDMA_OUTPUT_VALID_FIFO_THRESHOLD(threshold);
+ 	mtk_ddp_write(cmdq_pkt, reg, &rdma->cmdq_reg, rdma->regs, DISP_REG_RDMA_FIFO_CON);
++
++	if (rdma->data->pre_ultra_low_us) {
++		/*
++		 * Program the GMC golden settings with the vendor
++		 * driver's calculation: thresholds are the consume rate
++		 * (pixels/scaled by bytes-per-pixel) times the per-SoC
++		 * ultra/pre-ultra latencies from the driver data.  In
++		 * video mode VDE force-pre-ultra is set and the block
++		 * bits stay clear; the issue-request threshold is
++		 * capped at 256 FIFO units.
++		 */
++		unsigned long long consume_rate;
++		unsigned int bytes_per_pixel;
++		unsigned int pre_ultra_low, pre_ultra_high, ultra_low;
++		unsigned int fifo_size16, issue_req_th;
++
++		/* The pipeline only passes 6, 8 or 10 bpc: three bytes/pixel. */
++		bytes_per_pixel = 3;
++
++		consume_rate = (unsigned long long)width * height *
++			       vrefresh * bytes_per_pixel;
++		consume_rate /= 1000;
++		consume_rate *= 125;
++		consume_rate /= 16 * 1000;
++
++		pre_ultra_low = min_t(unsigned int,
++			DIV_ROUND_UP_ULL(consume_rate *
++				rdma->data->pre_ultra_low_us, 1000), 0xffff);
++		pre_ultra_high = min_t(unsigned int,
++			DIV_ROUND_UP_ULL(consume_rate *
++				rdma->data->pre_ultra_high_us, 1000), 0xffff);
++		ultra_low = min_t(unsigned int,
++			DIV_ROUND_UP_ULL(consume_rate *
++				rdma->data->ultra_low_us, 1000), 0xffff);
++
++		fifo_size16 = rdma_fifo_size / 16;
++		if (fifo_size16 > pre_ultra_low)
++			issue_req_th = min_t(unsigned int, 256,
++					     fifo_size16 - pre_ultra_low);
++		else
++			issue_req_th = 0;
++
++		reg = pre_ultra_low | (pre_ultra_high << 16) | BIT(31);
++		mtk_ddp_write(cmdq_pkt, reg, &rdma->cmdq_reg, rdma->regs,
++			      DISP_RDMA_MEM_GMC_SETTING_0);
++
++		/* ultra_high reuses pre_ultra_low, as in the vendor calc. */
++		reg = ultra_low | (pre_ultra_low << 16);
++		mtk_ddp_write(cmdq_pkt, reg, &rdma->cmdq_reg, rdma->regs,
++			      DISP_RDMA_MEM_GMC_SETTING_1);
++
++		mtk_ddp_write(cmdq_pkt, issue_req_th, &rdma->cmdq_reg,
++			      rdma->regs, DISP_RDMA_MEM_GMC_SETTING_2);
++	}
+ }
+ 
+ static unsigned int rdma_fmt_convert(struct mtk_disp_rdma *rdma,
+@@ -400,7 +514,22 @@ static const struct mtk_disp_rdma_data mt8195_rdma_driver_data = {
+ 	.num_formats = ARRAY_SIZE(mt8173_formats),
+ };
+ 
++static const struct mtk_disp_rdma_data mt6789_rdma_driver_data = {
++	/* FIFO_CON pseudo size read back live: 0xbf6 * 16 */
++	.fifo_size = 48992,
++	.pixel_10bit = true,
++	.bypass_shadow = true,
++	.zero_fifo_threshold = true,
++	.pre_ultra_low_us = 250,
++	.pre_ultra_high_us = 260,
++	.ultra_low_us = 230,
++	.formats = mt8173_formats,
++	.num_formats = ARRAY_SIZE(mt8173_formats),
++};
++
+ static const struct of_device_id mtk_disp_rdma_driver_dt_match[] = {
++	{ .compatible = "mediatek,mt6789-disp-rdma",
++	  .data = &mt6789_rdma_driver_data},
+ 	{ .compatible = "mediatek,mt2701-disp-rdma",
+ 	  .data = &mt2701_rdma_driver_data},
+ 	{ .compatible = "mediatek,mt8173-disp-rdma",
+-- 
+2.47.3
+

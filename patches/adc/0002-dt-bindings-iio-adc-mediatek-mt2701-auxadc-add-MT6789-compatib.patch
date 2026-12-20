@@ -1,0 +1,32 @@
+From 724a995c8636c85dddc412d31455b89c04df7ee3 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 07:30:00 +0000
+Subject: [PATCH 02/04] dt-bindings: iio: adc: mediatek,mt2701-auxadc: add MT6789
+ compatible
+
+The MT6789 SoC AUXADC is compatible with the MT6765 one. Document the
+MT6789 compatible with an MT6765 fallback.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml   | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml b/Documentation/devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml
+index 750e1e837..33d29c195 100644
+--- a/Documentation/devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml
++++ b/Documentation/devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml
+@@ -28,6 +28,10 @@ properties:
+           - mediatek,mt7622-auxadc
+           - mediatek,mt7986-auxadc
+           - mediatek,mt8173-auxadc
++      - items:
++          - enum:
++              - mediatek,mt6789-auxadc
++          - const: mediatek,mt6765-auxadc
+       - items:
+           - enum:
+               - mediatek,mt7623-auxadc
+-- 
+2.47.3
+

@@ -1,0 +1,16 @@
+From 215154e43da426b036f9c351bbe23562a34a1977 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/01] soc: mediatek: socinfo: add MT6789 SoC support
+
+Add the MT6789 SoC ID to mtk-socinfo.
+
+Diky Vinus (1):
+  soc: mediatek: socinfo: add MT6789 SoC support
+
+ drivers/soc/mediatek/mtk-socinfo.c | 1 +
+ 1 file changed, 1 insertion(+)
+-- 
+2.47.3
+
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

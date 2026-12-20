@@ -1,0 +1,80 @@
+From e9e4d2897f299651e1f26be5651732c05398337a Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 20 Dec 2026 08:00:00 +0000
+Subject: [PATCH 03/03] arm64: dts: mediatek: add MT6789 SCP sensorhub
+
+Describe the MT6789 sensorhub mailbox interface and enable it on the
+Advan X1 with the sensorhub bus pinmux and mount matrix.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 23 +++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 15 ++++++++++++
+ 2 files changed, 38 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index e1ee49a94..b7f8bc1fc 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -377,6 +377,21 @@ pins-reset {
+ 		};
+ 	};
+ 
++	scp_sensorhub_pins: scp-sensorhub-pins {
++		pins-i2c0 {
++			pinmux = <PINMUX_GPIO132__FUNC_SCP_SCL0>,
++				 <PINMUX_GPIO133__FUNC_SCP_SDA0>;
++			bias-pull-up;
++			input-enable;
++		};
++		pins-spi1 {
++			pinmux = <PINMUX_GPIO38__FUNC_SCP_SPI1_CK>,
++				 <PINMUX_GPIO39__FUNC_SCP_SPI1_CS>,
++				 <PINMUX_GPIO40__FUNC_SCP_SPI1_MO>,
++				 <PINMUX_GPIO41__FUNC_SCP_SPI1_MI>;
++			input-enable;
++		};
++	};
+ };
+ 
+ &uart0 {
+@@ -533,3 +548,11 @@ &scp {
+ 	status = "okay";
+ };
+ 
++&scp_sensorhub {
++	pinctrl-names = "default";
++	pinctrl-0 = <&scp_sensorhub_pins>;
++	mount-matrix = "-1", "0", "0",
++		       "0", "-1", "0",
++		       "0", "0", "1";
++	status = "okay";
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index f88bb0bcb..eca5833dd 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -887,5 +887,20 @@ scp: scp@10500000 {
+ 			status = "disabled";
+ 		};
+ 
++		scp_sensorhub: sensorhub@10724000 {
++			compatible = "mediatek,mt6789-scp-sensorhub";
++			reg = <0 0x10724000 0 0x1000>,
++			      <0 0x107fc000 0 0x1000>,
++			      <0 0x107fd000 0 0x1000>,
++			      <0 0x107fe000 0 0x1000>;
++			reg-names = "cfg", "mbox1", "mbox2", "mbox3";
++			interrupts = <GIC_SPI 469 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 470 IRQ_TYPE_LEVEL_HIGH 0>,
++				     <GIC_SPI 471 IRQ_TYPE_LEVEL_HIGH 0>;
++			interrupt-names = "mbox1", "mbox2", "mbox3";
++			memory-region = <&scp_share_mem>;
++			mediatek,infracfg = <&infracfg_ao>;
++			status = "disabled";
++		};
+ 	};
+ };
+-- 
+2.47.3
+

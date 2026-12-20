@@ -1,7 +1,7 @@
-From 0ce9f7bb6152cf400028b8a4478233dedd917fe1 Mon Sep 17 00:00:00 2001
+From 309f706e5d95d3c167a80db5e28319d1ec40294a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:09 +0000
-Subject: [PATCH] iio: add MT6789 SCP sensorhub driver
+Subject: [PATCH 02/03] iio: add MT6789 SCP sensorhub driver
 
 Add an IIO driver for the sensorhub firmware on the MT6789 SCP RV55. It
 communicates over the SCP hardware mailboxes and shared-memory rings and
@@ -10,13 +10,12 @@ sensors.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/iio/common/Kconfig | 1 +
- drivers/iio/common/Makefile | 1 +
- drivers/iio/common/mtk_scp_sensorhub/Kconfig | 13 +++++++++++++
- drivers/iio/common/mtk_scp_sensorhub/Makefile | 2 ++
- .../mtk_scp_sensorhub/mtk_scp_sensorhub.c | 1100 ++++++++++++++++++++
- MAINTAINERS | 1 +
- 6 files changed, 1118 insertions(+)
+ drivers/iio/common/Kconfig                    |    1 +
+ drivers/iio/common/Makefile                   |    1 +
+ drivers/iio/common/mtk_scp_sensorhub/Kconfig  |   13 +
+ drivers/iio/common/mtk_scp_sensorhub/Makefile |    2 +
+ .../mtk_scp_sensorhub/mtk_scp_sensorhub.c     | 1100 +++++++++++++++++
+ 5 files changed, 1117 insertions(+)
  create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Kconfig
  create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Makefile
  create mode 100644 drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c
@@ -74,7 +73,7 @@ index 000000000..9e63fe31f
 +obj-$(CONFIG_IIO_MTK_SCP_SENSORHUB) += mtk_scp_sensorhub.o
 diff --git a/drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c b/drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c
 new file mode 100644
-index 000000000..55e801f13
+index 000000000..95c65ec64
 --- /dev/null
 +++ b/drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c
 @@ -0,0 +1,1100 @@
@@ -1178,17 +1177,6 @@ index 000000000..55e801f13
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 SCP RV55 sensorhub IIO driver");
 +MODULE_LICENSE("GPL");
-diff --git a/MAINTAINERS b/MAINTAINERS
---- a/MAINTAINERS
-+++ b/MAINTAINERS
-@@ -3260,6 +3260,7 @@
- F:	Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
- F:	drivers/clk/mediatek/clk-mt6789-mm.c
- F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
-+F:	drivers/iio/common/mtk_scp_sensorhub/
- F:	drivers/input/touchscreen/chipone_icnl9922c.c
- F:	drivers/remoteproc/mtk_scp_rv55.c
- F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 -- 
 2.47.3
 

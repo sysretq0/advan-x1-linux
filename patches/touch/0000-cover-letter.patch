@@ -1,0 +1,27 @@
+From d7e4e2ad346a0833068b3f7d8ceaca77f92e381b Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/03] input: add Chipone ICNL9922C touchscreen support
+
+Add the Chipone ICNL9922C SPI TDDI touchscreen binding and driver, and
+wire the touchscreen on SPI0 of the Advan X1 board with its pinctrl,
+reset/interrupt wiring and firmware name.
+
+Diky Vinus (3):
+  dt-bindings: input: touchscreen: add Chipone ICNL9922C
+  Input: chipone_icnl9922c - add SPI TDDI touchscreen driver
+  arm64: dts: mediatek: advan-x1: add ICNL9922C touchscreen
+
+ .../input/touchscreen/chipone,icnl9922c-ts.yaml    |  72 ++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   |  35 +
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi           |   1 +
+ drivers/input/touchscreen/Kconfig                  |  12 +
+ drivers/input/touchscreen/Makefile                 |   1 +
+ drivers/input/touchscreen/chipone_icnl9922c.c      | 795 +++++++++++++++++++++
+ 6 files changed, 916 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/input/touchscreen/chipone,icnl9922c-ts.yaml
+ create mode 100644 drivers/input/touchscreen/chipone_icnl9922c.c
+-- 
+2.47.3
+
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

@@ -1,0 +1,17 @@
+From b201d6a93cfd85938fda0cf76e57d98f90715835 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/01] MAINTAINERS: add MT6789, MT6358/MT6366 and CW2217 entries
+
+Add MAINTAINERS entries for the files introduced by the MT6789
+peripheral, display, PMIC eFuse/thermal and CW2217 series.
+
+Diky Vinus (1):
+  MAINTAINERS: add MT6789, MT6358/MT6366 and CW2217 entries
+
+ MAINTAINERS | 43 +++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 43 insertions(+)
+-- 
+2.47.3
+
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

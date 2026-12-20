@@ -1,0 +1,28 @@
+From 5f5a2de43094cf307f45026d418405c16900c3f2 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 17 Dec 2026 11:15:55 +0000
+Subject: [PATCH 07/08] dt-bindings: clock: mediatek: add MT6789 MFGCFG compatible
+
+Document the mediatek,mt6789-mfgcfg clock controller that drives the
+Mali-G57 MC2 GPU BG3D gate and the external CG/AXI bridge setup.
+
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml     | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml b/Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml
+index 4f6bad1ab..610c86241 100644
+--- a/Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml
++++ b/Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml
+@@ -32,6 +32,7 @@ properties:
+       - enum:
+           - mediatek,mt6789-apmixedsys
+           - mediatek,mt6789-infracfg_ao
++          - mediatek,mt6789-mfgcfg
+           - mediatek,mt6789-topckgen
+       - const: syscon
+ 
+-- 
+2.47.3
+

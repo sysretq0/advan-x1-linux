@@ -1,27 +1,21 @@
-From 1ab9bfc4c2d9d7399f0018db1055e81e42339e95 Mon Sep 17 00:00:00 2001
+From bc1298c8513e783710d094387c5cabb1ed326df0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:50:18 +0700
-Subject: [PATCH 0/1] ufs: mediatek: add the MT6789 host binding
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/02] ufs: mediatek: add MT6789 UFS host support
 
-Add the MT6789 UFS host binding.
+Describe the MT6789 UFS host with its binding update and add the
+MT6789 UFS node and board wiring, including the clock frequency table
+and the broken legacy-doorbell quirk that disables MCQ.
 
-The host uses the MT8183 fallback with an MT6789-specific compatible.
-It has seven clocks, no separate PHY node and HCI/UNIPRO/crypto
-resets. The seven MT6789 clock names and optional PHY are scoped to
-the MT6789 compatible, so the existing MT8183/MT8192 schemas keep
-their strict validation.
-
-The arm64 DTS series adds the host node, the MCQ workaround and the
-clock-frequency table.
-
-Based on v7.4-rc6.
-
-Diky Vinus (1):
+Diky Vinus (2):
   dt-bindings: ufs: mediatek: describe the MT6789 host
+  arm64: dts: mediatek: add UFS to MT6789 and the Advan X1
 
- .../devicetree/bindings/ufs/mediatek,ufs.yaml | 110 ++++++++++++++++++----
- 1 file changed, 86 insertions(+), 24 deletions(-)
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml      | 110 ++++++++++++++++-----
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   |  12 +++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi           |  24 +++++
+ 3 files changed, 122 insertions(+), 24 deletions(-)
 -- 
-2.55.0
+2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88

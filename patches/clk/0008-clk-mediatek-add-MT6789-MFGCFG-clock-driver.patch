@@ -1,7 +1,7 @@
-From 4c2576096bdfd828743f3259099c96a8f937209a Mon Sep 17 00:00:00 2001
+From dbee2c0cac1548042f469b34603de44787966b0e Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:55 +0000
-Subject: [PATCH 8/9] clk: mediatek: add MT6789 MFGCFG clock driver
+Subject: [PATCH 08/08] clk: mediatek: add MT6789 MFGCFG clock driver
 
 Add the MFGCFG clock gate driver providing CLK_MFGCFG_BG3D for the
 Mali-G57 MC2 GPU. MFG1 power-off resets MFG_TOP_CONFIG to the gated

@@ -1,52 +1,33 @@
-From c2ec3862a9a1a180cbb4185b4c361e34e8bf42b8 Mon Sep 17 00:00:00 2001
+From 41068eac21b35b58255b3fe40f3d43b19de605a6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
-Date: Sat, 12 Dec 2026 22:50:18 +0700
-Subject: [PATCH 00/13] arm64: dts: mediatek: add MT6789 and Advan X1
+Date: Wed, 9 Dec 2026 15:12:16 +0700
+Subject: [PATCH 00/06] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
 
-Add MT6789 SoC and Advan X1 board support.
+Add the base MT6789 SoC and Advan X1 board device trees: CPUs, PSCI,
+timer, GICv3, the core clock controllers, the pin controller, the UART0
+console, the imp_iic_wrap clock controllers, the ramoops pstore window,
+the bootloader firmware carveouts and the UART0 pinctrl state.
 
-This is the integration series: the board binding and vendor prefix,
-the base SoC/board DTS, the SCPSYS consumer node, the MT6366 PMIC, the
-UFS host with the MCQ and clock-frequency-table fixes, and the ramoops
-pstore window.
+The peripheral nodes and their DTS companions are part of their
+respective subsystem series.
 
-The SoC description covers eight CPUs, PSCI, GICv3, the arch timer, the
-clock controllers, pinctrl (188 GPIO + 160 EINT) and UART0. The board
-adds 8 GiB of DRAM and selects UART0 as the console.
-
-This series depends on the preceding MT6789 clk, pinctrl, pwrap,
-pmdomain and UFS binding series and should be applied after they are
-accepted.
-
-Based on v7.4-rc6.
-
-CoreShift (3):
-  arm64: dts: mediatek: fix MT6789 32 kHz oscillator frequency
-  arm64: dts: mediatek: add MT6789 imp_iic_wrap clock controller nodes
-  arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
-
-Diky Vinus (10):
+Diky Vinus (6):
   dt-bindings: arm: mediatek: add the Advan X1
   arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
-  arm64: dts: mediatek: add MT6789 SCPSYS power domains
-  arm64: dts: mediatek: add PMIC support to MT6789 and the Advan X1
-  arm64: dts: mediatek: add UFS to MT6789 and the Advan X1
+  arm64: dts: mediatek: add MT6789 imp_iic_wrap clock controller nodes
+  arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
   arm64: dts: mediatek: add ramoops pstore to the Advan X1
-  arm64: dts: mediatek: disable MCQ on the MT6789 UFS host
-  arm64: dts: mediatek: add a clock frequency table to the MT6789 UFS
-    node
-  arm64: dts: mediatek: add the MT6789 watchdog node
-  arm64: dts: mediatek: add MT6789 GPU and MFG support
+  arm64: dts: mediatek: reserve MT6789 firmware regions
 
- .../devicetree/bindings/arm/mediatek.yaml     |   4 +
- .../devicetree/bindings/vendor-prefixes.yaml  |   2 +
- arch/arm64/boot/dts/mediatek/Makefile         |   1 +
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 308 ++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 444 ++++++++++++++++++
- 5 files changed, 759 insertions(+)
+ .../devicetree/bindings/arm/mediatek.yaml          |   4 +
+ .../devicetree/bindings/vendor-prefixes.yaml       |   2 +
+ arch/arm64/boot/dts/mediatek/Makefile              |   1 +
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 102 +++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 239 +++++++++++++++++++++
+ 5 files changed, 348 insertions(+)
  create mode 100644 arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
  create mode 100644 arch/arm64/boot/dts/mediatek/mt6789.dtsi
 -- 
-2.55.0
+2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
