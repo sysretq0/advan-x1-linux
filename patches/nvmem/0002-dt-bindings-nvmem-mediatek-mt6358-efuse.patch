@@ -3,33 +3,54 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:30:00 +0000
 Subject: [PATCH] dt-bindings: nvmem: mediatek: add MT6358/MT6366 PMIC eFuse binding
 
-Document the MT6358/MT6366 PMIC eFuse NVMEM provider and allow the
-mediatek,mt6358-efuse compatible in the MT6397 MFD binding. The eFuse is
+Document the MT6358/MT6366 PMIC eFuse NVMEM provider with the
+MT6366/MT6358 compatible fallback and reference that binding from the
+MT6397 MFD binding instead of duplicating its properties. The eFuse is
 described with a fixed-layout nvmem-layout for its calibration cells.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml b/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml
-index 055625362..ee6bb96e5 100644
+index 055625362..22787a045 100644
 --- a/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml
 +++ b/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml
-@@ -180,7 +180,9 @@ properties:
+@@ -173,20 +173,20 @@ properties:
  
-     properties:
-       compatible:
+   efuse:
+     type: object
+-    unevaluatedProperties: false
+     description:
+       The efuse is responsible for storing calibration data, such as thermal
+       sensor calibration.
+ 
+-    properties:
+-      compatible:
 -        const: mediatek,mt6323-efuse
-+        enum:
-+          - mediatek,mt6323-efuse
-+          - mediatek,mt6358-efuse
+-
+-      nvmem-layout:
+-        $ref: /schemas/nvmem/layouts/nvmem-layout.yaml#
+-
+-    required:
+-      - compatible
++    oneOf:
++      - $ref: /schemas/nvmem/mediatek,mt6358-efuse.yaml#
++      - properties:
++          compatible:
++            const: mediatek,mt6323-efuse
++          nvmem-layout:
++            $ref: /schemas/nvmem/layouts/nvmem-layout.yaml#
++        required:
++          - compatible
++        unevaluatedProperties: false
  
-       nvmem-layout:
-         $ref: /schemas/nvmem/layouts/nvmem-layout.yaml#
+   leds:
+     type: object
 diff --git a/Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml b/Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml
 new file mode 100644
-index 000000000..f2dcac0c3
+index 000000000..5847e869d
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,48 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -51,8 +72,11 @@ index 000000000..f2dcac0c3
 +
 +properties:
 +  compatible:
-+    enum:
-+      - mediatek,mt6358-efuse
++    oneOf:
++      - const: mediatek,mt6358-efuse
++      - items:
++          - const: mediatek,mt6366-efuse
++          - const: mediatek,mt6358-efuse
 +
 +required:
 +  - compatible
@@ -62,7 +86,7 @@ index 000000000..f2dcac0c3
 +examples:
 +  - |
 +    efuse {
-+        compatible = "mediatek,mt6358-efuse";
++        compatible = "mediatek,mt6366-efuse", "mediatek,mt6358-efuse";
 +
 +        nvmem-layout {
 +            compatible = "fixed-layout";

@@ -3,23 +3,23 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:00:00 +0000
 Subject: [PATCH] dt-bindings: power: supply: add CellWise CW2217 fuel gauge
 
-Document the CellWise CW2215/CW2217 I2C battery fuel gauge binding.
+Document the CellWise CW2217 I2C battery fuel gauge binding.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/Documentation/devicetree/bindings/power/supply/cellwise,cw2217.yaml b/Documentation/devicetree/bindings/power/supply/cellwise,cw2217.yaml
 new file mode 100644
-index 000000000..58fbec1f8
+index 000000000..158ed0df6
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/power/supply/cellwise,cw2217.yaml
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,57 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
 +$id: http://devicetree.org/schemas/power/supply/cellwise,cw2217.yaml#
 +$schema: http://devicetree.org/meta-schemas/core.yaml#
 +
-+title: CellWise CW2215/CW2217 Battery Fuel Gauge
++title: CellWise CW2217 Battery Fuel Gauge
 +
 +maintainers:
 +  - Diky Vinus <dikyvinus@gmail.com>
@@ -30,7 +30,6 @@ index 000000000..58fbec1f8
 +properties:
 +  compatible:
 +    enum:
-+      - cellwise,cw2215
 +      - cellwise,cw2217
 +
 +  reg:
