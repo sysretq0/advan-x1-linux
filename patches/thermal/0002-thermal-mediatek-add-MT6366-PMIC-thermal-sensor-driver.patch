@@ -38,10 +38,10 @@ index 1c6daa1e6..88ab05200 100644
 +obj-$(CONFIG_MTK_MT6366_THERMAL)	+= mt6366_thermal.o
 diff --git a/drivers/thermal/mediatek/mt6366_thermal.c b/drivers/thermal/mediatek/mt6366_thermal.c
 new file mode 100644
-index 000000000..76deb11ed
+index 000000000..a7ac7960e
 --- /dev/null
 +++ b/drivers/thermal/mediatek/mt6366_thermal.c
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,248 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6366 PMIC 4-channel thermal sensor driver.
@@ -98,6 +98,10 @@ index 000000000..76deb11ed
 +	"vgpu",
 +};
 +
++/*
++ * Nominal per-channel calibration factors used until the eFuse calibration
++ * is applied, and as the fallback when the cell is unavailable.
++ */
 +static const int mt6366_cali_factors[MT6366_NUM_SENSORS] = {
 +	1681, 1863, 1863, 1863,
 +};
@@ -133,6 +137,10 @@ index 000000000..76deb11ed
 +	size_t len = 0;
 +	u8 *buf;
 +
++	/*
++	 * Keep the nominal fallback calibration values when the eFuse cell is
++	 * absent or does not provide a valid calibration enable bit.
++	 */
 +	priv->degc_cali = 50;
 +	priv->o_slope = 0;
 +	priv->o_slope_sign = 0;

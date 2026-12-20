@@ -8,10 +8,7 @@ Advan X1:
 
 - Describe the MT6789 efuse NVMEM cells used by mtk-socinfo
   (socinfo-data1 at 0x4c, socinfo-data2 at 0x50) and the LVTS
-  calibration block at 0x1a4, and shrink the efuse register window to
-  4 KiB.
-- Drop the unused AUXADC interrupt, which the mainline mt6577_auxadc
-  binding does not consume.
+  calibration block at 0x1a4.
 - Wire board NTC channels 0 and 1 to generic-adc-thermal sensors and
   thermal zones.
 - Describe the MT6366 PMIC eFuse calibration cell and wire the PMU,
@@ -21,7 +18,7 @@ Advan X1:
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 6e93cdf97..5935bb621 100644
+index 6e93cdf97..1c5edcd56 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -5,6 +5,7 @@
@@ -224,7 +221,7 @@ index 6e93cdf97..5935bb621 100644
  		};
  
 +		efuse {
-+			compatible = "mediatek,mt6358-efuse";
++			compatible = "mediatek,mt6366-efuse", "mediatek,mt6358-efuse";
 +
 +			nvmem-layout {
 +				compatible = "fixed-layout";
@@ -241,23 +238,11 @@ index 6e93cdf97..5935bb621 100644
  			compatible = "mediatek,mt6366-keys", "mediatek,mt6358-keys";
  			mediatek,long-press-mode = <1>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 8daa6ff14..87dcdda83 100644
+index cbc359dea..87dcdda83 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -439,7 +439,6 @@ mfgcfg: clock-controller@13fbf000 {
- 		auxadc: adc@11001000 {
- 			compatible = "mediatek,mt6789-auxadc", "mediatek,mt6765-auxadc";
- 			reg = <0 0x11001000 0 0x1000>;
--			interrupts = <GIC_SPI 96 IRQ_TYPE_LEVEL_HIGH 0>;
- 			clocks = <&infracfg_ao CLK_IFRAO_AUXADC>;
- 			clock-names = "main";
- 			#io-channel-cells = <1>;
-@@ -448,9 +447,21 @@ auxadc: adc@11001000 {
- 
- 		efuse: efuse@11c10000 {
- 			compatible = "mediatek,mt6789-efuse", "mediatek,efuse";
--			reg = <0 0x11c10000 0 0x10000>;
-+			reg = <0 0x11c10000 0 0x1000>;
+@@ -450,6 +450,18 @@ efuse: efuse@11c10000 {
+ 			reg = <0 0x11c10000 0 0x1000>;
  			#address-cells = <1>;
  			#size-cells = <1>;
 +

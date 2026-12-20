@@ -3,8 +3,7 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:00:00 +0000
 Subject: [PATCH] dt-bindings: power: supply: bq25890: add Southchip SC89601A
 
-Document the register-compatible Southchip SC89601A battery charger
-and add the southchip vendor prefix.
+Document the register-compatible Southchip SC89601A battery charger.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
@@ -42,16 +41,3 @@ index 0ad302ab2..95985aeee 100644
  required:
    - compatible
    - reg
-diff --git a/Documentation/devicetree/bindings/vendor-prefixes.yaml b/Documentation/devicetree/bindings/vendor-prefixes.yaml
-index 0b2af5091..62a934cce 100644
---- a/Documentation/devicetree/bindings/vendor-prefixes.yaml
-+++ b/Documentation/devicetree/bindings/vendor-prefixes.yaml
-@@ -1619,6 +1619,8 @@ patternProperties:
-     description: Sophos Ltd.
-   "^sourceparts,.*":
-     description: Source Parts Inc.
-+  "^southchip,.*":
-+    description: Southchip Semiconductor Technology (Shanghai) Co., Ltd.
-   "^spacemit,.*":
-     description: SpacemiT (Hangzhou) Technology Co. Ltd
-   "^spansion,.*":

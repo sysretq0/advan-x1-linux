@@ -1,11 +1,11 @@
 # Upstream submission
 
-The MT6789 work is split into twenty-one series under `patches/`.
+The MT6789 work is split into twenty-two series under `patches/`.
 Each directory is a standalone series with `base-commit: v7.4-rc6`.
 The existing base series carry their own cover letter
 (`0000-cover-letter.patch`); the newer SPI, touch, SCP, sensorhub, input, adc,
-iio, nvmem, soc, thermal, leds and power series still need cover letters and
-per-patch numbering before sending. Cover
+iio, nvmem, soc, thermal, leds, power and maintainers series still need cover
+letters and per-patch numbering before sending. Cover
 letters are documentation only and are not listed in `patches/series`; the
 `base-commit` is the v7.4-rc6 commit hash
 `292ac9b693fa0ccb541abb54c60a8507507ce364`.
@@ -21,7 +21,7 @@ letters are documentation only and are not listed in `patches/series`; the
 | 5 | `ufs/` | 1 | UFS host binding |
 | 6 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match |
 | 7 | `watchdog/` | 1 | MTK watchdog binding |
-| 8 | `arm64-dts/` | 24 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC/LVTS thermal zones, AW3641E LED flash, CPU DVFS, haptic vibrator, CW2217/SC89601A/RT1711H charger/TCPC/fuel gauge |
+| 8 | `arm64-dts/` | 23 | board/SoC device trees, GPU/watchdog, fixes, firmware-region carveouts, AUXADC, PMIC keys/ADC, efuse, volume-down keypad, efuse cells, NTC/PMIC/LVTS thermal zones, AW3641E LED flash, CPU DVFS, haptic vibrator, CW2217/SC89601A/RT1711H charger/TCPC/fuel gauge |
 | 9 | `display/` | 61 | display pipeline (DRM, panel, PHY, SMI/IOMMU, DTS) |
 | 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 11 | `touch/` | 3 | Chipone ICNL9922C SPI TDDI touchscreen (depends on display panel label) |
@@ -34,7 +34,8 @@ letters are documentation only and are not listed in `patches/series`; the
 | 18 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
 | 19 | `thermal/` | 4 | MT6366 PMIC thermal binding/driver and MT6789 LVTS binding/driver |
 | 20 | `leds/` | 2 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
-| 21 | `power/` | 4 | SC89601A/bq25890 binder and driver support, CW2217 fuel gauge binding and driver |
+| 21 | `power/` | 5 | SC89601A/bq25890 binding/driver support, Southchip vendor prefix, CW2217 fuel gauge binding and driver |
+| 22 | `maintainers/` | 1 | MAINTAINERS entries for the new PMIC eFuse/thermal and CW2217 files |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
 the GPU/watchdog compatibles and the input/adc/nvmem bindings), so send it
@@ -250,23 +251,31 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Review fixes and deferred follow-ups
 
-The current mainline/LKML review pass folded these mechanical fixes into the
-series:
+The current mainline/LKML review pass folded these fixes into the series:
 
 - `thermal/0001`/`0002` and `arm64-dts/0018`: fixed the binding example's
   missing `adc` label, referenced `thermal-sensor.yaml#`, renamed the calibration
-  cell to `calibration`, and replaced the `__free(kfree)` error path with
-  explicit `kfree()` plus little-endian/unaligned-safe eFuse reads.
-- `nvmem/0002`/`0003`: dropped the uninstantiable `mediatek,mt6359p-efuse`
-  compatible and made the eFuse read callback endian/alignment-safe.
-- `power/0001`: added the missing `usb-otg-vbus` child schema to
-  `bq25890.yaml` so `arm64-dts/0023` validates, and updated the title.
-- `power/0004`: validate that `cellwise,battery-profile` is exactly 80 bytes
-  before reading it.
-- `arm64-dts/0015`: renamed the volume-up PMIC key child from `home` to
-  `key-volume-up`.
+  cell to `calibration`, replaced the `__free(kfree)` error path with explicit
+  `kfree()` plus little-endian/unaligned-safe eFuse reads, and documented the
+  fallback calibration values.
+- `nvmem/0002`/`0003` and `arm64-dts/0018`: dropped the uninstantiable
+  `mediatek,mt6359p-efuse` compatible, made the eFuse read callback
+  endian/alignment-safe, replaced the duplicated MFD `efuse` schema with a
+  `$ref` to the standalone binding, and added the MT6366/MT6358 compatible
+  fallback.
+- `power/0000`/`0001`: split the Southchip vendor prefix into its own patch,
+  added the missing `usb-otg-vbus` child schema to `bq25890.yaml` so
+  `arm64-dts/0023` validates, and updated the title.
+- `power/0003`/`0004`: removed the unverified CW2215 compatible and validate
+  that `cellwise,battery-profile` is exactly 80 bytes before reading it.
+- `arm64-dts/0015-0018`: renamed the volume-up PMIC key child to
+  `key-volume-up`, folded the `input.h` include, AUXADC interrupt removal, and
+  4 KiB efuse window into the first patches for bisectability, and named the
+  PMIC eFuse node with the MT6366/MT6358 fallback.
 - `thermal/0004`: removed the board-specific `Advan X1` comment from the
   generic LVTS driver.
+- `maintainers/0001`: added MAINTAINERS entries for the new PMIC eFuse,
+  PMIC thermal and CW2217 bindings/drivers.
 
 These review items are intentionally deferred because they need rework or
 design decisions rather than mechanical edits:
@@ -281,26 +290,16 @@ design decisions rather than mechanical edits:
   STAGE3 hardware reboot, zero-MSR retry, settle delay, and the generic
   `LVTS_CALSCALE` write into separate patches; add `Fixes:` for the CALSCALE
   fix and document provenance of the command/calibration tables.
-- `nvmem/0002`/`0003`: the MFD `efuse` node duplicates the standalone binding;
-  replace it with `$ref` while preserving `mt6323-efuse` support, and consider
-  a `mediatek,mt6366-efuse` fallback-compatible consistent with the other
-  MT6366 PMIC children.
-- `arm64-dts/0015-0018`: fold the AUXADC interrupt drop, efuse window shrink,
-  and `input.h` include cleanup into the first patches for per-patch
-  bisectability; decide whether monitor-only thermal zones need trips (they
-  currently log `No trip points found`); keep node ordering/naming cleanup
-  separate.
-- `thermal/0002`: document the origin of the MT6366 calibration constants and
-  fallback values (`1681`/`1863`/`1600`/`50`/`53`) and whether missing
-  calibration may continue to fall back to them.
-- `power/0004`: verify whether CW2215 uses the same chip ID (`0xa0`) as CW2217,
-  or drop the CW2215 compatible.
+- `arm64-dts` thermal/tree cleanup: decide whether monitor-only NTC/PMIC
+  thermal zones need trips (they currently log `No trip points found`) using
+  hardware-backed limits, and do the remaining node ordering/naming cleanup.
+- `thermal/0002`: document the origin/source of the MT6366 calibration
+  constants (`1681`/`1863`) and fallback values (`1600`/`50`/`53`); the
+  fallback intent is now commented in the driver.
 - `iio/0001`, `input/0003`: add `Fixes:` and `Cc: stable@vger.kernel.org` once
   the originating upstream commits are identified.
-- `power/0001`: the new Southchip vendor prefix could be split into its own
-  vendor-prefixes patch.
-- Add MAINTAINERS entries for new drivers/bindings and cover letters/per-patch
-  numbering before sending; resolve the MediaTek provenance noted below.
+- Add cover letters and per-patch numbering before sending; resolve the
+  MediaTek provenance noted below.
 
 ## Pre-send checklist
 

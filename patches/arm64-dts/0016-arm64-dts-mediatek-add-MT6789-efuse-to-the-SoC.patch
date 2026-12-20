@@ -3,22 +3,23 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 07:30:00 +0000
 Subject: [PATCH] arm64: dts: mediatek: add MT6789 efuse to the SoC
 
-Describe the MT6789 efuse block at 0x11c10000 so the mainline nvmem
-efuse driver can expose it and the SoC info driver can query it.
+Describe the 4 KiB MT6789 efuse register window at 0x11c10000 so the
+mainline nvmem efuse driver can expose it and the SoC info driver can
+query it.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index f5eae021f..314c57437 100644
+index 89ee7e13e..e6a8515cd 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -437,6 +437,13 @@ auxadc: adc@11001000 {
+@@ -436,6 +436,13 @@ auxadc: adc@11001000 {
  			status = "disabled";
  		};
  
 +		efuse: efuse@11c10000 {
 +			compatible = "mediatek,mt6789-efuse", "mediatek,efuse";
-+			reg = <0 0x11c10000 0 0x10000>;
++			reg = <0 0x11c10000 0 0x1000>;
 +			#address-cells = <1>;
 +			#size-cells = <1>;
 +		};

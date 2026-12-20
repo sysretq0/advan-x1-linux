@@ -3,14 +3,14 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:00:00 +0000
 Subject: [PATCH] power: supply: add CellWise CW2217 battery fuel gauge driver
 
-Add a mainline power_supply driver for the CellWise CW2215/CW2217
-battery fuel gauge over I2C, exposing voltage, current, state of
-charge, temperature, cycle count, health and design charge.
+Add a mainline power_supply driver for the CellWise CW2217 battery
+fuel gauge over I2C, exposing voltage, current, state of charge,
+temperature, cycle count, health and design charge.
 
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
 diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
-index ee7dc5f26..0fa19df77 100644
+index ee7dc5f26..4cb6d49af 100644
 --- a/drivers/power/supply/Kconfig
 +++ b/drivers/power/supply/Kconfig
 @@ -141,6 +141,17 @@ config BATTERY_CW2015
@@ -18,12 +18,12 @@ index ee7dc5f26..0fa19df77 100644
  	  called cw2015_battery.
  
 +config BATTERY_CW2217
-+	tristate "CellWise CW2215/CW2217 battery fuel gauge driver"
++	tristate "CellWise CW2217 battery fuel gauge driver"
 +	depends on I2C
 +	select REGMAP_I2C
 +	help
-+	  Say Y here to enable support for the CellWise CW2215 and CW2217
-+	  I2C single-cell battery fuel gauges.
++	  Say Y here to enable support for the CellWise CW2217 I2C
++	  single-cell battery fuel gauge.
 +
 +	  This driver can also be built as a module. If so, the module will be
 +	  called cw2217_battery.
@@ -45,13 +45,13 @@ index f3c0d1006..66e630388 100644
  obj-$(CONFIG_BATTERY_DS2781)	+= ds2781_battery.o
 diff --git a/drivers/power/supply/cw2217_battery.c b/drivers/power/supply/cw2217_battery.c
 new file mode 100644
-index 000000000..06a3a90a3
+index 000000000..47f3ae9c7
 --- /dev/null
 +++ b/drivers/power/supply/cw2217_battery.c
-@@ -0,0 +1,478 @@
+@@ -0,0 +1,476 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
-+ * CellWise CW2215/CW2217 Battery Fuel Gauge driver
++ * CellWise CW2217 Battery Fuel Gauge driver
 + *
 + * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
 + */
@@ -501,14 +501,12 @@ index 000000000..06a3a90a3
 +}
 +
 +static const struct of_device_id cw2217_of_match[] = {
-+	{ .compatible = "cellwise,cw2215" },
 +	{ .compatible = "cellwise,cw2217" },
 +	{ }
 +};
 +MODULE_DEVICE_TABLE(of, cw2217_of_match);
 +
 +static const struct i2c_device_id cw2217_id[] = {
-+	{ "cw2215" },
 +	{ "cw2217" },
 +	{ }
 +};
@@ -525,5 +523,5 @@ index 000000000..06a3a90a3
 +module_i2c_driver(cw2217_driver);
 +
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
-+MODULE_DESCRIPTION("CellWise CW2215/CW2217 Battery Fuel Gauge driver");
++MODULE_DESCRIPTION("CellWise CW2217 Battery Fuel Gauge driver");
 +MODULE_LICENSE("GPL");
