@@ -32,7 +32,7 @@ developed and apply-tested on. Bumping the base means re-running
 | thermal | 0001-0002 | MT6366 PMIC thermal binding and driver |
 | lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure, controller data and OF match |
 | leds | 0001-0002 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
-| power | 0001-0004 | SC89601A/bq25890 binding/driver support and CW2217 fuel gauge binding/driver |
+| power | 0000-0011 | Southchip prefix, SC89601A binding/quirk split/chip data and CW2217 fuel gauge binding/driver |
 
 The display fixups were merged from the `display-v2` branch into `main`
 (PR #1); the register work, boot logs and conclusions are kept in
