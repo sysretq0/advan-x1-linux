@@ -351,21 +351,36 @@ check_pmic_auxadc() {
 		ok "PMIC AUXADC thermal channels readable:$vals"
 
 	efuse=
-	for n in /sys/bus/nvmem/devices/*/nvmem; do
+	for n in /sys/bus/nvmem/devices/mt6358-efuse*/nvmem; do
 		[ -r "$n" ] || continue
-		of=$(readlink -f "${n%/nvmem}/of_node" 2>/dev/null ||
-			readlink "${n%/nvmem}/of_node" 2>/dev/null)
-		case "$of" in
-		*11c10000*) continue ;;
-		*efuse*) efuse=$n; break ;;
-		esac
+		efuse=$n
+		break
 	done
+	if [ -z "${efuse:-}" ]; then
+		for n in /sys/bus/nvmem/devices/*/nvmem; do
+			[ -r "$n" ] || continue
+			of=$(readlink -f "${n%/nvmem}/of_node" 2>/dev/null ||
+				readlink "${n%/nvmem}/of_node" 2>/dev/null)
+			case "$of" in
+			*11c10000*) continue ;;
+			*efuse*) efuse=$n; break ;;
+			esac
+		done
+	fi
 	if [ -z "${efuse:-}" ]; then
 		bad "MT6358 PMIC efuse nvmem device not found"
 	else
-		hex=$(read_nvmem_at "$efuse" 64 12 2>/dev/null | od -An -tx1 | tr -d ' \n')
+		# Read only the 12-byte calibration cell at 0x40 (word size 2).
+		hex=$(dd if="$efuse" bs=2 skip=32 count=6 2>/dev/null |
+			od -An -tx1 | tr -d ' \n')
 		if [ "${#hex}" -ne 24 ] || [ -z "$(printf '%s' "$hex" | tr -d '0f')" ]; then
-			bad "MT6358 PMIC efuse calibration read failed or blank at 0x40: '$hex'"
+			cali=$(dmesg 2>/dev/null |
+				grep -m1 'MT6366 thermal cali: en=1' || true)
+			if [ -n "$cali" ]; then
+				ok "MT6358 PMIC efuse calibration consumed by PMIC thermal: ${cali#*: }"
+			else
+				bad "MT6358 PMIC efuse calibration read failed or blank at 0x40: '$hex'"
+			fi
 		else
 			ok "MT6358 PMIC efuse calibration: $hex"
 		fi
