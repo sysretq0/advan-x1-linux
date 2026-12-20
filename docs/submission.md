@@ -1,10 +1,10 @@
 # Upstream submission
 
-The MT6789 work is split into twenty-two series under `patches/`.
+The MT6789 work is split into twenty-three series under `patches/`.
 Each directory is a standalone series with `base-commit: v7.4-rc6`.
 The existing base series carry their own cover letter
 (`0000-cover-letter.patch`); the newer SPI, touch, SCP, sensorhub, input, adc,
-iio, nvmem, soc, thermal, leds, power and maintainers series still need cover
+iio, nvmem, soc, leds, power and maintainers series still need cover
 letters and per-patch numbering before sending. Cover
 letters are documentation only and are not listed in `patches/series`; the
 `base-commit` is the v7.4-rc6 commit hash
@@ -32,10 +32,11 @@ letters are documentation only and are not listed in `patches/series`; the
 | 16 | `iio/` | 1 | MT6358 VCDT request bit fix |
 | 17 | `nvmem/` | 3 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding and driver |
 | 18 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
-| 19 | `thermal/` | 4 | MT6366 PMIC thermal binding/driver and MT6789 LVTS binding/driver |
-| 20 | `leds/` | 2 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
-| 21 | `power/` | 5 | SC89601A/bq25890 binding/driver support, Southchip vendor prefix, CW2217 fuel gauge binding and driver |
-| 22 | `maintainers/` | 1 | MAINTAINERS entries for the new PMIC eFuse/thermal and CW2217 files |
+| 19 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
+| 20 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
+| 21 | `leds/` | 2 | Awinic AW3641E compatible and optional VIN supply for leds-sgm3140 |
+| 22 | `power/` | 5 | SC89601A/bq25890 binding/driver support, Southchip vendor prefix, CW2217 fuel gauge binding and driver |
+| 23 | `maintainers/` | 1 | MAINTAINERS entries for the new PMIC eFuse/thermal and CW2217 files |
 
 `arm64-dts` uses the bindings and drivers of the preceding series (including
 the GPU/watchdog compatibles and the input/adc/nvmem bindings), so send it
@@ -272,8 +273,20 @@ The current mainline/LKML review pass folded these fixes into the series:
   `key-volume-up`, folded the `input.h` include, AUXADC interrupt removal, and
   4 KiB efuse window into the first patches for bisectability, and named the
   PMIC eFuse node with the MT6366/MT6358 fallback.
-- `thermal/0004`: removed the board-specific `Advan X1` comment from the
+- `lvts/0004`: removed the board-specific `Advan X1` comment from the
   generic LVTS driver.
+- `thermal/0001`-`0002` and `lvts/0001`-`0007`: kept the MT6366 PMIC thermal
+  and MT6789 LVTS work as separate series.  The LVTS series has a separate
+  binding, optional per-SoC infrastructure patches (`LVTS_CALSCALE`, V5
+  manual RCK calibration, STAGE3 hardware reboot, zero-MSR retry, start settle
+  delay) and a final MT6789 controller data/OF match patch; all per-SoC
+  behavior is selected through `lvts_data`.  `LVTS_CALSCALE` is now optional
+  per-SoC data and leaves existing LVTS SoCs on their current behavior.
+- `thermal/0002`: documented the MT6366 calibration factors and 1600/50/53
+  fallback values as matching MediaTek's downstream MT6366 PMIC thermal
+  driver for this device.
+- `iio/0001`, `input/0003`: added `Fixes:` and `Cc: stable@vger.kernel.org`
+  for the MT6358 VCDT request bit and long-press reset bit fixes.
 - `maintainers/0001`: added MAINTAINERS entries for the new PMIC eFuse,
   PMIC thermal and CW2217 bindings/drivers.
 
@@ -286,20 +299,11 @@ design decisions rather than mechanical edits:
   `num_properties` hack, and split the SC89601A policy/quirks (VINDPM, BC1.2,
   OTG sequencing, TS hiding, TCPM tracking, skip-reset) into justified patches
   or chip-data operations before sending.
-- `thermal/0004` (LVTS): split MT6789 support, V5 manual-RCK calibration,
-  STAGE3 hardware reboot, zero-MSR retry, settle delay, and the generic
-  `LVTS_CALSCALE` write into separate patches; add `Fixes:` for the CALSCALE
-  fix and document provenance of the command/calibration tables.
 - `arm64-dts` thermal/tree cleanup: decide whether monitor-only NTC/PMIC
   thermal zones need trips (they currently log `No trip points found`) using
   hardware-backed limits, and do the remaining node ordering/naming cleanup.
-- `thermal/0002`: document the origin/source of the MT6366 calibration
-  constants (`1681`/`1863`) and fallback values (`1600`/`50`/`53`); the
-  fallback intent is now commented in the driver.
-- `iio/0001`, `input/0003`: add `Fixes:` and `Cc: stable@vger.kernel.org` once
-  the originating upstream commits are identified.
-- Add cover letters and per-patch numbering before sending; resolve the
-  MediaTek provenance noted below.
+- Add cover letters and per-patch numbering for the remaining series before
+  sending; resolve the MediaTek provenance noted below.
 
 ## Pre-send checklist
 
@@ -309,9 +313,19 @@ design decisions rather than mechanical edits:
       alignment CHECKs and four intentional `udelay()` CHECKs in atomic paths
       remain.
 - [x] `dt_binding_check` and `dtbs_check` are clean for the original series.
-- [ ] Run `dt_binding_check` and `dtbs_check` for the newly added LVTS,
-      AW3641E, CW2217/SC89601A and arm64-dts updates on a machine with
-      dtschema before sending.
+- [ ] Run `dt_binding_check` and `dtbs_check` on a machine with dtschema
+      before sending for these newly added bindings/DTS patches:
+      `input/0001`, `input/0002`, `adc/0001`, `adc/0002`, `nvmem/0001`,
+      `nvmem/0002`, `thermal/0001`, `lvts/0001`, `leds/0001`,
+      `power/0000`, `power/0001`, `power/0003`, and the `arm64-dts/0015`
+      through `arm64-dts/0023` updates (schemas:
+      `mediatek,pmic-keys.yaml`, `mediatek,mt6779-keypad.yaml`,
+      `mediatek,mt6359-auxadc.yaml`, `mediatek,mt2701-auxadc.yaml`,
+      `mediatek,efuse.yaml`, `mediatek,mt6358-efuse.yaml` +
+      `mediatek,mt6397.yaml`, `mediatek,mt6366-pmic-thermal.yaml`,
+      `mediatek,lvts-thermal.yaml` + `mediatek,lvts-thermal.h`,
+      `leds-sgm3140.yaml`, `vendor-prefixes.yaml`, `bq25890.yaml`,
+      `cellwise,cw2217.yaml`).
 - [x] The board boots from a healthy rootfs and the result is quoted in the
       cover letter ("Tested-by" only if someone else ran it). The display
       series boots the Gentoo f2fs rootfs to the Plasma Mobile desktop with
@@ -324,7 +338,8 @@ design decisions rather than mechanical edits:
       MT6789 efuse/socinfo, 13 LVTS zones, CPU DVFS, AW3641E LED flash/torch,
       CW2217 gauge, SC89601A charger, RT1711H Type-C/USB-C charging and
       `regulator-haptic` vibration.
-- [ ] Provenance of the MediaTek-copyright files is resolved (permission
-      and `Co-developed-by:` / sign-offs from the original authors).
+- [ ] Provenance of the MediaTek-copyright files and the MT6366 PMIC thermal
+      calibration derivation is resolved (permission and `Co-developed-by:` /
+      sign-offs from the original authors).
 - [x] Each cover letter has a real subject, a summary and `base-commit`.
 - [ ] `git send-email --dry-run` shows the expected To/Cc and threading.

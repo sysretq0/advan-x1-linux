@@ -128,8 +128,13 @@ arm64-dts/0018-arm64-dts-mediatek-add-MT6789-efuse-cells-and-ADC-thermal-consume
 leds/0001-dt-bindings-leds-sgm3140-add-Awinic-AW3641E.patch
 leds/0002-leds-sgm3140-add-Awinic-AW3641E-compatible-and-optional-vin-supply.patch
 arm64-dts/0019-arm64-dts-mediatek-advan-x1-add-AW3641E-LED-flash.patch
-thermal/0003-dt-bindings-thermal-mediatek-lvts-add-MT6789.patch
-thermal/0004-thermal-mediatek-lvts-add-MT6789-support.patch
+lvts/0001-dt-bindings-thermal-mediatek-lvts-add-MT6789.patch
+lvts/0002-thermal-mediatek-lvts-add-per-SoC-LVTS_CALSCALE-setup.patch
+lvts/0003-thermal-mediatek-lvts-add-V5-manual-RCK-calibration.patch
+lvts/0004-thermal-mediatek-lvts-add-STAGE3-hardware-reboot-support.patch
+lvts/0005-thermal-mediatek-lvts-add-zero-MSR-retry-guard.patch
+lvts/0006-thermal-mediatek-lvts-add-post-enable-settle-delay.patch
+lvts/0007-thermal-mediatek-lvts-add-MT6789-support.patch
 arm64-dts/0020-arm64-dts-mediatek-add-MT6789-LVTS-and-thermal-zones.patch
 arm64-dts/0021-arm64-dts-mediatek-add-MT6789-CPU-DVFS.patch
 arm64-dts/0022-arm64-dts-mediatek-advan-x1-add-regulator-haptic-vibrator.patch

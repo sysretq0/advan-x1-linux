@@ -1,15 +1,21 @@
-From 6f0a7bfe10d91e4238ddbf91065d79247319af01 Mon Sep 17 00:00:00 2001
+From d7c6f9a2e4367f729dbcbff0d8609dc58440eea0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:30:00 +0000
-Subject: [PATCH] thermal/drivers/mediatek: add MT6366 PMIC thermal sensor driver
+Subject: [PATCH 2/2] thermal/drivers/mediatek: add MT6366 PMIC thermal sensor driver
 
 Add a thermal sensor driver for the four on-die temperature channels of
 the MediaTek MT6366 PMIC (PMU die, VCORE, VPROC and VGPU bucks). It reads
 raw counts from the MT6358/MT6366 PMIC AUXADC and converts them using the
 per-unit slope/intercept calibration from the PMIC eFuse.
 
+The nominal calibration factors (1681 for the PMU die channel and 1863
+for the three buck channels), the 1600 o_vts fallback, the 50 initial
+degc_cali fallback and the 53 degc_cali replacement for out-of-range
+eFuse data match MediaTek's downstream MT6366 PMIC thermal driver for
+this device.
+
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
----
+
 diff --git a/drivers/thermal/mediatek/Kconfig b/drivers/thermal/mediatek/Kconfig
 index d82c86d9b..8100e0381 100644
 --- a/drivers/thermal/mediatek/Kconfig
@@ -38,10 +44,10 @@ index 1c6daa1e6..88ab05200 100644
 +obj-$(CONFIG_MTK_MT6366_THERMAL)	+= mt6366_thermal.o
 diff --git a/drivers/thermal/mediatek/mt6366_thermal.c b/drivers/thermal/mediatek/mt6366_thermal.c
 new file mode 100644
-index 000000000..a7ac7960e
+index 000000000..03632ad51
 --- /dev/null
 +++ b/drivers/thermal/mediatek/mt6366_thermal.c
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,251 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6366 PMIC 4-channel thermal sensor driver.
@@ -100,7 +106,10 @@ index 000000000..a7ac7960e
 +
 +/*
 + * Nominal per-channel calibration factors used until the eFuse calibration
-+ * is applied, and as the fallback when the cell is unavailable.
++ * is applied, and as the fallback when the cell is unavailable.  The
++ * 1681/1863 factors, the 1600 o_vts fallback, the 50 initial degc_cali
++ * fallback and the 53 degc_cali substitution for out-of-range eFuse data
++ * match MediaTek's downstream MT6366 PMIC thermal driver for this device.
 + */
 +static const int mt6366_cali_factors[MT6366_NUM_SENSORS] = {
 +	1681, 1863, 1863, 1863,
@@ -290,3 +299,6 @@ index 000000000..a7ac7960e
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6366 PMIC thermal sensor driver");
 +MODULE_LICENSE("GPL");
+-- 
+2.47.3
+
