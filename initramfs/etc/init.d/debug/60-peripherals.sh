@@ -135,8 +135,7 @@ out="$RD_DEBUG_DIR/$RD_STAGE.peripherals.txt"
 			;;
 		*efuse*)
 			echo -n "  thermal-cali@40: "
-			dd if="$n" bs=76 count=1 2>/dev/null |
-				dd bs=1 skip=64 count=12 2>/dev/null |
+			dd if="$n" bs=2 skip=32 count=6 2>/dev/null |
 				od -An -tx1 | tr -s ' '
 			;;
 		esac
