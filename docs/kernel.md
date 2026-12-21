@@ -153,13 +153,26 @@ structure or user-visible policy and need on-device validation first:
 | Display PWM double-buffer workaround | `04-peripherals/0011` | The old tree used `mt8183_pwm_data` (`has_commit = false`, `DISP_PWM_DEBUG = 0x3`) to disable double-buffering because mainline does not attach PWM0 to DISP_MUTEX0. The rewrite uses the vendor commit path; revisit if brightness updates fail after the DISP power domain cycles. |
 | MT6789 long-packet CMDQ sizing | `06-display/0005` | The old tree sets `.cmdq_long_packet_ctl = true` so `DSI_CMDQ_SIZE_SEL` selects the vendor manual long-packet size path; the rewrite leaves automatic sizing. Needs hardware testing of long panel commands before changing the driver data. |
 | Dedicated MT6789 IOMMU platform data | `03-soc-power/0014` | Switches from MT8188 reuse with `mt6789-disp-iommu` to a new `M4U_MT6789` enum, `mediatek,mt6789-iommu-mm` compatible and larb remap. Both models are plausible; changing them affects binding users and DMA/IOVA behaviour, so it needs a deliberate binding decision and device testing. |
-| `scp_sel` critical clock flag | `01-clk` MT6789 topckgen driver | Marks the SCP select mux `CLK_IS_CRITICAL | CLK_SET_RATE_PARENT`. That is a firmware/policy dependency for the SCP and is not exercised by the current boot/display/GPU scope. |
+| `scp_sel` critical clock flag | `01-clk` MT6789 topckgen driver | Marks the SCP select mux `CLK_IS_CRITICAL | CLK_SET_RATE_PARENT`. `CLK_IS_CRITICAL` is a policy flag mainline is reluctant to take, and the SCP RV55 + sensorhub already probe and run without it (`patches/scp/`, `patches/sensorhub/`); not needed for the current scope. |
 | Watchdog reboot-mode | `07-dts` watchdog node / MTK watchdog binding | Adds bootloader/recovery reboot-reason support through a `syscon`/`simple-mfd` compatible tuple and `reboot-mode` child. It is a feature and a binding-shape choice rather than a correctness fix; revisit if userspace needs reboot-reason reporting. |
-| DSI suspend/resume refinements | `06-display/0010` and related patches | The current series already has runtime-PM/error-path, takeover and polling fixes; remaining cold-restore and suspend ordering differences (`mtk_dsi_poweroff()` mode guard, takeover clock-lane LP state and PM put ordering) need real s2idle/DPMS hardware runs before changing the sequence. |
+| DSI suspend/resume refinements | `06-display/0010` and related patches | The series already carries the runtime-PM/error-path, takeover and polling fixes plus the `need_sleepout_ulps` ULPS-isolate takeover handling and the `pm_runtime_put()` in `mtk_dsi_poweroff()` (`display/0027`); what remains is cold-restore/DPMS sequencing validation on real hardware, not a code gap. |
 
-Not included in this series: the old calibrated 113-step backlight
-brightness curve (UI policy outside display-pipeline bring-up; the
-touchscreen is included in the separate `touch/` series).
+Of these, the ones worth upstreaming — idiomatic per-SoC data that MediaTek
+reviewers expect, additive and behaviour-preserving — are the MT6789 SMI
+per-larb `ostd` data, the MT6789 PM-domain bus-protection / `ext_buck_iso`
+data and the watchdog `reboot-mode` support.  The panel exit sequence and the
+DSI suspend/resume items are not code decisions but need a hardware
+confirmation pass.  The rest (mutex/MMSYS cold-restore quirks, TPS65132 bias
+defaults, the PWM double-buffer workaround, long-packet CMDQ sizing, the
+dedicated IOMMU platform data and `scp_sel` `CLK_IS_CRITICAL`) is vendor
+register-sequencing or policy work that mainline will not accept as-is and is
+deliberately out of scope.
+
+The series ships a plain two-point `pwm-backlight` table
+(`brightness-levels = <0 1023>`, `num-interpolated-steps = <254>`) rather
+than the old calibrated 113-step curve; the calibration is UI policy, not a
+display-pipeline property.  (The touchscreen is in the separate `touch/`
+series.)
 
 Also keep the current binding rule: do not absorb unrelated maintainer
 names from the older tree into new bindings; new bindings remain authored
@@ -178,7 +191,9 @@ ownership.
   (Panfrost and the MT6789 MFGCFG gate clock), SPI, Chipone ICNL9922C
   touchscreen, SCP RV55 remoteproc and SCP sensorhub IIO drivers, PMIC keys,
   MT6789 keypad, AP/PMIC AUXADC, MTK efuse, MT6358 PMIC eFuse, MT6366 PMIC
-  thermal, generic-adc-thermal NTC and AW3641E LED flash drivers.
+  thermal, generic-adc-thermal NTC, AW3641E LED flash, MT6789 LVTS,
+  `regulator-haptic`, CPU DVFS (`mediatek,cpufreq-hw`) and the battery/
+  charger/Type-C stack (CW2217 gauge, SC89601A charger, RT1711H TCPM).
 - `mobile-perf.configfrag` - distro policy: uclamp, PSI, MGLRU, built-in
   zram/zswap (lz4/zstd backends for systemd-zram-generator), compressed
   firmware and AF_ALG crypto, LSM/hardening baseline, BBR, nftables NAT,

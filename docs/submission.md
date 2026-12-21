@@ -294,9 +294,12 @@ The `mainline-next` branch is rebased onto upstream `master`:
 
 Intentionally deferred because they need rework or design decisions:
 
-- `arm64-dts` thermal/tree cleanup: decide whether monitor-only NTC/PMIC
-  thermal zones need trips (they currently log `No trip points found`) using
-  hardware-backed limits, and do the remaining node ordering/naming cleanup.
+- Thermal/tree cleanup: decide whether the monitor-only board-NTC and PMIC
+  zones (`thermal/0003`) need trips (they currently log `No trip points
+  found`) using hardware-backed limits, and sort the `soc` children in
+  `mt6789.dtsi` by unit-address — a mainline node-ordering convention
+  reviewers will ask for (the nodes are currently grouped by subsystem, not
+  by address).
 - Resolve the MediaTek provenance noted below.
 
 ## Vendor-derived files for provenance review
