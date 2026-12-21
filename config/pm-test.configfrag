@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# PM-test config fragment for the display suspend/resume matrix.
+#
+# NOT ENABLED BY DEFAULT. build/build-kernel.sh merges config/*.configfrag,
+# so this file intentionally keeps every option commented out and is not
+# picked up by an ordinary build. To test, create a temporary active copy
+# from a clean tree, build, then remove the temporary copy:
+#
+#   sed '/^# CONFIG_/s/^# //' config/pm-test.configfrag \
+#       > config/pm-test.local.configfrag
+#   ./build/build-kernel.sh
+#   rm -f config/pm-test.local.configfrag
+#
+# The options are the smallest scope proposed in
+# docs/suspend-readiness.md ("Smallest suspend scope"). CONFIG_PM_SLEEP and
+# CONFIG_PM_DEBUG are selected/implied by CONFIG_SUSPEND and
+# CONFIG_PM_SLEEP_DEBUG in the pinned base, but are listed explicitly so a
+# fragment test fails loudly if the base changes.
+#
+# CONFIG_DPM_WATCHDOG is optional (documented in suspend-readiness.md); it is
+# left out because this matrix uses pm_test=devices, not a real s2idle cycle.
+
+# CONFIG_SUSPEND=y
+# CONFIG_PM_SLEEP=y
+# CONFIG_PM_DEBUG=y
+# CONFIG_PM_SLEEP_DEBUG=y
+# CONFIG_DPM_WATCHDOG=y

@@ -1,0 +1,50 @@
+# Display quirk revert patches
+
+Each `Qnn-*.patch` is a **reverse patch** that applies on top of the fully
+applied `patches/series` tree (`git apply --check` proven against the pinned
+v7.4-rc6 base plus the complete series). `Q-ALL-all-quirks.patch` reverts all
+separable Q01–Q14 changes together. The "no revert" control is the unmodified
+applied series; no patch is needed for it.
+
+These files are test inputs only. They do not modify `patches/` or
+`patches/series` and are not proposed upstream changes.
+
+| Patch | Quirk group (see `docs/display-quirks.md`) | Files touched |
+| :--- | :--- | :--- |
+| `Q01-ddp-head-bgclr.patch` | Q01 | `mtk_crtc.c` |
+| `Q02-ddp-dsc-obuf-force-commit.patch` | Q02 | `mtk_ddp_comp.c` |
+| `Q03-ddp-dither-postmask.patch` | Q03 | `mtk_ddp_comp.c` |
+| `Q04-ovl-force-relay-golden-shadow-splash.patch` | Q04 | `mtk_disp_ovl.c` |
+| `Q05-rdma-shadow-reset-fifo-golden.patch` | Q05 | `mtk_disp_rdma.c` |
+| `Q06-ddp-color-ccorr-gamma-aal.patch` | Q06 | `mtk_disp_{color,ccorr,gamma,aal}.c` |
+| `Q07-dsi-bootloader-takeover.patch` | Q07 | `mtk_dsi.c` |
+| `Q08-dsi-phy-ulps-isolation.patch` | Q08 | `mtk_dsi.c` |
+| `Q09-dsi-programming-quirks.patch` | Q09 | `mtk_dsi.c` |
+| `Q10-phy-locked-pll-busywait.patch` | Q10 | `phy-mtk-mipi-dsi-mt6789.c` |
+| `Q11-iommu-saved-restore.patch` | Q11 | `mtk_iommu.c` |
+| `Q12-smi-skip-mask-init-table.patch` | Q12 | `mtk-smi.c` |
+| `Q13-i2c-vbus-skip-dma-sync.patch` | Q13 | `i2c-mt65xx.c` |
+| `Q14-panel-reset-delays.patch` | Q14 | `panel-chipone-icnl9922c.c` |
+| `Q-ALL-all-quirks.patch` | all separable Q01–Q14 | same 10 files, combined |
+
+## Grouping
+
+The Phase 3 cap is 16 test images (14 Q patches, `Q-ALL`, and the control).
+Related hunks in the same component or behind one match-data flag are grouped;
+`docs/display-quirks.md` lists the included sub-hunks, evidence, bootloader
+links, power-transition classification and mainline comparison for every
+group. The reverse patches only change quirk behavior/matches; they do not
+change the applied series' optional gamma 1024-LUT fix or unrelated feature
+code.
+
+## Application proof
+
+Against a clean tree prepared from v7.4-rc6 plus `patches/series`:
+
+```bash
+for p in tests/quirk-reverts/Q*.patch; do
+  git -C "$KSRC" apply --check "$p"
+done
+```
+
+All 15 files (14 Q groups + Q-ALL) were checked this way in Phase 3.
