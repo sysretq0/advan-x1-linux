@@ -25,7 +25,7 @@ These files are test inputs only. They do not modify `patches/` or
 | `Q12-smi-skip-mask-init-table.patch` | Q12 | `mtk-smi.c` |
 | `Q13-i2c-vbus-skip-dma-sync.patch` | Q13 | `i2c-mt65xx.c` |
 | `Q14-panel-reset-delays.patch` | Q14 | `panel-chipone-icnl9922c.c` |
-| `Q-ALL-all-quirks.patch` | all separable Q01–Q14 | same 10 files, combined |
+| `Q-ALL-all-quirks.patch` | all separable Q01–Q14 | same 14 files, combined |
 
 ## Grouping
 
