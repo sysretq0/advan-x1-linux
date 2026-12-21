@@ -16,7 +16,7 @@ on:
       linux_ref:
         description: 'Upstream Linux ref (tag, branch, commit)'
         required: true
-        default: 'v7.4'
+        default: 'master'
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 env:
-  LINUX_REF: ${{ inputs.linux_ref || 'v7.4' }}
+  LINUX_REF: ${{ inputs.linux_ref || 'master' }}
   KSRC: ${{ github.workspace }}/linux
 
 jobs:
@@ -52,7 +52,7 @@ jobs:
         timeout-minutes: 10
         run: |
           git clone --depth 1 --single-branch --branch "$LINUX_REF" \
-            https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git "$KSRC"
+            https://github.com/torvalds/linux.git "$KSRC"
 
       - name: Apply series
         timeout-minutes: 5

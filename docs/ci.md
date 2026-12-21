@@ -15,8 +15,8 @@ Two GitHub Actions workflows:
    run instead of queueing it.
 3. **Swap** - 4 GiB swapfile before the build; kernel builds spike past the
    runner's RAM.
-4. **APT tuning** - force IPv4, disable HTTP pipelining, point at the Azure
-   mirror, drop third-party PPAs and install with `--no-install-recommends`.
+4. **APT tuning** - force IPv4 (with retries) and install with
+   `--no-install-recommends`.
 5. **Cached static BusyBox** - the initramfs dependency is built first (fail
    fast, <30 s cold, <5 s warm) and cached by version.
 6. **Cached slim Clang** - AOSP `clang-r639965` (Clang 24.0.1, the revision
@@ -35,13 +35,14 @@ Two GitHub Actions workflows:
 `dtbs_check`, and the bindings changed by the applied series are derived from
 `git diff`/untracked files and passed to `dt_binding_check` (colon-separated,
 which is the separator this Makefile expects). Nothing is hardcoded.
-`checkpatch` ignores only `FILE_PATH_CHANGES`, which asks whether `MAINTAINERS`
-needs updating.
+`checkpatch` ignores `FILE_PATH_CHANGES` (which asks whether `MAINTAINERS`
+needs updating) and `UNKNOWN_COMMIT_ID` (the shallow clone carries no pre-base
+objects, so `Fixes:` tags cannot be resolved).
 
 The CCache statistics are written to the job summary on every run.
 
-The default upstream ref is Linux 7.4 (`LINUX_REF=v7.4`); `workflow_dispatch`
-can override it with `linux_ref`.
+The default upstream ref is upstream `master` (`LINUX_REF=master`);
+`workflow_dispatch` can override it with `linux_ref`.
 
 ## Manual runs
 

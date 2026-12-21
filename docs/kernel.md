@@ -1,7 +1,7 @@
 # Kernel
 
-Base: upstream Linux **7.4** (tag `v7.4`, commit
-`87b69755cfd30f028f8f8822a7f1ea88036f7d88`; `LINUX_REF=v7.4`).  Bumping the
+Base: upstream Linux **`master`** (commit
+`64d0b2eb8742862beb59c400a33fafcf924f1165`; `LINUX_REF=master`).  Bumping the
 base means re-running `build/prepare-kernel.sh` and `build/build-kernel.sh`
 so the fragment check catches stale symbols.
 
@@ -41,10 +41,10 @@ have been folded into the patches that introduce the code.
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
 
 `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the final files from
-applying `patches/series` to Linux 7.4.  The display series was consolidated
-from the earlier incremental patches into 35 per-component patches (the
-1024-entry 12-bit gamma LUT fix is part of `display/0025`); the register work,
-boot logs and conclusions are kept in
+applying `patches/series` to upstream `master`.  The display series was
+consolidated from the earlier incremental patches into 35 per-component
+patches (the 1024-entry 12-bit gamma LUT fix is part of `display/0025`); the
+register work, boot logs and conclusions are kept in
 [`docs/display-bringup.md`](display-bringup.md).  With the display series the
 board boots to the Plasma Mobile desktop with correct colour.
 

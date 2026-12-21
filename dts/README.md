@@ -1,8 +1,8 @@
 # MT6789 device-tree snapshot
 
 `mt6789.dtsi` and `mt6789-advan-x1.dts` are the final device-tree files
-reached by applying `patches/series` to Linux 7.4 (`v7.4`,
-`87b69755cfd30f028f8f8822a7f1ea88036f7d88`).
+reached by applying `patches/series` to upstream Linux `master` (commit
+`64d0b2eb8742862beb59c400a33fafcf924f1165`).
 
 The authoritative copy lives in the applied kernel tree under
 `arch/arm64/boot/dts/mediatek/`; this directory is a tracked snapshot kept

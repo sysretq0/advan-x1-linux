@@ -3,8 +3,8 @@
 The MT6789 work is split into 23 self-contained series under `patches/`.
 Every directory carries a cover letter (`0000-cover-letter.patch`) and
 numbered patches; cover letters are documentation only and are not listed in
-`patches/series`.  All series are based on Linux 7.4 (tag `v7.4`, commit
-`87b69755cfd30f028f8f8822a7f1ea88036f7d88`).
+`patches/series`.  All series are based on upstream Linux `master` (commit
+`64d0b2eb8742862beb59c400a33fafcf924f1165`).
 
 Each series combines its DT bindings, driver changes and DTS companion; the
 base `arm64-dts/` series holds only the SoC/board skeleton, core clock/pinctrl
@@ -267,10 +267,11 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Review fixes and deferred follow-ups
 
-The `mainline-next` branch is a clean rebuild on Linux 7.4:
+The `mainline-next` branch is rebased onto upstream `master`:
 
-- All 126 patches were regenerated from clean commits on top of the Linux 7.4
-  release; patch headers, numbering, diffstats and cover letters are fresh.
+- All 126 patches apply cleanly on top of upstream `master`; the series keeps
+  the clean-rebuild headers, per-patch numbering, diffstats and cover letters,
+  with the recorded `base-commit` footer bumped to `master`.
 - The display series was consolidated from 61 incremental patches into 35
   coherent per-component patches.  Fixups (DSI takeover/shadow/ULPS/D-PHY
   quirks, DDP quirk data, gamma LUT size) are folded into the component
@@ -353,9 +354,10 @@ provenance statement in the patch message:
 
 ## Pre-send checklist
 
-- [x] `patches/series` applies cleanly to Linux 7.4 (`v7.4`,
-      `87b69755cfd30f028f8f8822a7f1ea88036f7d88`); the applied tree matches the
-      previous `main` tree (only one MAINTAINERS pattern-order line moved).
+- [x] `patches/series` applies cleanly to upstream `master` (commit
+      `64d0b2eb8742862beb59c400a33fafcf924f1165`); only two `MAINTAINERS`
+      hunks land with a line offset and the final MT6789 DTS is byte-identical
+      to the previous `main` tree.
 - [x] Every series has a cover letter, per-patch `[PATCH N/M]` numbering and
       fresh diffstats.
 - [x] `checkpatch --strict` (CI ignores `FILE_PATH_CHANGES,UNKNOWN_COMMIT_ID`)
