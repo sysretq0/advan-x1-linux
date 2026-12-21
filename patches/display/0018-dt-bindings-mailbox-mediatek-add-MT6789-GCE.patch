@@ -35,7 +35,7 @@ index 000000000..0e71ea180
 @@ -0,0 +1,121 @@
 +/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
 +/*
-+ * Copyright (C) 2026 CoreShift <324514544+sysretq0@users.noreply.github.com>
++ * Copyright (C) 2026 Diky Vinus <dikyvinus@gmail.com>
 + *
 + * MT6789 GCE thread priorities, subsystem IDs and display events.
 + * The numbering follows the downstream MT6789 GCE header.
