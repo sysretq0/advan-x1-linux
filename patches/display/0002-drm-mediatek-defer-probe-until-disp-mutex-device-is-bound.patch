@@ -1,7 +1,7 @@
 From 7d4cf63f04408631335158a34a7fa721f988e56f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 18 Dec 2026 12:00:00 +0000
-Subject: [PATCH 02/35] drm/mediatek: defer probe until disp-mutex device is bound
+Subject: [PATCH 02/34] drm/mediatek: defer probe until disp-mutex device is bound
 
 mtk_drm_bind() only checked whether of_find_device_by_node() returned a
 platform_device for disp-mutex, not whether mtk-mutex had actually
@@ -14,6 +14,7 @@ so the component master only binds once disp-mutex is ready, and guard
 mtk_drm_bind() the same way without dropping private->mutex_node on
 -EPROBE_DEFER.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_drm_drv.c | 17 +++++++++++++++--

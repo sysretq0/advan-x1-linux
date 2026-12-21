@@ -1,13 +1,13 @@
 From 6e3438d870bb1dd20ee5ee6284374b1b6304ac7f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:30:00 +0000
-Subject: [PATCH 01/03] dt-bindings: thermal: mediatek: add MT6366 PMIC thermal
- binding
+Subject: [PATCH 01/02] dt-bindings: thermal: mediatek: add MT6366 PMIC thermal binding
 
 Document the MT6366 PMIC thermal sensor node, which consumes the
 PMU/VCORE/VPROC/VGPU PMIC AUXADC channels and the PMIC eFuse thermal
 calibration cell.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../thermal/mediatek,mt6366-pmic-thermal.yaml | 93 +++++++++++++++++++

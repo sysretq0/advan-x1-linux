@@ -1,13 +1,14 @@
 From 5fe15949f451332f1e72c67afc09e484f32be0a7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 31/35] pwm: mtk-disp: add MT6789 support
+Subject: [PATCH 31/34] pwm: mtk-disp: add MT6789 support
 
 Add the MT6789 display PWM data: enable bit 0, the period and high
 width registers at 0x18 and 0x1c, and the commit register at 0xc.
 The live configuration register reads 0x00bc03ff while the
 backlight is on.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/pwm/pwm-mtk-disp.c | 11 +++++++++++

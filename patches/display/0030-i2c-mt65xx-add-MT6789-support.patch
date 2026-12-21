@@ -1,13 +1,14 @@
 From e8dfdc798e2a4540aec2210ee45d1ec23c684bd6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 30/35] i2c: mt65xx: add MT6789 support
+Subject: [PATCH 30/34] i2c: mt65xx: add MT6789 support
 
 Add the MT6789 I2C data. The controller uses the version 3 register
 map, confirmed on the device by reading the live slave address
 register at 0x94 on the PMIC bus. The DMA sync quirk is declared as
 in the vendor driver.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/i2c/busses/i2c-mt65xx.c | 14 ++++++++++++++

@@ -1,30 +1,40 @@
 From 03c2395445e6baff4c0463aacd3f5a8d268e3d82 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/03] iio: add MT6789 SCP sensorhub driver
+Subject: [PATCH 00/02] iio: add MT6789 SCP sensorhub driver
 
 Add the MT6789 SCP sensorhub binding and IIO driver, and describe the
 sensorhub interface and its board pinmux on the Advan X1.
 
-Diky Vinus (3):
+The DTS changes for this series are in the arm64-dts series
+(wave 2).
+
+Depends on: scp (SCP node and shared memory in arm64-dts).
+
+Tested: IIO sensors are documented as hardware-verified in README.md; no
+board test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (2):
   dt-bindings: iio: add MT6789 SCP sensorhub
   iio: add MT6789 SCP sensorhub driver
-  arm64: dts: mediatek: add MT6789 SCP sensorhub
 
  .../iio/mediatek,mt6789-scp-sensorhub.yaml         |   80 ++
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   |   23 +
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           |   15 +
  drivers/iio/common/Kconfig                         |    1 +
  drivers/iio/common/Makefile                        |    1 +
  drivers/iio/common/mtk_scp_sensorhub/Kconfig       |   13 +
  drivers/iio/common/mtk_scp_sensorhub/Makefile      |    2 +
  .../common/mtk_scp_sensorhub/mtk_scp_sensorhub.c   | 1100 ++++++++++++++++++++
- 8 files changed, 1235 insertions(+)
- create mode 100644 Documentation/devicetree/bindings/iio/mediatek,mt6789-scp-sensorhub.yaml
- create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Kconfig
- create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Makefile
- create mode 100644 drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c
+ 6 files changed, 1197 insertions(+)
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

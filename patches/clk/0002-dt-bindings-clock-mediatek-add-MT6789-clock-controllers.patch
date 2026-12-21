@@ -10,6 +10,7 @@ controllers.
 The infracfg_ao controller also provides the UFS and LVTS reset lines,
 so it can expose a reset provider in addition to the clock provider.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../bindings/clock/mediatek,mt6789-clock.yaml | 52 +++++++++++++

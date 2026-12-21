@@ -1,7 +1,7 @@
 From a2fd2374c54f376ae557c2385ec2286c8fc299a3 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:33:00 +0700
-Subject: [PATCH 02/02] arm64: dts: mediatek: add UFS to MT6789 and the Advan X1
+Subject: [PATCH 09/27] arm64: dts: mediatek: add UFS to MT6789 and the Advan X1
 
 Describe the UFS host of the MT6789 SoC and enable it on the Advan X1.
 
@@ -43,6 +43,7 @@ init (0 means parent or fixed-rate), but the driver now owns the clocks
 and gates them itself with the IRQ disabled first. The vendor device
 tree uses the same property with all-zero entries, and mt8195 does too.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../boot/dts/mediatek/mt6789-advan-x1.dts     | 12 ++++++++++

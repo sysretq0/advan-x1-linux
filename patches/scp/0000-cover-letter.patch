@@ -1,26 +1,39 @@
 From 192fb1412b4f2c555cfc32e40df345f9410d9428 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/03] remoteproc: mediatek: add MT6789 SCP RV55 support
+Subject: [PATCH 00/02] remoteproc: mediatek: add MT6789 SCP RV55 support
 
 Add the MT6789 SCP RV55 remoteproc binding and driver, and describe
 the MT6789 SCP and its reserved memory regions in the device tree.
 
-Diky Vinus (3):
+The DTS changes for this series are in the arm64-dts series
+(wave 2).
+
+Depends on: clk (clock ID header used by the DTS in arm64-dts).
+
+Tested: SCP RV55/sensorhub hardware observations are documented in
+README.md with cleanup still pending; no board test was performed by the AI
+tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (2):
   dt-bindings: remoteproc: mediatek: add MT6789 SCP
   remoteproc: mediatek: add MT6789 SCP RV55 support
-  arm64: dts: mediatek: add MT6789 SCP
 
  .../bindings/remoteproc/mediatek,mt6789-scp.yaml   |  76 ++++++
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   |  15 +
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           |  17 ++
  drivers/remoteproc/Kconfig                         |   9 +
  drivers/remoteproc/Makefile                        |   1 +
  drivers/remoteproc/mtk_scp_rv55.c                  | 301 +++++++++++++++++++++
- 6 files changed, 419 insertions(+)
- create mode 100644 Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
- create mode 100644 drivers/remoteproc/mtk_scp_rv55.c
+ 4 files changed, 387 insertions(+)
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

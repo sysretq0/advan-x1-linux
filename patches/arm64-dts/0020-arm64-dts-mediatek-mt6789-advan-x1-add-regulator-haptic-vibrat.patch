@@ -1,12 +1,12 @@
 From 70531aea58d5bb821ffd7a497028e17bf6154a1c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 09:30:00 +0000
-Subject: [PATCH 06/06] arm64: dts: mediatek: mt6789-advan-x1: add regulator-haptic
- vibrator
+Subject: [PATCH 20/27] arm64: dts: mediatek: mt6789-advan-x1: add regulator-haptic vibrator
 
 Add the MT6366 vibr regulator and wire it to the mainline
 regulator-haptic driver for the Advan X1 vibrator.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 14 ++++++++++++++

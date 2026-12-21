@@ -1,7 +1,7 @@
 From 460de42b2a6e8b0c6657a07f71af96ad89128e82 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 12 Dec 2026 21:38:56 +0700
-Subject: [PATCH 06/06] arm64: dts: mediatek: add MT6789 SCPSYS power domains
+Subject: [PATCH 07/27] arm64: dts: mediatek: add MT6789 SCPSYS power domains
 
 Describe the MT6789 system power manager and its fifteen power domains.
 The register layout, status bits and domain hierarchy were checked
@@ -13,6 +13,7 @@ need a power domain can reference &scpsys with the IDs from
 described but have no consumers yet; bus protection and power sequencing
 data are added with the consumers that need them.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  arch/arm64/boot/dts/mediatek/mt6789.dtsi | 92 ++++++++++++++++++++++++

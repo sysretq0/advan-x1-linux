@@ -1,7 +1,7 @@
 From 98278676852d886f15a4ca87b7ed666dce2bd0b6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 22/35] drm/mediatek: rdma: add MT6789 support
+Subject: [PATCH 22/34] drm/mediatek: rdma: add MT6789 support
 
 Add MT6789 support to the RDMA block: feed it 10-bit RGB, bypass
 its shadow registers with READ_WORK_REG and soft-reset a running engine
@@ -9,6 +9,7 @@ before reconfiguring it without CMDQ, program the FIFO threshold for
 video mode, move the 10-bit pixel setup into config and add the vendor
 GMC golden-setting calculation driven by per-SoC latency thresholds.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_disp_rdma.c | 137 ++++++++++++++++++++++-

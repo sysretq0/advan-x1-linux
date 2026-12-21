@@ -1,8 +1,7 @@
 From e8bfa3a7515272e0fbcf52ce4df24fdb1c50d61c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:30:00 +0000
-Subject: [PATCH 03/06] Input: mtk-pmic-keys: fix MT6358 long-press reset bit
- positions
+Subject: [PATCH 03/03] Input: mtk-pmic-keys: fix MT6358 long-press reset bit positions
 
 On MT6358 and MT6366, TOP_RST_MISC places the power/home key reset
 enables at bits 9 and 8 and the long-press duration at bits 13:12.
@@ -13,6 +12,7 @@ Use the MT6358-specific bit positions in mt6358_regs.
 
 Fixes: 994673dc6657 ("Input: mtk-pmic-keys - add support for MT6358")
 Cc: stable@vger.kernel.org
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/input/keyboard/mtk-pmic-keys.c | 10 +++++++---

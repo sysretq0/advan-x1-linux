@@ -1,7 +1,7 @@
 From bc1298c8513e783710d094387c5cabb1ed326df0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 20:27:30 +0700
-Subject: [PATCH 01/02] dt-bindings: ufs: mediatek: describe the MT6789 host
+Subject: [PATCH] dt-bindings: ufs: mediatek: describe the MT6789 host
 
 Add a MT6789-specific compatible with the MT8183 fallback. The MT6789
 UFS host uses seven clocks, has no separate PHY node, and exposes HCI,
@@ -19,6 +19,18 @@ that the driver manages by name. The seven clock names are validated
 against the host clock table, and the UFS core enables every clock
 listed in the device tree.
 
+
+Depends on: none (UFS binding only; UFS DTS is in arm64-dts).
+Tested: UFS raw HCI readback and clock/IRQ/VEMC checks documented in
+        README.md; no board test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../devicetree/bindings/ufs/mediatek,ufs.yaml | 110 ++++++++++++++----
@@ -187,3 +199,4 @@ index 15c347f5e..f328c3c84 100644
 -- 
 2.47.3
 
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

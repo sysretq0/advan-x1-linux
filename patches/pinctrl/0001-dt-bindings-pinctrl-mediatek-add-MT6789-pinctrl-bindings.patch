@@ -13,6 +13,7 @@ are exposed as virtual GPIOs so gpiochip_lock_as_irq() can back EINTs
 covers the 188 physical pins. The register windows and the EINT interrupt
 number are taken from the running board device tree.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../pinctrl/mediatek,mt6789-pinctrl.yaml      | 194 ++++

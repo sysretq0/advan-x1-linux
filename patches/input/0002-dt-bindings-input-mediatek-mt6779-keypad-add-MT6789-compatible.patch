@@ -1,12 +1,12 @@
 From 192dffb7ce046854dc3aea0e4921b1db021c8921 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 07:30:00 +0000
-Subject: [PATCH 02/06] dt-bindings: input: mediatek,mt6779-keypad: add MT6789
- compatible
+Subject: [PATCH 02/03] dt-bindings: input: mediatek,mt6779-keypad: add MT6789 compatible
 
 The MT6789 SoC keypad controller is compatible with the MT6779 one.
 Document the MT6789 compatible with an MT6779 fallback.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../devicetree/bindings/input/mediatek,mt6779-keypad.yaml        | 1 +

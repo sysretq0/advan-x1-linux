@@ -5,12 +5,14 @@ Two GitHub Actions workflows:
 | Workflow | Purpose |
 | :--- | :--- |
 | `kernel.yml` | build `Image` + board DTB + initramfs + FIT bundle, upload the boot artifact |
-| `checks.yml` | apply the series, run `checkpatch --strict`, then `dtbs_check` every MediaTek board and `dt_binding_check` the bindings the series touches |
+| `checks.yml` | `scripts/series-lint`, apply the series, run `checkpatch --strict`, then `dtbs_check` every MediaTek board and `dt_binding_check` the bindings the series touches |
 
 ## Optimizations carried over from the older X1 CI
 
-1. **Path filters** - the kernel build only runs when `patches/`, `config/`,
-   `build/`, `boot/`, `initramfs/`, `scripts/`, `tools/` or the workflow change.
+1. **Path filters** - the kernel build runs when `patches/`, `config/`, `build/`,
+   `boot/`, `initramfs/`, `scripts/`, `docs/`, `tools/`, `BASE` or
+   `.github/workflows/**` change; the checks workflow also runs on
+   `patches/`, `scripts/`, `docs/`, `BASE` and workflow changes.
 2. **Concurrency** - `cancel-in-progress` per ref, so a new push kills the old
    run instead of queueing it.
 3. **Swap** - 4 GiB swapfile before the build; kernel builds spike past the
@@ -41,8 +43,9 @@ objects, so `Fixes:` tags cannot be resolved).
 
 The CCache statistics are written to the job summary on every run.
 
-The default upstream ref is upstream `master` (`LINUX_REF=master`);
-`workflow_dispatch` can override it with `linux_ref`.
+The default upstream ref is pinned `v7.4-rc6` (`LINUX_REF=v7.4-rc6`);
+`workflow_dispatch` can override it with `linux_ref`.  A `lint` job runs
+`scripts/series-lint` on patch-series and documentation changes.
 
 ## Manual runs
 

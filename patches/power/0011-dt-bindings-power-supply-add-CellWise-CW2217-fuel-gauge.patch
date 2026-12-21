@@ -1,10 +1,11 @@
 From 985f47b09239a6672e304813c2ba0d4c2f55528f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:00:00 +0000
-Subject: [PATCH 11/13] dt-bindings: power: supply: add CellWise CW2217 fuel gauge
+Subject: [PATCH 11/12] dt-bindings: power: supply: add CellWise CW2217 fuel gauge
 
 Document the CellWise CW2217 I2C battery fuel gauge binding.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../power/supply/cellwise,cw2217.yaml         | 57 +++++++++++++++++++

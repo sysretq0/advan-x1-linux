@@ -1,8 +1,7 @@
 From f63865d4d050dc1ada39298e87e596a6b867fca5 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:30:00 +0000
-Subject: [PATCH 02/03] thermal/drivers/mediatek: add MT6366 PMIC thermal sensor
- driver
+Subject: [PATCH 02/02] thermal/drivers/mediatek: add MT6366 PMIC thermal sensor driver
 
 Add a thermal sensor driver for the four on-die temperature channels of
 the MediaTek MT6366 PMIC (PMU die, VCORE, VPROC and VGPU bucks). It reads
@@ -16,6 +15,7 @@ eFuse data match MediaTek's downstream kernel for this device
 (drivers/thermal/mediatek/pmic_temp.c: mt6366_cali_data[],
 mt6366_pmic_tz_data and mt6366_get_cali_data()).
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/thermal/mediatek/Kconfig          |   9 +

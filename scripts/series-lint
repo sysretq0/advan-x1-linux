@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Lint the MT6789 patch series before sending or in CI.
+
+Rules are documented in docs/submission.md and docs/upstream-readiness.md.
+The base commit is read from the repository's BASE file.  Bindings/compatible
+manifests are snapshots of the pinned upstream base tree.
+"""
+import os
+import re
+import sys
+import glob
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+PATCHES = os.path.join(ROOT, 'patches')
+SCRIPTS = os.path.join(ROOT, 'scripts')
+BASE = open(os.path.join(ROOT, 'BASE')).read().strip()
+CANONICAL = 'Diky Vinus <dikyvinus@gmail.com>'
+AI_RE = re.compile(r'^AI-assisted:\s+\S+', re.M)
+TRAILER_RE = re.compile(
+    r'^(Signed-off-by|Assisted-by|AI-assisted|Fixes|Cc|Link|Closes|Reviewed-by|'
+    r'Acked-by|Tested-by|Reported-by|Co-developed-by|base-commit):')
+DEPRECATED_SPDX = [
+    'GPL-2.0', 'GPL-2.0+', 'GPL-1.0+', 'LGPL-2.0', 'LGPL-2.0+',
+    'LGPL-2.1', 'LGPL-2.1+', 'BSD-2-Clause-FreeBSD',
+]
+errors = []
+warning_lines = []
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def warn(msg):
+    warning_lines.append(msg)
+
+
+def read_lines(path):
+    return open(path, encoding='utf-8', errors='replace').read().splitlines()
+
+
+def parse_patch(path):
+    lines = read_lines(path)
+    hi = 0
+    while hi < len(lines) and lines[hi].strip() != '':
+        hi += 1
+    headers = lines[:hi]
+    rest = lines[hi+1:]
+    # non-cover patches use '---' before diffstat; covers have no '---'
+    mi = None
+    for i, l in enumerate(rest):
+        if l.rstrip() == '---':
+            mi = i
+            break
+    if mi is not None:
+        body = rest[:mi]
+        tail = rest[mi:]
+    else:
+        # cover letter: message until '--' signature line
+        si = None
+        for i, l in enumerate(rest):
+            if l.rstrip() == '--':
+                si = i
+                break
+        body = rest[:si] if si is not None else rest
+        tail = rest[si:] if si is not None else []
+    # cover body: drop diffstat lines from message-length checking
+    msg_lines = []
+    for l in body:
+        if mi is None and (re.match(r'^\s+.*\|\s+\d+', l) or
+                           re.match(r'^\s+\d+ files? changed\b', l)):
+            break
+        msg_lines.append(l)
+    return headers, msg_lines, tail, '\n'.join(lines)
+
+
+def get_header(headers, name):
+    vals = []
+    in_h = False
+    for h in headers:
+        if h.startswith(name + ':'):
+            in_h = True
+            vals.append(h.split(':', 1)[1].strip())
+        elif in_h and (h.startswith(' ') or h.startswith('\t')):
+            vals[-1] += ' ' + h.strip()
+        elif in_h:
+            break
+    return vals
+
+
+def get_subject(headers):
+    vals = get_header(headers, 'Subject')
+    if not vals:
+        return None
+    return re.sub(r'^\[PATCH[^\]]*\]\s*', '', vals[0]).strip()
+
+
+def patch_diff_paths(text):
+    paths = []
+    for m in re.finditer(r'^diff --git a/(.*?) b/(.*)$', text, re.M):
+        paths.append((m.group(1), m.group(2)))
+    return paths
+
+
+def patch_added_lines(text):
+    out = []
+    for l in text.splitlines():
+        if l.startswith('+') and not l.startswith('+++'):
+            out.append(l[1:])
+    return out
+
+
+def check_series_layout():
+    series_path = os.path.join(PATCHES, 'series')
+    series = []
+    for l in read_lines(series_path):
+        s = l.strip()
+        if not s or s.startswith('#'):
+            continue
+        if s.startswith('/') or '..' in s.split('/'):
+            err(f'series: unsafe path {s}')
+        series.append(s)
+    if len(series) != len(set(series)):
+        err('series: duplicate entries')
+    disk = set()
+    for d in sorted(os.listdir(PATCHES)):
+        dp = os.path.join(PATCHES, d)
+        if not os.path.isdir(dp):
+            continue
+        files = sorted(f for f in os.listdir(dp) if f.endswith('.patch'))
+        if not files:
+            err(f'{d}: empty series directory')
+            continue
+        patches = [f for f in files if not f.startswith('0000-')]
+        covers = [f for f in files if f.startswith('0000-')]
+        if len(covers) > 1:
+            err(f'{d}: more than one cover letter')
+        n = len(patches)
+        if n == 1 and covers:
+            err(f'{d}: cover letter present on single-patch series')
+        if n > 1 and not covers:
+            err(f'{d}: missing cover letter for {n} patches')
+        for i, f in enumerate(patches, 1):
+            if not f.startswith(f'{i:04d}-'):
+                err(f'{d}: patch {f} is not numbered {i:04d}')
+            disk.add(f'{d}/{f}')
+        if n and not any(covers):
+            pass
+        elif covers:
+            cf = covers[0]
+            if not cf == '0000-cover-letter.patch':
+                err(f'{d}: unexpected cover name {cf}')
+    for rel in series:
+        if rel.startswith('patches/'):
+            pass
+        p = os.path.join(PATCHES, rel)
+        if not os.path.isfile(p):
+            err(f'series: {rel} does not exist on disk')
+        if '/0000-' in '/' + rel:
+            err(f'series: cover letter {rel} must not be applied')
+    sset = set(series)
+    missing = sorted(disk - sset)
+    extra = sorted(sset - disk)
+    for x in missing:
+        err(f'series: patch on disk not in series: {x}')
+    for x in extra:
+        err(f'series: series entry has no patch file: {x}')
+    return series
+
+
+def check_patch_file(path, rel, total, num, is_cover):
+    raw = open(path, 'rb').read()
+    if b'\x00' in raw:
+        err(f'{rel}: patch file contains binary data (firmware blob?)')
+    headers, body, tail, text = parse_patch(path)
+    # Subject / numbering
+    subjects = get_header(headers, 'Subject')
+    if not subjects:
+        err(f'{rel}: missing Subject header')
+        subj = ''
+    else:
+        subj_line = subjects[0]
+        if total == 1 and not is_cover:
+            if not re.match(r'^\[PATCH\]\s+\S', subj_line):
+                err(f'{rel}: single-patch subject must be [PATCH]')
+        elif is_cover:
+            m = re.match(r'^\[PATCH 00/(\d+)\]\s+\S', subj_line)
+            if not m or int(m.group(1)) != total:
+                err(f'{rel}: cover subject must be [PATCH 00/{total:02d}]')
+        else:
+            m = re.match(r'^\[PATCH (\d+)/(\d+)\]\s+\S', subj_line)
+            if not m or int(m.group(1)) != num or int(m.group(2)) != total:
+                err(f'{rel}: subject must be [PATCH {num:02d}/{total:02d}]')
+        subj = get_subject(headers) or ''
+        if len(subj) > 75:
+            err(f'{rel}: subject is {len(subj)} columns (>75): {subj}')
+    # Identity
+    froms = get_header(headers, 'From')
+    if not froms:
+        err(f'{rel}: missing From header')
+    else:
+        for f in froms:
+            if f != CANONICAL:
+                err(f'{rel}: non-canonical From identity: {f}')
+            if 'noreply' in f.lower():
+                err(f'{rel}: noreply address in From: {f}')
+    sobs = [l for l in text.splitlines() if l.startswith('Signed-off-by:')]
+    if not sobs and not is_cover:
+        err(f'{rel}: missing Signed-off-by')
+    for s in sobs:
+        val = s.split(':', 1)[1].strip()
+        if val != CANONICAL:
+            err(f'{rel}: non-canonical Signed-off-by: {val}')
+        if 'noreply' in val.lower():
+            err(f'{rel}: noreply address in Signed-off-by: {val}')
+    for l in headers + body:
+        if l.startswith(('From:', 'Signed-off-by:', 'Co-developed-by:')) and 'noreply' in l.lower():
+            err(f'{rel}: noreply address in identity/trailer: {l}')
+    # Base commit
+    bc = [l for l in text.splitlines() if l.startswith('base-commit:')]
+    need_bc = is_cover or total == 1
+    if need_bc and not bc:
+        err(f'{rel}: missing base-commit footer')
+    for l in bc:
+        val = l.split(':', 1)[1].strip()
+        if val != BASE:
+            err(f'{rel}: base-commit {val} != BASE {BASE}')
+    # line lengths (body prose, excluding trailers)
+    for i, l in enumerate(body, 1):
+        if TRAILER_RE.match(l):
+            continue
+        if len(l) > 75:
+            err(f'{rel}: body line {i} is {len(l)} columns (>75): {l[:60]}')
+    # AI policy trailer
+    if not AI_RE.search(text):
+        err(f'{rel}: missing AI assistance trailer (AI-assisted:)')
+    # Deprecated SPDX ids in added lines
+    for l in patch_added_lines(text):
+        if 'SPDX-License-Identifier:' in l:
+            expr = l.split('SPDX-License-Identifier:', 1)[1].strip()
+            if expr.startswith('(') and expr.endswith(')'):
+                expr = expr[1:-1]
+            for part in re.split(r'\s+(?:OR|AND)\s+|\s+', expr):
+                part = part.strip('*/ ')
+                if part in DEPRECATED_SPDX:
+                    err(f'{rel}: deprecated SPDX id {part}')
+    # Firmware blobs / binary patches
+    if 'GIT binary patch' in text or re.search(r'^Binary files ', text, re.M):
+        err(f'{rel}: patch contains a binary diff/blob')
+    for a, b in patch_diff_paths(text):
+        if re.search(r'\.(bin|fw|elf|img|dtb|ko)(?:\s|$)', b, re.I):
+            # only fail if the patch actually adds a file with this suffix
+            if re.search(rf'^\+\+\+ b/{re.escape(b)}$', text, re.M) and \
+               re.search(rf'^new file mode ', text, re.M):
+                err(f'{rel}: patch adds firmware/blob file {b}')
+    return headers, body, text
+
+
+def load_set(name):
+    return set(l.strip() for l in open(os.path.join(SCRIPTS, name)) if l.strip())
+
+
+def check_dts(series, parsed):
+    base_headers = load_set('base-dt-headers.txt')
+    base_compat = load_set('base-compatibles.txt')
+    # Pre-scan which patches touch each dt-binding header
+    header_changes = {}
+    for idx, rel in enumerate(series):
+        p = os.path.join(PATCHES, rel)
+        text = open(p, encoding='utf-8', errors='replace').read()
+        for a, b in patch_diff_paths(text):
+            if not a.startswith('include/dt-bindings/'):
+                continue
+            header_changes.setdefault(a, []).append((idx, rel))
+    provided_headers = set()
+    provided_compat = set()
+
+    def tokens_from_added(lines):
+        out = set()
+        for l in lines:
+            for m in re.finditer(r'"([^"]+)"', l):
+                out.add(m.group(1))
+            for m in re.finditer(r'[a-z0-9][a-z0-9-]*,[a-z0-9][a-z0-9-]*', l):
+                out.add(m.group(0))
+            for m in re.finditer(r'\b([a-z][a-z0-9-]{2,})\b', l):
+                out.add(m.group(1))
+        return out
+
+    for idx, rel in enumerate(series):
+        path = os.path.join(PATCHES, rel)
+        headers, body, text = parsed[rel]
+        series_dir = rel.split('/')[0]
+        dts_paths = [a for a in [x[0] for x in patch_diff_paths(text)]
+                     if a.startswith('arch/arm64/boot/dts/')]
+        added = patch_added_lines(text)
+        if dts_paths:
+            if series_dir != 'arm64-dts':
+                if series_dir == 'display':
+                    warn(f'{rel}: DTS patch outside arm64-dts (allowed warning until Phase 4)')
+                else:
+                    err(f'{rel}: DTS patch outside arm64-dts')
+            dts_added = []
+            for l in added:
+                # include/compatible only from DTS-related lines; approximate by all added lines of this patch
+                dts_added.append(l)
+            dtext = '\n'.join(dts_added)
+            for m in re.finditer(r'#include\s*<([^>]+)>', dtext):
+                inc = m.group(1)
+                hp = ('include/' + inc) if inc.startswith('dt-bindings/') else inc
+                if not inc.startswith('dt-bindings/'):
+                    continue
+                if hp in provided_headers:
+                    continue
+                if hp in base_headers:
+                    # if some patch touches this header, require an earlier touching patch
+                    changes = header_changes.get(hp, [])
+                    if changes and not any(ci < idx for ci, _ in changes):
+                        err(f'{rel}: header {hp} is modified by a later patch only')
+                    continue
+                err(f'{rel}: dt-bindings header {inc} not in base and not provided earlier')
+            # compatibles in added DTS lines
+            comps = set()
+            for m in re.finditer(r'compatible\s*=\s*([^;]+);', dtext, re.S):
+                for s in re.findall(r'"([^"]+)"', m.group(1)):
+                    comps.add(s)
+            for c in sorted(comps):
+                if c in base_compat or c in provided_compat:
+                    continue
+                err(f'{rel}: compatible "{c}" not in base and not provided earlier')
+        # Update provided sets after checking this patch
+        for a, b in patch_diff_paths(text):
+            if a.startswith('include/dt-bindings/'):
+                provided_headers.add(a)
+        if not dts_paths:
+            provided_compat |= tokens_from_added(added)
+        else:
+            provided_compat |= tokens_from_added(added)
+
+
+def main():
+    if not re.match(r'^[0-9a-f]{40}$', BASE):
+        err(f'BASE is not a 40-hex commit: {BASE!r}')
+    series = check_series_layout()
+    parsed = {}
+    # Validate patches in series order and cover letters
+    dirs = sorted(d for d in os.listdir(PATCHES) if os.path.isdir(os.path.join(PATCHES, d)))
+    for d in dirs:
+        dp = os.path.join(PATCHES, d)
+        files = sorted(f for f in os.listdir(dp) if f.endswith('.patch'))
+        patches = [f for f in files if not f.startswith('0000-')]
+        covers = [f for f in files if f.startswith('0000-')]
+        n = len(patches)
+        if covers and n > 1:
+            cf = os.path.join(dp, covers[0])
+            check_patch_file(cf, f'{d}/{covers[0]}', n, 0, True)
+        for i, f in enumerate(patches, 1):
+            p = os.path.join(dp, f)
+            rel = f'{d}/{f}'
+            parsed[rel] = check_patch_file(p, rel, n, i, False)
+    check_dts(series, parsed)
+    for w in warning_lines:
+        print(f'WARN: {w}')
+    for e in errors:
+        print(f'ERROR: {e}')
+    if errors:
+        print(f'series-lint: {len(errors)} error(s), {len(warning_lines)} warning(s)')
+        return 1
+    print(f'series-lint: OK ({len(dirs)} series, {len(series)} patches, '
+          f'{len(warning_lines)} warning(s))')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

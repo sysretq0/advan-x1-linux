@@ -1,13 +1,13 @@
 From 29dfafc31cb5fb28b4e718a1ed702953b9c64a79 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 07:30:00 +0000
-Subject: [PATCH 05/06] arm64: dts: mediatek: add MT6789 keypad and volume-down key
- to the Advan X1
+Subject: [PATCH 19/27] arm64: dts: mediatek: add MT6789 keypad and volume-down key to the Advan X1
 
 Describe the MT6789 keypad controller and wire the board's single
 volume-down key (matrix 0,0) on the Advan X1. The power and volume-up
 keys remain in the MT6366 PMIC keys node.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 8 ++++++++

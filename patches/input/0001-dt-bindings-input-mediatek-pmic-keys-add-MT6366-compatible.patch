@@ -1,11 +1,12 @@
 From d0bb8f58d056b9f7993ab5fcb2031e7c06837cb2 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 07:30:00 +0000
-Subject: [PATCH 01/06] dt-bindings: input: mediatek,pmic-keys: add MT6366 compatible
+Subject: [PATCH 01/03] dt-bindings: input: mediatek,pmic-keys: add MT6366 compatible
 
 The MT6366 PMIC key block is register-compatible with the MT6358 one.
 Document the MT6366 compatible with an MT6358 fallback.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../devicetree/bindings/input/mediatek,pmic-keys.yaml         | 4 ++++

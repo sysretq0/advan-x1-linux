@@ -1,7 +1,7 @@
 From d2339d3469d1e9417abc2a2604dffc11fe3702ab Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 21/35] drm/mediatek: ovl: add MT6789 support
+Subject: [PATCH 21/34] drm/mediatek: ovl: add MT6789 support
 
 Add MT6789 support to the overlay block: force relay mode together
 with the GCLAST and output clamp bits, select the vendor RDMA golden
@@ -9,6 +9,7 @@ thresholds and GDRDY period from per-SoC match data, bypass the MT6789
 overlay shadow registers and stop an overlay still scanning out the
 bootloader splash at probe time.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 116 ++++++++++++++++++++++--

@@ -1,7 +1,7 @@
 From eac7ce80a640a1603f3266e7c5169793c295729c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 27/35] drm/mediatek: dsi: add MT6789 DSI and DSC support
+Subject: [PATCH 27/34] drm/mediatek: dsi: add MT6789 DSI and DSC support
 
 Add MT6789 DSI host support, including the DSI driver data, DSC
 compressed-stream handling and the MT6789 programming quirks.
@@ -21,6 +21,7 @@ compressed-stream handling and the MT6789 programming quirks.
 - Keep the DSI device runtime-active across its powered lifetime and
   route PHY and pixel-format errors through the common cleanup path.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/Kconfig   |   1 +

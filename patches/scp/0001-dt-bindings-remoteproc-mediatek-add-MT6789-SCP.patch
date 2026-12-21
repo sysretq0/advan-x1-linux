@@ -1,11 +1,12 @@
 From 192fb1412b4f2c555cfc32e40df345f9410d9428 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:07 +0000
-Subject: [PATCH 01/03] dt-bindings: remoteproc: mediatek: add MT6789 SCP
+Subject: [PATCH 01/02] dt-bindings: remoteproc: mediatek: add MT6789 SCP
 
 Document the MT6789 SCP RV55 node with its SRAM, core, clock and system
 registers plus the two raw firmware images.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../remoteproc/mediatek,mt6789-scp.yaml       | 76 +++++++++++++++++++

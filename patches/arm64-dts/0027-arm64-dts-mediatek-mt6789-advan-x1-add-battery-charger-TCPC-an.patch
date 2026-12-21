@@ -1,14 +1,14 @@
 From d4da9b3a206769055d06c24fb36819dac8c1bad0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:00:00 +0000
-Subject: [PATCH 13/13] arm64: dts: mediatek: mt6789-advan-x1: add battery, charger,
- TCPC and fuel gauge
+Subject: [PATCH 27/27] arm64: dts: mediatek: mt6789-advan-x1: add charger and fuel gauge
 
 Wire the CW2217 fuel gauge on I2C0 and the RT1711H TCPC plus
 SC89601A charger on I2C5, with the board battery profile and pin
 configuration, so charging, USB-C PD and battery gauging are available
 on the mainline bq25890, rt1711h/tcpci and cw2217 drivers.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../boot/dts/mediatek/mt6789-advan-x1.dts     | 122 ++++++++++++++++++

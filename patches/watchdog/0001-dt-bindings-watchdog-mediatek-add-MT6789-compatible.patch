@@ -1,11 +1,23 @@
 From 777be943b1d419c1a6620ec780352e3944bd0915 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 10:20:35 +0000
-Subject: [PATCH 01/02] dt-bindings: watchdog: mediatek: add MT6789 compatible
+Subject: [PATCH] dt-bindings: watchdog: mediatek: add MT6789 compatible
 
 Add mediatek,mt6789-wdt to the list of MT6789 watchdogs paired with the
 mt6589-wdt fallback used by the mtk_wdt driver.
 
+
+Depends on: none (watchdog binding only; watchdog DTS is in arm64-dts).
+Tested: UNKNOWN - no dedicated watchdog hardware test is documented in the
+        repository; no board test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  Documentation/devicetree/bindings/watchdog/mediatek,mtk-wdt.yaml | 1 +
@@ -26,3 +38,4 @@ index f9b725592..b317d089b 100644
 -- 
 2.47.3
 
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

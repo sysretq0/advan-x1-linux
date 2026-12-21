@@ -1,7 +1,7 @@
 From eb4f2697e6d2f319adddbce4dcd1e59d780130b2 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:05:00 +0000
-Subject: [PATCH 03/08] thermal/drivers/mediatek/lvts: add V5 manual RCK calibration
+Subject: [PATCH 03/07] thermal/drivers/mediatek/lvts: add V5 manual RCK calibration
 
 Add support for the V5 manual RCK calibration sequence, which reads the
 per-sensor reference count from the device registers and scales the
@@ -14,6 +14,7 @@ follow MediaTek's downstream kernel for this device
 (drivers/thermal/mediatek/soc_temp_lvts.c:
 mt6789_efuse_to_cal_data() and device_read_count_rc_n_v5()).
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/thermal/mediatek/lvts_thermal.c | 115 ++++++++++++++++++++++++

@@ -1,13 +1,17 @@
 From 7c607d1150bdeb19fc8151a025ec765e779d9350 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 25/35] drm/mediatek: gamma: add MT6789 support
+Subject: [PATCH 25/34] drm/mediatek: gamma: add MT6789 support
 
 Add MT6789 support to the gamma block: bypass its shadow registers
 and default it to relay mode on MT6789 (which has no dither path), and
 set the LUT size to 1024 entries (four 256-entry banks in 12-bit mode)
 so the full CRTC gamma LUT is programmed.
 
+
+Without the 1024-entry 12-bit LUT, the output has rainbow colours
+(see docs/display-bringup.md).
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_disp_gamma.c | 20 ++++++++++++++++++++

@@ -1,33 +1,70 @@
 From 41068eac21b35b58255b3fe40f3d43b19de605a6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/06] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
+Subject: [PATCH 00/27] arm64: dts: mediatek: add MT6789 and Advan X1 device trees
 
-Add the base MT6789 SoC and Advan X1 board device trees: CPUs, PSCI,
-timer, GICv3, the core clock controllers, the pin controller, the UART0
-console, the imp_iic_wrap clock controllers, the ramoops pstore window,
-the bootloader firmware carveouts and the UART0 pinctrl state.
+Add the MT6789 SoC and Advan X1 board device trees and all MT6789
+peripheral device-tree changes.  This is the wave-2 device-tree series:
+it carries the base SoC/board tree first, then the DTS companions moved
+out of the binding and driver series after their headers and compatibles
+were added in wave 1.
 
-The peripheral nodes and their DTS companions are part of their
-respective subsystem series.
+Depends on: clk, pinctrl, pmdomain, pwrap, ufs, watchdog, gpu, display,
+            spi, touch, scp, sensorhub, adc, input, nvmem, thermal, leds,
+            lvts, power (bindings/headers and node providers used by these
+            DTS patches).
 
-Diky Vinus (6):
+Tested: subsystem hardware observations are documented per subsystem in
+README.md and docs/kernel.md; no unified per-patch board log is recorded
+and no board test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (27):
   dt-bindings: arm: mediatek: add the Advan X1
   arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
   arm64: dts: mediatek: add MT6789 imp_iic_wrap clock controller nodes
   arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
   arm64: dts: mediatek: add ramoops pstore to the Advan X1
   arm64: dts: mediatek: reserve MT6789 firmware regions
+  arm64: dts: mediatek: add MT6789 SCPSYS power domains
+  arm64: dts: mediatek: add PMIC support to MT6789 and the Advan X1
+  arm64: dts: mediatek: add UFS to MT6789 and the Advan X1
+  arm64: dts: mediatek: add the MT6789 watchdog node
+  arm64: dts: mediatek: add MT6789 GPU and MFG support
+  arm64: dts: mediatek: add MT6789 display support
+  arm64: dts: mediatek: add the MT6789 SPI0 controller
+  arm64: dts: mediatek: advan-x1: add ICNL9922C touchscreen
+  arm64: dts: mediatek: add MT6789 SCP
+  arm64: dts: mediatek: add MT6789 SCP sensorhub
+  arm64: dts: mediatek: add MT6789 AP and MT6366 PMIC AUXADC
+  arm64: dts: mediatek: add MT6366 PMIC keys to the Advan X1
+  arm64: dts: mediatek: add MT6789 keypad and volume-down key to the Advan
+      X1
+  arm64: dts: mediatek: mt6789-advan-x1: add regulator-haptic vibrator
+  arm64: dts: mediatek: add MT6789 efuse to the SoC
+  arm64: dts: mediatek: add MT6789 and MT6358/MT6366 efuse cells
+  arm64: dts: mediatek: add MT6789 board NTC and MT6366 PMIC thermal
+      sensors
+  arm64: dts: mediatek: mt6789-advan-x1: add AW3641E LED flash/torch
+  arm64: dts: mediatek: add MT6789 LVTS and thermal zones
+  arm64: dts: mediatek: add MT6789 CPU DVFS
+  arm64: dts: mediatek: mt6789-advan-x1: add charger and fuel gauge
 
- .../devicetree/bindings/arm/mediatek.yaml          |   4 +
- .../devicetree/bindings/vendor-prefixes.yaml       |   2 +
- arch/arm64/boot/dts/mediatek/Makefile              |   1 +
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 102 +++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 239 +++++++++++++++++++++
- 5 files changed, 348 insertions(+)
- create mode 100644 arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
- create mode 100644 arch/arm64/boot/dts/mediatek/mt6789.dtsi
+ .../devicetree/bindings/arm/mediatek.yaml          |    4 +
+ .../devicetree/bindings/vendor-prefixes.yaml       |    2 +
+ arch/arm64/boot/dts/mediatek/Makefile              |    1 +
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 1336 ++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 1006 +++++++++++++++
+ 5 files changed, 2349 insertions(+)
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

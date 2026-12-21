@@ -1,26 +1,40 @@
 From 36547ab02852211457c40ca8b5cc46f9a5dc2b63 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/05] soc: mediatek: add MT6789 pwrap and MT6366 support
+Subject: [PATCH 00/04] soc: mediatek: add MT6789 pwrap and MT6366 support
 
 Add the MT6366 PMIC support on the MT6789 PMIC wrapper: a generic
 arbiter fix for skipping watchdog source/init on the affected hardware,
 the MT6789 pwrap binding and driver support, the MT6366 PMIC support
 and the PMIC device tree nodes with their regulators.
 
-Diky Vinus (5):
+The DTS changes for this series are in the arm64-dts series
+(wave 2).
+
+Depends on: none (bindings and driver only; PMIC DTS is in arm64-dts).
+
+Tested: pwrap/MT6366 PMIC bring-up documented in README.md; no board test
+was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (4):
   soc: mediatek: pwrap: skip watchdog source and init on arbiter SoCs
   dt-bindings: soc: mediatek: pwrap: add MT6789 compatible
   soc: mediatek: pwrap: add MT6789 support
   soc: mediatek: pwrap: add MT6366 PMIC support
-  arm64: dts: mediatek: add PMIC support to MT6789 and the Advan X1
 
- .../bindings/soc/mediatek/mediatek,pwrap.yaml      |  22 ++-
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 197 +++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           |  12 ++
- drivers/soc/mediatek/mtk-pmic-wrap.c               |  74 +++++++-
- 4 files changed, 292 insertions(+), 13 deletions(-)
+ .../bindings/soc/mediatek/mediatek,pwrap.yaml      | 22 +++++--
+ drivers/soc/mediatek/mtk-pmic-wrap.c               | 74 +++++++++++++++++++---
+ 2 files changed, 83 insertions(+), 13 deletions(-)
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

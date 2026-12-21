@@ -12,6 +12,7 @@ The clock is prepared once by Panfrost and kept prepared across
 runtime suspend; is_enabled() only reads the gate register while MFG1
 is powered.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Kconfig             |  10 ++

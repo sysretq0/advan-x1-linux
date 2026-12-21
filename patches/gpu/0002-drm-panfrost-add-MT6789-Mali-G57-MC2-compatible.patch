@@ -1,13 +1,14 @@
 From 5817d508b14720b28a2df82389a662d457d858e7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:57 +0000
-Subject: [PATCH 02/03] drm/panfrost: add MT6789 Mali-G57 MC2 compatible
+Subject: [PATCH 02/02] drm/panfrost: add MT6789 Mali-G57 MC2 compatible
 
 Add the MediaTek MT6789 Mali-G57 MC2 data with two power domains,
 the coupled single mali supply, GPU_PM_RT and GPU_PM_VREG_OFF so
 Panfrost restores CLK_MFGCFG_BG3D across runtime suspend, and
 GPU_QUIRK_FORCE_AARCH64_PGTABLE.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/panfrost/panfrost_drv.c | 10 ++++++++++

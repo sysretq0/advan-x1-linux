@@ -1,7 +1,7 @@
 From 38400a8aee7ae1cbb5c3d97288ae12ff394c49c8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 29/35] phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
+Subject: [PATCH 29/34] phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
 
 Add MT6789 MIPI-TX DSI PHY support: the MT6789 driver data and clock
 tree with its PLL programming, the lane-isolation submodes exposed
@@ -10,6 +10,10 @@ phy-mipi-dphy header, the locked-PLL handover behaviour, and a busy-wait
 instead of usleep_range() in the clock enable path, which runs with IRQs
 disabled.
 
+
+Without the busy-wait, clk enable sleeps under the CCF enable spinlock
+and reports "scheduling while atomic" (see docs/display-bringup.md).
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/phy/mediatek/Makefile                 |   1 +
@@ -36,7 +40,7 @@ index 000000000..cb50ad36b
 --- /dev/null
 +++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 @@ -0,0 +1,310 @@
-+// SPDX-License-Identifier: GPL-2.0
++// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 MIPI-TX DSI PHY
 + *

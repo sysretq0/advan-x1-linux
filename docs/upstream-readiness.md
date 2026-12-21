@@ -2,7 +2,9 @@
 
 Audit of `sysretq0/advan-x1-linux` `main` (`f1c29c6`) against the pinned
 upstream base **Linux v7.4-rc6** (`292ac9b693fa0ccb541abb54c60a8507507ce364`).
-No patch file was changed in this phase. All upstream file:line citations below
+No patch file was changed in this phase.  (Phase 1 supersedes the layout and
+base-footer findings below; see `docs/submission.md` for the current 22-series
+wave layout.) All upstream file:line citations below
 are from v7.4-rc6 unless explicitly stated otherwise.
 
 Method: parsed all 126 patches in 23 series, tested the complete series with

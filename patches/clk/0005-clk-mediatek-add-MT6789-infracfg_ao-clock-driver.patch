@@ -17,6 +17,7 @@ UFS lines are also exercised by the vendor UFS driver on every host
 enable, so their function is confirmed by the working link; the thermal
 line is described by the device trees only.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Makefile                 |   3 +-

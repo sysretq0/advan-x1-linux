@@ -1,11 +1,12 @@
 From e9e4d2897f299651e1f26be5651732c05398337a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 03/03] arm64: dts: mediatek: add MT6789 SCP sensorhub
+Subject: [PATCH 16/27] arm64: dts: mediatek: add MT6789 SCP sensorhub
 
 Describe the MT6789 sensorhub mailbox interface and enable it on the
 Advan X1 with the sensorhub bus pinmux and mount matrix.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../boot/dts/mediatek/mt6789-advan-x1.dts     | 23 +++++++++++++++++++

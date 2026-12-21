@@ -1,12 +1,13 @@
 From f42709789c8557906db9a47a80941a2ac17c6338 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 24/35] drm/mediatek: ccorr: add MT6789 support
+Subject: [PATCH 24/34] drm/mediatek: ccorr: add MT6789 support
 
 Add MT6789 support to the CCORR block: bypass its shadow registers,
 relay frames from config and switch to engine mode while a CTM is
 programmed.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_disp_ccorr.c | 32 ++++++++++++++++++++---

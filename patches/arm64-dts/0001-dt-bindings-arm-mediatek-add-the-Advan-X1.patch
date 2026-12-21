@@ -1,7 +1,7 @@
 From 41068eac21b35b58255b3fe40f3d43b19de605a6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:04:38 +0700
-Subject: [PATCH 01/06] dt-bindings: arm: mediatek: add the Advan X1
+Subject: [PATCH 01/27] dt-bindings: arm: mediatek: add the Advan X1
 
 Document the Advan X1 board, which is based on the MT6789 SoC, and add
 the Advan vendor prefix.
@@ -9,6 +9,7 @@ the Advan vendor prefix.
 The board identification comes from the device name and the MT6789
 platform it runs on.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  Documentation/devicetree/bindings/arm/mediatek.yaml    | 4 ++++

@@ -1,7 +1,7 @@
 From 1ae25b2d8f9ac70be85ba92b4e4ecfdb97a75748 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 07/35] soc: mediatek: mmsys: add MT6789 support
+Subject: [PATCH 07/34] soc: mediatek: mmsys: add MT6789 support
 
 Add the MT6789 routing table and driver data. The table describes
 the main display path OVL0 -> RDMA0 -> COLOR0 -> CCORR -> AAL0 ->
@@ -15,6 +15,7 @@ the DSC output, and DISP_OVL_CON has the blend bit set. Expose the
 MMSYS software reset bank at 0x160 so display consumers can reset
 their blocks through the mmsys reset controller.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/soc/mediatek/mt6789-mmsys.h | 158 ++++++++++++++++++++++++++++

@@ -1,7 +1,7 @@
 From a84e5ed9214a153fe873d55b4022835513345854 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:25:00 +0000
-Subject: [PATCH 07/08] thermal/drivers/mediatek/lvts: add MT6789 support
+Subject: [PATCH 07/07] thermal/drivers/mediatek/lvts: add MT6789 support
 
 Add the MT6789 LVTS controller data: four controllers covering 13 sensors
 (little CPUs, big CPUs, GPU, SoC and MD), the MT6789 initialization
@@ -15,6 +15,7 @@ layout follow MediaTek's downstream kernel for this device
 (drivers/thermal/mediatek/soc_temp_lvts.c: mt6789_tc_settings[],
 mt6789_efuse_to_cal_data() and device_enable_and_init_v5()).
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/thermal/mediatek/lvts_thermal.c | 86 +++++++++++++++++++++++++

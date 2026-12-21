@@ -1,7 +1,7 @@
 From 43ef3a7055bb21ccd6860f89c75282220b22143b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 11 Dec 2026 02:25:44 +0700
-Subject: [PATCH 20/35] drm/mediatek: add MT6789 DDP component and DSC support
+Subject: [PATCH 20/34] drm/mediatek: add MT6789 DDP component and DSC support
 
 Add MT6789 DDP component support.
 
@@ -19,6 +19,7 @@ relay frames from config where the vendor block has no bypass path.
 Name the remaining register constants and keep a pointer to the matched
 quirk data in the component device.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_crtc.c     |  25 +-

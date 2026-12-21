@@ -1,49 +1,48 @@
 # Kernel
 
-Base: upstream Linux **`master`** (commit
-`64d0b2eb8742862beb59c400a33fafcf924f1165`; `LINUX_REF=master`).  Bumping the
-base means re-running `build/prepare-kernel.sh` and `build/build-kernel.sh`
-so the fragment check catches stale symbols.
+Base: upstream Linux **v7.4-rc6** (commit
+`292ac9b693fa0ccb541abb54c60a8507507ce364`, recorded in `BASE`;
+`LINUX_REF=v7.4-rc6`).  Bumping the base means re-running
+`build/prepare-kernel.sh` and `build/build-kernel.sh` so the fragment check
+catches stale symbols.
 
 ## Patch series
 
 `patches/`, applied in the order listed in `patches/series` by
-`build/prepare-kernel.sh`.  Every series is self-contained: its DT bindings,
-driver changes and DTS companion live together.  The base `arm64-dts` series
-holds the SoC/board skeleton, ramoops, firmware carveouts and core clock/pinctrl
-nodes; peripheral DTS changes live in the series that add the device.  Fixups
-have been folded into the patches that introduce the code.
+`build/prepare-kernel.sh`.  Wave-1 series carry DT bindings and driver
+changes; all DTS patches are in `arm64-dts`, which is applied last (wave 2).
+Fixups have been folded into the patches that introduce the code.
 
 | Series | Patches | Subject |
 | :--- | :--- | :--- |
 | clk | 0001-0008 | MT6789 clock/reset IDs and controller bindings, apmixedsys, topckgen (incl. MFG mux park), infracfg_ao, imp_iic_wrap, MFGCFG |
 | pinctrl | 0001-0002 | MT6789 pinctrl binding and driver (222 pins, 160 EINT) |
-| arm64-dts | 0001-0006 | Advan X1 board binding, MT6789 SoC/board base, imp_iic_wrap clock nodes, UART0 pinctrl, ramoops, firmware-region carveouts |
-| pmdomain | 0001-0006 | MT6789 power-domain bindings/drivers, MFG supplies, regulator coupler and SCPSYS DTS |
-| pwrap | 0001-0005 | arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC bindings/drivers and PMIC DTS |
-| ufs | 0001-0002 | MT6789 UFS host binding and DTS (incl. MCQ disable and clock table) |
-| watchdog | 0001-0002 | MTK watchdog MT6789 compatible and DTS node |
-| gpu | 0001-0003 | Mali Bifrost/MT6789 compatible, Panfrost match and GPU/MFG DTS |
-| display | 0001-0035 | MT6789 display pipeline: prep fixes, bindings, mmsys/mutex, mmsys clk driver, DRM/KMS DDP/DSC components, DSI, panel, PHY, I2C/PWM/SMI/IOMMU/GCE, DTS and OF graph wiring |
-| spi | 0001-0003 | MT6789 SPI binding, driver data and SPI0 DTS node |
-| touch | 0001-0003 | Chipone ICNL9922C SPI TDDI binding, driver and Advan X1 board wiring |
-| scp | 0001-0003 | MT6789 SCP RV55 remoteproc binding, driver and DTS |
-| sensorhub | 0001-0003 | MT6789 SCP sensorhub IIO binding, driver and Advan X1 wiring |
-| adc | 0001-0004 | MT6366 PMIC AUXADC and MT6789 AP AUXADC bindings, MT6358 VCDT fix and AUXADC DTS |
-| input | 0001-0006 | MT6366 PMIC keys and MT6789 keypad compatibles, MT6358 long-press fix, keys/keypad/haptic DTS |
-| nvmem | 0001-0005 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding/driver and efuse cell DTS |
+| pmdomain | 0001-0005 | MT6789 power-domain bindings/drivers, MFG supplies and regulator coupler |
+| pwrap | 0001-0004 | arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC bindings/drivers |
+| ufs | 0001 | MT6789 UFS host binding (DTS is in arm64-dts) |
+| watchdog | 0001 | MTK watchdog MT6789 compatible (DTS is in arm64-dts) |
+| gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
+| display | 0001-0034 | MT6789 display pipeline: prep fixes, bindings, mmsys/mutex, mmsys clk driver, DRM/KMS DDP/DSC components, DSI, panel, PHY, I2C/PWM/SMI/IOMMU/GCE |
+| spi | 0001-0002 | MT6789 SPI binding and driver data |
+| touch | 0001-0002 | Chipone ICNL9922C SPI TDDI binding and driver |
+| scp | 0001-0002 | MT6789 SCP RV55 remoteproc binding and driver |
+| sensorhub | 0001-0002 | MT6789 SCP sensorhub IIO binding and driver |
+| adc | 0001-0003 | MT6366 PMIC AUXADC and MT6789 AP AUXADC bindings, MT6358 VCDT fix |
+| input | 0001-0003 | MT6366 PMIC keys and MT6789 keypad compatibles, MT6358 long-press fix |
+| nvmem | 0001-0003 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding/driver |
 | soc | 0001 | MT6789 SoC support in mtk-socinfo |
-| thermal | 0001-0003 | MT6366 PMIC thermal binding/driver and board NTC/PMIC thermal DTS |
-| leds | 0001-0003 | Awinic AW3641E compatible, leds-sgm3140 VIN supply and board flash DTS |
-| lvts | 0001-0008 | MT6789 LVTS binding, per-SoC infrastructure, controller data/OF match and LVTS/thermal-zone DTS |
-| cpufreq | 0001 | MT6789 CPU DVFS DTS |
-| power | 0001-0013 | Southchip prefix, SC89601A binding/quirk split/chip data, CW2217 fuel gauge driver/binding and board charging DTS |
+| thermal | 0001-0002 | MT6366 PMIC thermal binding/driver |
+| leds | 0001-0002 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
+| lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure and controller data/OF match |
+| power | 0001-0012 | Southchip prefix, SC89601A binding/quirk split/chip data and CW2217 fuel gauge driver/binding |
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
+| arm64-dts | 0001-0027 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS) |
 
 `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the final files from
-applying `patches/series` to upstream `master`.  The display series was
+applying `patches/series` to upstream v7.4-rc6.  The display series was
 consolidated from the earlier incremental patches into 35 per-component
-patches (the 1024-entry 12-bit gamma LUT fix is part of `display/0025`); the
+patches (34 in `display/` plus the DTS patch in `arm64-dts`; the 1024-entry
+12-bit gamma LUT fix is part of `display/0025`); the
 register work, boot logs and conclusions are kept in
 [`docs/display-bringup.md`](display-bringup.md).  With the display series the
 board boots to the Plasma Mobile desktop with correct colour.
@@ -59,29 +58,33 @@ The input/ADC/nvmem/soc/thermal additions use existing mainline drivers and
 complete their consumers in the DT:
 
 - MT6366 PMIC keys (`mtk-pmic-keys` with MT6358 register data and the
-  long-press reset bit fix; `input/0004`) and the MT6789 volume-down keypad
-  (`mt6779-keypad` with the MT6779 fallback; `input/0005`).
+  long-press reset bit fix; `input/0003`, DTS in `arm64-dts/0018`) and the
+  MT6789 volume-down keypad (`mt6779-keypad` with the MT6779 fallback;
+  `input/0002`, DTS in `arm64-dts/0019`).
 - MT6789 AP AUXADC (`mt6577_auxadc`, MT6765 fallback) with channels 0/1 wired
   to `generic-adc-thermal` board NTC sensors and `ap-ntc-thermal` /
   `ltepa-ntc-thermal` zones; MT6366 PMIC AUXADC (`mt6359_auxadc`, MT6358
   fallback, VCDT request bit fix) with the PMU/VCORE/VPROC/VGPU channels wired
-  to `mt6366-pmic-thermal` zones (`adc/0001-0004`, `thermal/0003`).
+  to `mt6366-pmic-thermal` zones (`adc/0001-0003`, thermal DTS in
+  `arm64-dts/0023`).
 - MT6789 efuse (`nvmem_mtk-efuse`, generic `mediatek,efuse` fallback) with
   `socinfo-data1/2` cells for `mtk-socinfo`, the `lvts-calib` cell and the
   MT6358/MT6366 PMIC eFuse (`nvmem-mt6358-efuse`) supplying the 12-byte
-  thermal calibration cell used by the PMIC thermal driver (`nvmem/0004-0005`).
+  thermal calibration cell used by the PMIC thermal driver (DTS in
+  `arm64-dts/0021-0022`).
 - Awinic AW3641E rear LED flash/torch via the mainline `leds-sgm3140`
   driver (GPIO99 enable, GPIO36 flash), exposed as `/sys/class/leds/white:flash`
-  (`leds/0003`).
+  (DTS in `arm64-dts/0024`).
 - MT6789 LVTS controller (`mt6789-lvts`) with eFuse calibration, 13 thermal
   zones (CPU/GPU/SOC/MD), passive/critical trips and CPU/GPU cooling maps
-  (`lvts/0008`).
+  (DTS in `arm64-dts/0025`).
 - CPU DVFS through the mainline `mediatek,cpufreq-hw` performance controller
-  with VPROC11/VPROC12 supplies for the two clusters (`cpufreq/0001`).
-- MT6366 vibrator via `regulator-haptic` (`input/0006`).
+  with VPROC11/VPROC12 supplies for the two clusters (DTS in
+  `arm64-dts/0026`).
+- MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0020`).
 - Charging, USB-C PD and battery gauging through the mainline `bq25890`
   driver (SC89601A compatible), `rt1711h`/TCPM and the CW2217 fuel gauge
-  (`power/0013`).
+  (DTS in `arm64-dts/0027`).
 
 `tools/bringup-check/bringup-check.sh` verifies the channels, thermal zones,
 socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS, haptic
@@ -99,9 +102,10 @@ UCM2 profile) is on the separate `bringup/audio` branch and is not part of
 
 Notes:
 
-- The MT6789 DTS is built up through the subsystem series; each DTS companion
-  was compiled and `dtbs_check`ed in the original bring-up and the combined
-  tree is kept in `dts/`.
+- The MT6789 DTS is built up in the `arm64-dts` series from the base SoC and
+  board files, then the peripheral DTS patches; each companion was compiled
+  and `dtbs_check`ed in the original bring-up and the combined tree is kept in
+  `dts/`.
 - The ramoops window is the one the running MT6789 Android system uses
   (0xe0000 at 0x48090000, console 0x40000, pmsg 0x10000, no ECC), confirmed
   via `/proc/cmdline`, `/proc/iomem` and `/sys/fs/pstore`. `CONFIG_PSTORE_CONSOLE`
@@ -122,11 +126,11 @@ Notes:
   rate forced), matching the vendor DT and mt8195.
 - MMC is deliberately absent: no SD card is available for raw verification, so
   the MSDC block cannot be confirmed and is not added.
-- The MT6789 LVTS series (`lvts/0001-0007`, `lvts/0008` DTS) adds the MT6789
-  LVTS binding, optional per-SoC infrastructure for `LVTS_CALSCALE` setup, V5
-  manual-RCK calibration, STAGE3 hardware reboot, zero-MSR retry and start
-  settle delay, and a final MT6789 controller data/OF match patch, plus 13
-  thermal zones. All 13 zones were hardware-verified; `dt_binding_check` and
+- The MT6789 LVTS series (`lvts/0001-0007`) adds the LVTS binding, optional
+  per-SoC infrastructure for `LVTS_CALSCALE` setup, V5 manual-RCK calibration,
+  STAGE3 hardware reboot, zero-MSR retry and start settle delay, and a final
+  MT6789 controller data/OF match patch; the 13 thermal zones are in
+  `arm64-dts/0025`. All 13 zones were hardware-verified; `dt_binding_check` and
   `dtbs_check` on a machine with dtschema are still required before upstream
   submission.
 

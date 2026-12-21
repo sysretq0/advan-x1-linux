@@ -4,18 +4,18 @@ Mainline Linux bootstrap for the **Advan X1** (MediaTek **MT6789 / Helio G99**,
 8 GiB RAM, 1080x2460 VESA-DSC panel), built as a clean LKML-style patch series
 on upstream Linux, with a distro-neutral build/deploy layer.
 
-The `mainline-next` branch is based on **upstream Linux `master`** (commit
-`64d0b2eb8742862beb59c400a33fafcf924f1165`, tracked by `LINUX_REF=master`). The
-audio bring-up remains on the separate `bringup/audio` branch and is not part
-of this branch.
+The `mainline-next` branch is based on pinned **Linux v7.4-rc6** (commit
+`292ac9b693fa0ccb541abb54c60a8507507ce364`, recorded in `BASE` and tracked by
+`LINUX_REF=v7.4-rc6`). The audio bring-up remains on the separate
+`bringup/audio` branch and is not part of this branch.
 
 This repository is the distro-facing layer:
 
-- `patches/` - 23 self-contained MT6789 series, applied in the order listed in
-  `patches/series`. Each series carries its DT bindings, driver changes and
-  device-tree companion together; the `arm64-dts` series holds only the base
-  SoC/board, ramoops and firmware carveouts. Every series has a cover letter
-  and numbered patches.
+- `patches/` - 22 self-contained MT6789 series, applied in the order listed
+  in `patches/series`. Wave-1 series carry DT bindings and driver changes;
+  all device-tree changes are in `arm64-dts`, which is applied last (wave 2).
+  Multi-patch series have a cover letter and numbered patches; single-patch
+  series use `[PATCH]` without a cover letter.
 - `dts/` - the final `mt6789.dtsi` and `mt6789-advan-x1.dts` snapshot generated
   from `patches/series`, kept in the repository for review convenience.
 - `config/` - kernel fragments: one scoped to the series, one for generic
@@ -52,13 +52,13 @@ Boot-critical support in this series is silicon-verified:
 | pwrap + MT6366 PMIC | works | chip id 0x6610, 21 always-on regulators, RTC |
 | SCPSYS power domains | works | all 15 domains matched live |
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
-| Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop with correct colour; `patches/display/` is a 35-patch series (prep fixes, bindings, mmsys/mutex/GCE, DDP/DSC, DSI/PHY, ICNL9922C panel, support buses and full DT wiring); see `docs/display-bringup.md` |
+| Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop with correct colour; `patches/display/` is a 34-patch series (prep fixes, bindings, mmsys/mutex/GCE, DDP/DSC, DSI/PHY, ICNL9922C panel and support buses) with its DT wiring in `patches/arm64-dts/`; see `docs/display-bringup.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
 | Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); SCP + sensorhub series works on hardware, upstream cleanup still pending |
 
 The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series pass checkpatch,
 `dt_binding_check`, `dtbs_check` and a cross compile; the whole stack applies
-cleanly to upstream Linux `master`. Display, touch and the SCP RV55 sensorhub
+cleanly to pinned Linux v7.4-rc6. Display, touch and the SCP RV55 sensorhub
 are hardware-verified and working. The SCP/sensorhub series is not yet
 upstream-ready (bootloader SCP handover reconciliation, SiP/IIO cleanup and
 reserved-memory audit still pending). SCP, SPM, DPM and modem firmware is
@@ -96,7 +96,7 @@ display suspend/resume polish and vendor-quirk follow-ups are tracked in
 ## Quick start
 
 ```sh
-build/prepare-kernel.sh      # shallow clone of master + apply the series
+build/prepare-kernel.sh      # shallow clone of v7.4-rc6 + apply the series
 build/build-kernel.sh        # config + Image + board DTB
 build/build-initramfs.sh     # initramfs.cpio.gz
 build/build-boot.sh          # FIT + boot.scr + uEnv.txt
@@ -120,7 +120,7 @@ set `LLVM=0` to use `aarch64-linux-gnu-gcc` instead. See
   a hypothesis and confirmed by raw readback, a non-old-port dump, or live
   hardware behavior.
 - `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the files reached by
-  applying `patches/series` to upstream `master` and are regenerated whenever
+  applying `patches/series` to pinned Linux v7.4-rc6 and are regenerated whenever
   the series changes.
 - Repository commits are signed by the CoreShift GitHub identity; the patch
   series themselves remain authored by Diky Vinus.

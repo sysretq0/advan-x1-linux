@@ -12,6 +12,7 @@ the running clock framework exactly. The three CPU PLLs are driven
 asynchronously by FHCTL, so only their register offsets and fields are
 described; cpufreq owns their rates.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Kconfig                 |  11 +

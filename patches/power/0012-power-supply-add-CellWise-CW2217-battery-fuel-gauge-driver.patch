@@ -1,12 +1,13 @@
 From 935541eb5a7a2ee4f124328733a487c1d6ae2c69 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:00:00 +0000
-Subject: [PATCH 12/13] power: supply: add CellWise CW2217 battery fuel gauge driver
+Subject: [PATCH 12/12] power: supply: add CellWise CW2217 battery fuel gauge driver
 
 Add a mainline power_supply driver for the CellWise CW2217 battery
 fuel gauge over I2C, exposing voltage, current, state of charge,
 temperature, cycle count, health and design charge.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/power/supply/Kconfig          |  11 +

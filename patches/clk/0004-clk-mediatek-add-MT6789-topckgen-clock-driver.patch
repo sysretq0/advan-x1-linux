@@ -21,6 +21,7 @@ Register the notifier without devres and unregister it before tearing
 down the clocks in both the probe error path and the remove callback,
 so it can never run against a freed struct clk.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Makefile              |    3 +-
