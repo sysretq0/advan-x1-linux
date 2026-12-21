@@ -535,7 +535,8 @@ pstore prints.
 ## Key files (current tree)
 
 - Display series: `patches/display/` (35 patches; cover letter at
-  `patches/display/0000-cover-letter.patch`, listed in `patches/series`).
+  `patches/display/0000-cover-letter.patch`; the series is listed in
+  `patches/series`, cover letters are not applied).
 - Final DTS snapshot: `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts`.
 - Series status, deferred quirks and base-commit notes: [`docs/kernel.md`](kernel.md).
 - Display debug tooling: `tools/display-debug/` and

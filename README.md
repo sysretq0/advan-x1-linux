@@ -4,9 +4,10 @@ Mainline Linux bootstrap for the **Advan X1** (MediaTek **MT6789 / Helio G99**,
 8 GiB RAM, 1080x2460 VESA-DSC panel), built as a clean LKML-style patch series
 on upstream Linux, with a distro-neutral build/deploy layer.
 
-The `mainline-next` branch is based on **Linux 7.4** (tag `v7.4`, commit
-`87b69755cfd30f028f8f8822a7f1ea88036f7d88`). The audio bring-up remains on the
-separate `bringup/audio` branch and is not part of this branch.
+The `mainline-next` branch is based on **upstream Linux `master`** (commit
+`64d0b2eb8742862beb59c400a33fafcf924f1165`, tracked by `LINUX_REF=master`). The
+audio bring-up remains on the separate `bringup/audio` branch and is not part
+of this branch.
 
 This repository is the distro-facing layer:
 
@@ -57,8 +58,8 @@ Boot-critical support in this series is silicon-verified:
 
 The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series pass checkpatch,
 `dt_binding_check`, `dtbs_check` and a cross compile; the whole stack applies
-cleanly to Linux 7.4 (`v7.4`). Display, touch and the SCP RV55 sensorhub are
-hardware-verified and working. The SCP/sensorhub series is not yet
+cleanly to upstream Linux `master`. Display, touch and the SCP RV55 sensorhub
+are hardware-verified and working. The SCP/sensorhub series is not yet
 upstream-ready (bootloader SCP handover reconciliation, SiP/IIO cleanup and
 reserved-memory audit still pending). SCP, SPM, DPM and modem firmware is
 loaded by Loki-U-Boot before the kernel starts; the kernel's SCP driver is
@@ -95,7 +96,7 @@ display suspend/resume polish and vendor-quirk follow-ups are tracked in
 ## Quick start
 
 ```sh
-build/prepare-kernel.sh      # shallow clone at v7.4 + apply the series
+build/prepare-kernel.sh      # shallow clone of master + apply the series
 build/build-kernel.sh        # config + Image + board DTB
 build/build-initramfs.sh     # initramfs.cpio.gz
 build/build-boot.sh          # FIT + boot.scr + uEnv.txt
@@ -119,7 +120,7 @@ set `LLVM=0` to use `aarch64-linux-gnu-gcc` instead. See
   a hypothesis and confirmed by raw readback, a non-old-port dump, or live
   hardware behavior.
 - `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the files reached by
-  applying `patches/series` to Linux 7.4 and are regenerated whenever the
-  series changes.
+  applying `patches/series` to upstream `master` and are regenerated whenever
+  the series changes.
 - Repository commits are signed by the CoreShift GitHub identity; the patch
   series themselves remain authored by Diky Vinus.

@@ -1,19 +1,20 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Create the patched Linux tree used by build-kernel.sh:
-# shallow kernel.org clone at LINUX_REF + the series listed in patches/series.
+# shallow clone of the upstream Linux repo at LINUX_REF + the series listed in
+# patches/series.
 #
 #   build/prepare-kernel.sh
 #
 # Environment:
 #   KSRC        destination tree   (default ~/mt6789-work/linux)
-#   LINUX_REF   tag/branch/commit  (default v7.4, the series base)
-#   LINUX_URL   upstream remote    (default kernel.org)
+#   LINUX_REF   tag/branch/commit  (default master, the series base)
+#   LINUX_URL   upstream remote    (default github.com/torvalds/linux)
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 KSRC=${KSRC:-$HOME/mt6789-work/linux}
-LINUX_REF=${LINUX_REF:-v7.4}
-LINUX_URL=${LINUX_URL:-https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git}
+LINUX_REF=${LINUX_REF:-master}
+LINUX_URL=${LINUX_URL:-https://github.com/torvalds/linux.git}
 
 [ -e "$KSRC" ] && { echo "$KSRC exists; remove it or set KSRC" >&2; exit 1; }
 mkdir -p "$(dirname "$KSRC")"
