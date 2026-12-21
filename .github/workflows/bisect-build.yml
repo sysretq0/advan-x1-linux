@@ -14,6 +14,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 env:
   CLANG_VERSION: r639965
@@ -39,8 +40,16 @@ jobs:
           echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
           sudo apt-get -o Acquire::Retries="3" update -qq
           sudo apt-get -o Acquire::Retries="3" install -y --no-install-recommends \
-            device-tree-compiler libelf-dev kmod \
+            device-tree-compiler libelf-dev kmod ccache \
             gcc-aarch64-linux-gnu libc6-dev-arm64-cross u-boot-tools
+
+      # ---- slim AOSP Clang (same cache as kernel.yml) ----
+      - name: Restore slim AOSP Clang cache
+        id: clang-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
 
       - name: Setup AOSP Clang (kernel-slim)
         timeout-minutes: 10
@@ -49,6 +58,39 @@ jobs:
           echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
           echo "CLANG_DIR=$CLANG_DIR" >> "$GITHUB_ENV"
           "$CLANG_DIR/bin/clang" --version | head -n 2
+
+      - name: Save slim AOSP Clang cache
+        if: ${{ steps.clang-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
+      # ---- ccache: reuse kernel.yml caches first ------------------------
+      - name: Restore ccache
+        id: ccache-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-bisect-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-bisect-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-bisect-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-kernel-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-
+
+      - name: Configure ccache
+        run: |
+          mkdir -p ~/.cache/ccache
+          ccache --set-config=max_size=1.0G
+          ccache --set-config=compression=true
+          ccache --set-config=compression_level=6
+          ccache --set-config=base_dir="$GITHUB_WORKSPACE"
+          ccache --set-config=compiler_check="%compiler% --version"
+          ccache --set-config=sloppiness=time_macros,include_file_mtime,file_macro
+          ccache -z
+          ccache -s
 
       - name: Shallow clone kernel
         timeout-minutes: 10
@@ -69,9 +111,14 @@ jobs:
           make ARCH=arm64 LLVM=1 CC=clang HOSTCC=clang olddefconfig >/dev/null
 
       - name: Apply series one patch at a time and compile affected directories
+        id: bisect-compile
         timeout-minutes: 100
+        env:
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
         run: |
           set -euo pipefail
+          export CCACHE=1
           LOG="$GITHUB_WORKSPACE/bisect-log"
           mkdir -p "$LOG"
           : > "$LOG/summary.txt"
@@ -158,6 +205,34 @@ jobs:
           done < "$GITHUB_WORKSPACE/patches/series"
 
           echo "All $n patches applied; no compile failure." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save ccache
+        if: ${{ always() && steps.ccache-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-bisect-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
+
+      - name: Prune stale ccache entries (keep 2 newest bisect runs per branch)
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREFIX="ccache-bisect-${{ runner.os }}-${{ github.ref_name }}-"
+          IDS=$(gh api "repos/${{ github.repository }}/actions/caches?per_page=100&key=${PREFIX}&sort=last_accessed_at&direction=desc" \
+            --jq '.actions_caches[2:][].id' 2>/dev/null || true)
+          for id in $IDS; do
+            echo "Pruning cache id=$id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" 2>/dev/null || true
+          done
+
+      - name: ccache statistics
+        if: ${{ always() }}
+        run: |
+          echo "### ccache" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ccache -s >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload bisect log
         if: always()
