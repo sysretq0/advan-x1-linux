@@ -1,0 +1,156 @@
+name: quirk-images
+
+on:
+  workflow_dispatch:
+    inputs:
+      quirk:
+        description: 'Quirk image to build (none = control; Q01..Q14 = one revert group; Q-ALL = all separable quirks)'
+        type: choice
+        required: true
+        default: none
+        options:
+          - none
+          - Q01
+          - Q02
+          - Q03
+          - Q04
+          - Q05
+          - Q06
+          - Q07
+          - Q08
+          - Q09
+          - Q10
+          - Q11
+          - Q12
+          - Q13
+          - Q14
+          - Q-ALL
+
+concurrency:
+  group: quirk-images-${{ inputs.quirk }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CLANG_VERSION: r639965
+  TOOLCHAIN_ROOT: ${{ github.workspace }}/toolchain
+  KSRC: ${{ github.workspace }}/linux
+  OUT: ${{ github.workspace }}/out
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure swap and APT dependencies
+        timeout-minutes: 5
+        run: |
+          sudo fallocate -l 4G /swapfile 2>/dev/null || true
+          sudo chmod 600 /swapfile 2>/dev/null || true
+          sudo mkswap /swapfile 2>/dev/null || true
+          sudo swapon /swapfile 2>/dev/null || true
+
+          echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
+          sudo apt-get -o Acquire::Retries="3" update -qq
+          sudo apt-get -o Acquire::Retries="3" install -y --no-install-recommends \
+            device-tree-compiler libelf-dev kmod ccache \
+            gcc-aarch64-linux-gnu libc6-dev-arm64-cross u-boot-tools
+
+      - name: Setup AOSP Clang (kernel-slim)
+        timeout-minutes: 10
+        run: |
+          CLANG_DIR="$(PRUNE_FOR_KERNEL=1 ./scripts/setup-google-clang.sh)"
+          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
+          echo "CLANG_DIR=$CLANG_DIR" >> "$GITHUB_ENV"
+          "$CLANG_DIR/bin/clang" --version | head -n 2
+
+      - name: Record quirk and artifact name
+        run: |
+          QID="${{ inputs.quirk }}"
+          echo "QUIRK_ID=$QID" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=advan-x1-boot-${QID}-${GITHUB_SHA}" >> "$GITHUB_ENV"
+          {
+            echo "quirk=$QID"
+            echo "series_commit=${GITHUB_SHA}"
+            echo "series_ref=${GITHUB_REF_NAME}"
+            echo "workflow_run=${GITHUB_RUN_ID}"
+          } > "$GITHUB_WORKSPACE/quirk-info.txt"
+
+      - name: Prepare kernel tree
+        timeout-minutes: 10
+        env:
+          LINUX_REF: v7.4-rc6
+        run: ./build/prepare-kernel.sh
+
+      - name: Apply quirk revert
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          QID="$QUIRK_ID"
+          if [ "$QID" = "none" ]; then
+            echo "control image: no quirk revert applied"
+            exit 0
+          fi
+          if [ "$QID" = "Q-ALL" ]; then
+            patch="$GITHUB_WORKSPACE/tests/quirk-reverts/Q-ALL-all-quirks.patch"
+            [ -f "$patch" ] || { echo "missing $patch" >&2; exit 1; }
+          else
+            shopt -s nullglob
+            patches=("$GITHUB_WORKSPACE"/tests/quirk-reverts/"${QID}"-*.patch)
+            [ "${#patches[@]}" -eq 1 ] || {
+              echo "expected one revert patch for $QID, found ${#patches[@]}" >&2
+              exit 1
+            }
+            patch="${patches[0]}"
+          fi
+          echo "applying $patch"
+          git -C "$KSRC" apply --whitespace=nowarn "$patch"
+          git -C "$KSRC" diff --stat
+
+      - name: Build kernel and board DTB
+        id: compile-kernel
+        timeout-minutes: 75
+        env:
+          KBUILD_BUILD_TIMESTAMP: ""
+          KBUILD_BUILD_USER: builder
+          KBUILD_BUILD_HOST: github-actions
+        run: |
+          JOBS="$(nproc)" ./build/build-kernel.sh
+
+      - name: Build initramfs
+        timeout-minutes: 15
+        env:
+          KBUILD_BUILD_TIMESTAMP: ""
+          KBUILD_BUILD_USER: builder
+          KBUILD_BUILD_HOST: github-actions
+        run: |
+          K="$KSRC" WORK="$KSRC" NO_O=1 JOBS="$(nproc)" ./build/build-initramfs.sh
+
+      - name: Pack FIT bundle
+        timeout-minutes: 5
+        env:
+          COMPRESSION: gzip
+        run: ./build/build-boot.sh
+
+      - name: Copy quirk metadata into output
+        run: cp "$GITHUB_WORKSPACE/quirk-info.txt" "$OUT/quirk-info.txt"
+
+      - name: Upload quirk boot artifact
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: |
+            out/uboot/space1/
+            out/uboot/boot-manifest.json
+            out/uboot/sha256sums.txt
+            out/Image
+            out/mt6789-advan-x1.dtb
+            out/quirk-info.txt
+          if-no-files-found: error
+          retention-days: 14
