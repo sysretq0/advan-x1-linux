@@ -1,11 +1,12 @@
 From a3684ced1691a8d39e76c3d3202edbf7b3c73387 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 26/35] drm/mediatek: aal: add MT6789 support
+Subject: [PATCH 26/34] drm/mediatek: aal: add MT6789 support
 
 Add MT6789 support to the AAL block: bypass its shadow registers and
 forward frames in relay mode from config.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_disp_aal.c | 17 +++++++++++++++++

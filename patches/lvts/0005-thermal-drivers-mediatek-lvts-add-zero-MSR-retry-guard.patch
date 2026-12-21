@@ -1,7 +1,7 @@
 From dca3bd9110200c9eba5550ae7dce00900cbf5b5b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:15:00 +0000
-Subject: [PATCH 05/08] thermal/drivers/mediatek/lvts: add zero-MSR retry guard
+Subject: [PATCH 05/07] thermal/drivers/mediatek/lvts: add zero-MSR retry guard
 
 Some LVTS sensors can return a valid MSR read with a zero raw temperature
 during the first samples after enable.  Retry such reads up to four times
@@ -9,6 +9,7 @@ per sensor and return -EIO if they persist, instead of reporting a bogus
 temperature.  The retry is gated on a per-SoC skip_zero_msr flag so other
 SoCs keep the existing behavior.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/thermal/mediatek/lvts_thermal.c | 13 +++++++++++++

@@ -1,28 +1,40 @@
 From d0bb8f58d056b9f7993ab5fcb2031e7c06837cb2 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/06] input: add MT6366 PMIC keys, MT6789 keypad and haptic
+Subject: [PATCH 00/03] input: add MT6366 PMIC keys, MT6789 keypad and haptic
 
 Add the MT6366 PMIC keys and MT6789 keypad compatibles, fix the MT6358
 PMIC key long-press reset bit positions, and wire the PMIC keys, the
 volume-down keypad and the MT6366 regulator-haptic vibrator in the
 Advan X1 device tree.
 
-Diky Vinus (6):
+The DTS changes for this series are in the arm64-dts series
+(wave 2).
+
+Depends on: pwrap (PMIC/regulator nodes used by the DTS in arm64-dts).
+
+Tested: PMIC keys, keypad and haptic are documented as hardware-verified in
+README.md; no board test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (3):
   dt-bindings: input: mediatek,pmic-keys: add MT6366 compatible
   dt-bindings: input: mediatek,mt6779-keypad: add MT6789 compatible
   Input: mtk-pmic-keys: fix MT6358 long-press reset bit positions
-  arm64: dts: mediatek: add MT6366 PMIC keys to the Advan X1
-  arm64: dts: mediatek: add MT6789 keypad and volume-down key to the Advan X1
-  arm64: dts: mediatek: mt6789-advan-x1: add regulator-haptic vibrator
 
- .../bindings/input/mediatek,mt6779-keypad.yaml     |  1 +
- .../bindings/input/mediatek,pmic-keys.yaml         |  4 +++
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 40 ++++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 10 ++++++
- drivers/input/keyboard/mtk-pmic-keys.c             | 10 ++++--
- 5 files changed, 62 insertions(+), 3 deletions(-)
+ .../devicetree/bindings/input/mediatek,mt6779-keypad.yaml      |  1 +
+ .../devicetree/bindings/input/mediatek,pmic-keys.yaml          |  4 ++++
+ drivers/input/keyboard/mtk-pmic-keys.c                         | 10 +++++++---
+ 3 files changed, 12 insertions(+), 3 deletions(-)
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

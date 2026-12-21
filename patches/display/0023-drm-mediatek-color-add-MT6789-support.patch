@@ -1,12 +1,13 @@
 From 0315f36c560697405736a953a3c987f5e94c78e1 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 23/35] drm/mediatek: color: add MT6789 support
+Subject: [PATCH 23/34] drm/mediatek: color: add MT6789 support
 
 Add MT6789 support to the colour engine: start it in bypass as the
 vendor driver does, bypass its shadow registers and relay frames from
 config, and name the MT6789 block offset.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_disp_color.c | 37 +++++++++++++++++++++--

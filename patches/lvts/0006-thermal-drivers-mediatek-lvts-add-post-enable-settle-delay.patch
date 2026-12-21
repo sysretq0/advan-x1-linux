@@ -1,12 +1,13 @@
 From 0a4b566d32bcc463e6cf5a936f9507fc3dbc12be Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:20:00 +0000
-Subject: [PATCH 06/08] thermal/drivers/mediatek/lvts: add post-enable settle delay
+Subject: [PATCH 06/07] thermal/drivers/mediatek/lvts: add post-enable settle delay
 
 Add an optional per-SoC start_settle_us delay after enabling a non-empty
 sensor map, before the first filtered measurement is read.  Existing SoCs
 leave the field zero and skip the delay.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/thermal/mediatek/lvts_thermal.c | 5 +++++

@@ -1,14 +1,14 @@
 From ed9445848e9d3228aca9f16a55ae4d5543578c71 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 03/03] arm64: dts: mediatek: add MT6789 board NTC and MT6366 PMIC
- thermal sensors
+Subject: [PATCH 23/27] arm64: dts: mediatek: add MT6789 board NTC and MT6366 PMIC thermal sensors
 
 Wire board NTC channels 0 and 1 to generic-adc-thermal sensors and
 thermal zones, describe the MT6366 PMIC thermal sensor, and connect the
 PMU, VCORE, VPROC and VGPU PMIC AUXADC channels to it and its thermal
 zones.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../boot/dts/mediatek/mt6789-advan-x1.dts     | 181 ++++++++++++++++++

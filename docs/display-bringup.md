@@ -1,12 +1,12 @@
 # Advan X1 (MT6789) mainline display bring-up
 
-## Current status (mainline-next, 35-patch display series)
+## Current status (mainline-next, 34-patch display series)
 
-On `mainline-next` display support is a 35-patch, self-contained series in
-`patches/display/`: four prep fixes, the display bindings, mmsys/mutex and
-mmsys clock support, the DRM/KMS main path, the DDP/DSC components, DSI
-host, panel, MIPI-TX PHY, I2C/PWM/SMI/IOMMU/GCE drivers, and the MT6789/Advan
-X1 DTS and OF-graph wiring. The earlier 61 incremental `display-v2` patches
+On `mainline-next` display support is a 34-patch series in `patches/display/`:
+four prep fixes, the display bindings, mmsys/mutex and mmsys clock support,
+the DRM/KMS main path, the DDP/DSC components, DSI host, panel, MIPI-TX PHY,
+I2C/PWM/SMI/IOMMU/GCE drivers.  Its MT6789/Advan X1 DTS and OF-graph wiring
+moved to the `arm64-dts` series (wave 2). The earlier 61 incremental `display-v2` patches
 and their fixups were folded into the per-component patches that introduce
 the code; the full 1024-entry 12-bit gamma LUT fix is part of `display/0025`.
 
@@ -39,8 +39,8 @@ deliberately deferred and listed in
 ## Previous display-v2 update history (old 61-patch numbering; superseded)
 
 Patch numbers in this history refer to the previous incremental 61-patch
-series; those changes now live consolidated in the 35 patches of
-`patches/display/`.
+series; those changes now live consolidated in the 34 patches of
+`patches/display/` plus the DTS patch in `patches/arm64-dts/`.
 
 - 2026-12-13 (`26e5a9b`): first 48-patch display series on the CPU
   shadow-register path (`CONFIG_MTK_CMDQ=n`, no GCE client regions); the
@@ -534,9 +534,10 @@ pstore prints.
 
 ## Key files (current tree)
 
-- Display series: `patches/display/` (35 patches; cover letter at
+- Display series: `patches/display/` (34 patches; cover letter at
   `patches/display/0000-cover-letter.patch`; the series is listed in
-  `patches/series`, cover letters are not applied).
+  `patches/series`, cover letters are not applied).  The DTS patch is in
+  `patches/arm64-dts/`.
 - Final DTS snapshot: `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts`.
 - Series status, deferred quirks and base-commit notes: [`docs/kernel.md`](kernel.md).
 - Display debug tooling: `tools/display-debug/` and

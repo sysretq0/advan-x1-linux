@@ -1,11 +1,12 @@
 From d989d3578da59994e5310b152255e1a23d65127c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 03/03] arm64: dts: mediatek: add the MT6789 SPI0 controller
+Subject: [PATCH 13/27] arm64: dts: mediatek: add the MT6789 SPI0 controller
 
 Describe the MT6789 SPI0 controller and its pinctrl state on the
 Advan X1 board.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 10 ++++++++++

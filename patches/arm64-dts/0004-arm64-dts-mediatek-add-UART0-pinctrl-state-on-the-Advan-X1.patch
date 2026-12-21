@@ -1,12 +1,13 @@
 From 8d09b6fd642a6c5bc9e4199fe53f9687b11c8609 Mon Sep 17 00:00:00 2001
-From: CoreShift <324514544+sysretq0@users.noreply.github.com>
+From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 14:10:12 +0000
-Subject: [PATCH 04/06] arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
+Subject: [PATCH 04/27] arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
 
 Describe the UART0 RX/TX pin mux and pull configuration so the console
 does not depend on the bootloader's pinmux state.
 
-Signed-off-by: CoreShift <324514544+sysretq0@users.noreply.github.com>
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 16 ++++++++++++++++
  1 file changed, 16 insertions(+)

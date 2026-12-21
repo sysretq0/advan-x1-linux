@@ -1,14 +1,14 @@
 From 1e0317e54ae2953288132c1b1d70a81f79a61881 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 05/05] arm64: dts: mediatek: add MT6789 and MT6358/MT6366 efuse
- cells
+Subject: [PATCH 22/27] arm64: dts: mediatek: add MT6789 and MT6358/MT6366 efuse cells
 
 Describe the MT6789 efuse NVMEM cells used by mtk-socinfo
 (socinfo-data1 at 0x4c, socinfo-data2 at 0x50) and the LVTS calibration
 block at 0x1a4, and the MT6366 PMIC efuse calibration cell consumed by
 the PMIC thermal driver.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 14 ++++++++++++++

@@ -1,13 +1,14 @@
 From 309f706e5d95d3c167a80db5e28319d1ec40294a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:09 +0000
-Subject: [PATCH 02/03] iio: add MT6789 SCP sensorhub driver
+Subject: [PATCH 02/02] iio: add MT6789 SCP sensorhub driver
 
 Add an IIO driver for the sensorhub firmware on the MT6789 SCP RV55. It
 communicates over the SCP hardware mailboxes and shared-memory rings and
 exposes accelerometer, gyroscope, magnetometer, light and proximity
 sensors.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/iio/common/Kconfig                    |    1 +

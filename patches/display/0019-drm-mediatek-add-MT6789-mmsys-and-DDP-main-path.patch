@@ -1,7 +1,7 @@
 From dababc556b96ea0b2b361ea998655234061e76e1 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:24 +0700
-Subject: [PATCH 19/35] drm/mediatek: add MT6789 mmsys and DDP main path
+Subject: [PATCH 19/34] drm/mediatek: add MT6789 mmsys and DDP main path
 
 Add MT6789 mmsys and DDP main-path support: the MMSYS configuration,
 the MT6789 display mutex client bits, the GCE-backed command path and
@@ -11,6 +11,7 @@ mtk_drm_of_ddp_path_build() fills in the path at probe time and the
 hardcoded MT6789 DDP array is dropped; mtk_mmsys_driver_data for MT6789
 only carries mmsys_dev_num.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/gpu/drm/mediatek/mtk_drm_drv.c | 30 ++++++++++++++++++++++++++

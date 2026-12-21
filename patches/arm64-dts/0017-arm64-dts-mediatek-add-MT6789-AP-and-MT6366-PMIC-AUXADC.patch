@@ -1,7 +1,7 @@
 From 7a8bfc5267c68a05ae7b1b1c8c3c6234d5336292 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 04/04] arm64: dts: mediatek: add MT6789 AP and MT6366 PMIC AUXADC
+Subject: [PATCH 17/27] arm64: dts: mediatek: add MT6789 AP and MT6366 PMIC AUXADC
 
 Describe the MT6789 AP AUXADC and the MT6366 PMIC AUXADC and enable
 the AP AUXADC on the Advan X1.
@@ -10,6 +10,7 @@ The MT6789 AUXADC uses the MT6765 register set with the infracfg_ao
 AUXADC gate and no interrupt (the mainline mt6577_auxadc binding does
 not consume one).  The MT6366 PMIC AUXADC uses the MT6358 register set.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 7 +++++++

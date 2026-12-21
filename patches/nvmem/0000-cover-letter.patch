@@ -1,32 +1,43 @@
 From 886d8e90c67a0389253a904e77114dfc2aa3609a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/05] nvmem: add MT6358/MT6366 PMIC eFuse and MT6789 efuse support
+Subject: [PATCH 00/03] nvmem: add MT6358/MT6366 PMIC eFuse and MT6789 efuse support
 
 Add the MT6789 efuse compatible, the MT6358/MT6366 PMIC eFuse binding
 and driver, and describe the MT6789 efuse with its socinfo/LVTS cells
 and the PMIC efuse calibration cell in the device tree.
 
-Diky Vinus (5):
+The DTS changes for this series are in the arm64-dts series
+(wave 2).
+
+Depends on: pwrap (PMIC node used by the DTS in arm64-dts).
+
+Tested: MT6789 efuse, PMIC eFuse calibration and socinfo are documented in
+README.md; no board test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (3):
   dt-bindings: nvmem: mediatek,efuse: add MT6789 compatible
   dt-bindings: nvmem: mediatek: add MT6358/MT6366 PMIC eFuse binding
   nvmem: add MediaTek MT6358/MT6366 PMIC eFuse driver
-  arm64: dts: mediatek: add MT6789 efuse to the SoC
-  arm64: dts: mediatek: add MT6789 and MT6358/MT6366 efuse cells
 
  .../devicetree/bindings/mfd/mediatek,mt6397.yaml   |  20 +--
  .../devicetree/bindings/nvmem/mediatek,efuse.yaml  |   1 +
  .../bindings/nvmem/mediatek,mt6358-efuse.yaml      |  48 ++++++
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   |  14 ++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           |  19 ++
  drivers/mfd/mt6397-core.c                          |   3 +
  drivers/nvmem/Kconfig                              |  11 ++
  drivers/nvmem/Makefile                             |   2 +
  drivers/nvmem/mt6358-efuse.c                       | 192 +++++++++++++++++++++
- 9 files changed, 300 insertions(+), 10 deletions(-)
- create mode 100644 Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml
- create mode 100644 drivers/nvmem/mt6358-efuse.c
+ 7 files changed, 267 insertions(+), 10 deletions(-)
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

@@ -21,6 +21,7 @@ The driver uses standard drive-strength scaling (revision 1) and
 supports the PUPD/R1R0 and RSEL bias types. The EINT block uses the
 generic register layout and the vendor debounce timings.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/pinctrl/mediatek/Kconfig              |   10 +
@@ -70,7 +71,7 @@ index 000000000..5abe36940
 --- /dev/null
 +++ b/drivers/pinctrl/mediatek/pinctrl-mt6789.c
 @@ -0,0 +1,1391 @@
-+// SPDX-License-Identifier: GPL-2.0
++// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Copyright (C) 2021 MediaTek Inc.
 + * Author: Light Hsieh <light.hsieh@mediatek.com>
@@ -1467,7 +1468,7 @@ index 000000000..76edb5a28
 --- /dev/null
 +++ b/drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
 @@ -0,0 +1,2101 @@
-+/* SPDX-License-Identifier: GPL-2.0 */
++/* SPDX-License-Identifier: GPL-2.0-only */
 +/*
 + * Copyright (C) 2021 MediaTek Inc.
 + * Author: Light Hsieh <light.hsieh@mediatek.com>

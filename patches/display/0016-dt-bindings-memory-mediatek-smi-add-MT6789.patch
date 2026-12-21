@@ -1,7 +1,7 @@
 From 43d47c777f860cf23271de6ea7bd8c495c30e214 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:40 +0700
-Subject: [PATCH 16/35] dt-bindings: memory: mediatek: smi: add MT6789
+Subject: [PATCH 16/34] dt-bindings: memory: mediatek: smi: add MT6789
 
 Add the MT6789 SMI common, sub-common and larb compatibles. The
 common form uses the four-clock generation two gals layout, the
@@ -9,6 +9,7 @@ sub-common form requires the mediatek,smi phandle and the apb, smi
 and gals0 clocks, and the larb has the usual apb, smi and gals
 clocks of the generation two hardware.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../bindings/memory-controllers/mediatek,smi-common.yaml    | 6 +++++-

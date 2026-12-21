@@ -1,13 +1,14 @@
 From 5079f263f133694c3dd175892ae3dbbd43eded41 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:42 +0700
-Subject: [PATCH 17/35] dt-bindings: iommu: mediatek: add MT6789 display IOMMU
+Subject: [PATCH 17/34] dt-bindings: iommu: mediatek: add MT6789 display IOMMU
 
 Add the MT6789 display IOMMU compatible and its M4U port numbers.
 The display power domain owns two larbs: larb0 carries the postmask,
 overlay and RDMA header ports, and larb1 the 2L overlay, RDMA and
 WDMA ports.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../bindings/iommu/mediatek,iommu.yaml        |  1 +

@@ -10,8 +10,10 @@ on:
       - 'boot/**'
       - 'initramfs/**'
       - 'scripts/**'
+      - 'docs/**'
       - 'tools/**'
-      - '.github/workflows/kernel.yml'
+      - 'BASE'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
@@ -21,14 +23,16 @@ on:
       - 'boot/**'
       - 'initramfs/**'
       - 'scripts/**'
+      - 'docs/**'
       - 'tools/**'
-      - '.github/workflows/kernel.yml'
+      - 'BASE'
+      - '.github/workflows/**'
   workflow_dispatch:
     inputs:
       linux_ref:
         description: 'Upstream Linux ref (tag, branch, commit)'
         required: true
-        default: 'master'
+        default: 'v7.4-rc6'
       compression:
         description: 'FIT kernel compression'
         type: choice
@@ -156,7 +160,7 @@ jobs:
       - name: Prepare kernel tree
         timeout-minutes: 10
         env:
-          LINUX_REF: ${{ inputs.linux_ref || 'master' }}
+          LINUX_REF: ${{ inputs.linux_ref || 'v7.4-rc6' }}
         run: ./build/prepare-kernel.sh
 
       - name: Build kernel and board DTB

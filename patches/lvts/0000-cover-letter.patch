@@ -1,14 +1,31 @@
 From d5fc8bd6ccf7e96c39c696983d624931a6ac7e3d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/08] thermal/drivers/mediatek/lvts: add MT6789 support
+Subject: [PATCH 00/07] thermal/drivers/mediatek/lvts: add MT6789 support
 
 Add the MT6789 LVTS binding, the optional per-SoC LVTS infrastructure
 (LVTS_CALSCALE, V5 manual RCK calibration, STAGE3 hardware reboot,
 zero-MSR retry guard and post-enable settle delay), the MT6789
 controller data/OF match and the LVTS thermal zones in the device tree.
 
-Diky Vinus (8):
+The DTS changes for this series are in the arm64-dts series
+(wave 2).
+
+Depends on: nvmem, thermal, gpu (calibration cell, thermal-zone context and
+            cooling-device labels in arm64-dts).
+
+Tested: all 13 LVTS thermal zones are documented as hardware-verified in
+README.md and docs/kernel.md; no board test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (7):
   dt-bindings: thermal: mediatek: lvts: add MT6789
   thermal/drivers/mediatek/lvts: add per-SoC LVTS_CALSCALE setup
   thermal/drivers/mediatek/lvts: add V5 manual RCK calibration
@@ -16,15 +33,13 @@ Diky Vinus (8):
   thermal/drivers/mediatek/lvts: add zero-MSR retry guard
   thermal/drivers/mediatek/lvts: add post-enable settle delay
   thermal/drivers/mediatek/lvts: add MT6789 support
-  arm64: dts: mediatek: add MT6789 LVTS and thermal zones
 
  .../bindings/thermal/mediatek,lvts-thermal.yaml    |   2 +
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 359 +++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           |  12 +
- drivers/thermal/mediatek/lvts_thermal.c            | 271 +++++++++++++++-
- .../dt-bindings/thermal/mediatek,lvts-thermal.h    |  14 +
- 5 files changed, 656 insertions(+), 2 deletions(-)
+ drivers/thermal/mediatek/lvts_thermal.c            | 271 ++++++++++++++++++++-
+ .../dt-bindings/thermal/mediatek,lvts-thermal.h    |  14 ++
+ 3 files changed, 285 insertions(+), 2 deletions(-)
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

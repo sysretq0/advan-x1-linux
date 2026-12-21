@@ -1,12 +1,13 @@
 From 8c00684346e81cc777814f2b4d90f86c3cf3b350 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 09:00:00 +0000
-Subject: [PATCH 01/03] dt-bindings: leds: sgm3140: add Awinic AW3641E
+Subject: [PATCH 01/02] dt-bindings: leds: sgm3140: add Awinic AW3641E
 
 The Awinic AW3641E is a two-GPIO LED torch and camera flash driver
 with the same enable/flash control interface as the SG Micro SGM3140.
 Add its compatible to the existing binding.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  Documentation/devicetree/bindings/leds/leds-sgm3140.yaml | 3 +++

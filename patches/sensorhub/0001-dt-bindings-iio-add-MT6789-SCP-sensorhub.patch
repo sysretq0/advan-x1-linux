@@ -1,11 +1,12 @@
 From 03c2395445e6baff4c0463aacd3f5a8d268e3d82 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:08 +0000
-Subject: [PATCH 01/03] dt-bindings: iio: add MT6789 SCP sensorhub
+Subject: [PATCH 01/02] dt-bindings: iio: add MT6789 SCP sensorhub
 
 Document the sensorhub node using the MT6789 SCP RV55 mailboxes and
 shared memory region.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../iio/mediatek,mt6789-scp-sensorhub.yaml    | 80 +++++++++++++++++++

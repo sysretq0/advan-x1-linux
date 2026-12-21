@@ -13,6 +13,7 @@ kernel: nine of the ten I2C buses have populated devices that enumerate
 and transfer with the wrap gate as their main clock. The remaining gate
 belongs to a bus that has no devices on this board.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Kconfig                  | 10 ++

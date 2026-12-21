@@ -1,7 +1,7 @@
 From c46617b46e2ae0889ee18451e7dd6cabce8956ee Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 32/35] memory: mtk-smi: add MT6789 support
+Subject: [PATCH 32/34] memory: mtk-smi: add MT6789 support
 
 Add the MT6789 SMI data. Only the display larbs are modelled: the
 common block is a generation two SMI with gals, the two sub-common
@@ -12,6 +12,7 @@ and larb1 are configured normally.
 Add the common-block init table so runtime resume restores L1LEN,
 M4U/FIFO thresholds, DCM and DUMMY after the DISP power domain cycles.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/memory/mtk-smi.c | 32 ++++++++++++++++++++++++++++++++

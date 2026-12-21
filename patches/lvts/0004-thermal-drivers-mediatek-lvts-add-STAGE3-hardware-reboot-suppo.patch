@@ -1,8 +1,7 @@
 From f116ee9d7425966cb0d65665037913f3d8a69f1e Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:10:00 +0000
-Subject: [PATCH 04/08] thermal/drivers/mediatek/lvts: add STAGE3 hardware reboot
- support
+Subject: [PATCH 04/07] thermal/drivers/mediatek/lvts: add STAGE3 hardware reboot support
 
 Add support for routing a critical thermal trip to the LVTS STAGE3
 hardware reboot (RGU reset) so the SoC is protected even if the kernel
@@ -15,6 +14,7 @@ The register sequence follows MediaTek's downstream kernel for this
 device (drivers/thermal/mediatek/soc_temp_lvts.c:
 set_tc_hw_reboot_threshold()).
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/thermal/mediatek/lvts_thermal.c | 46 +++++++++++++++++++++++++

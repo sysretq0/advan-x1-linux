@@ -1,13 +1,13 @@
 From 8951e5465de0695adb6b6bcf4b1cea51e71f1c75 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 09:00:00 +0000
-Subject: [PATCH 03/03] arm64: dts: mediatek: mt6789-advan-x1: add AW3641E LED
- flash/torch
+Subject: [PATCH 24/27] arm64: dts: mediatek: mt6789-advan-x1: add AW3641E LED flash/torch
 
 Wire the rear Awinic AW3641E LED torch and flash controller on the
 Advan X1 through the mainline LED flash class: enable on GPIO99,
 flash on GPIO36, exposed as /sys/class/leds/white:flash.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../boot/dts/mediatek/mt6789-advan-x1.dts     | 23 +++++++++++++++++++

@@ -1,8 +1,7 @@
 From 36547ab02852211457c40ca8b5cc46f9a5dc2b63 Mon Sep 17 00:00:00 2001
-From: CoreShift <324514544+sysretq0@users.noreply.github.com>
+From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 13:58:50 +0000
-Subject: [PATCH 01/05] soc: mediatek: pwrap: skip watchdog source and init on
- arbiter SoCs
+Subject: [PATCH 01/04] soc: mediatek: pwrap: skip watchdog source and init on arbiter SoCs
 
 Arbiter SoCs do not expose the legacy PWRAP_WRAP_EN/INIT_DONE2
 initialization path or the watchdog source registers. Skip the
@@ -13,7 +12,8 @@ This also makes the sparse MT6789 register map safe: it has no
 PWRAP_WDT_SRC_EN entry, so the previous unconditional write landed at
 offset 0, overlapping PWRAP_INIT_DONE2.
 
-Signed-off-by: CoreShift <324514544+sysretq0@users.noreply.github.com>
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/soc/mediatek/mtk-pmic-wrap.c | 21 ++++++++++++---------
  1 file changed, 12 insertions(+), 9 deletions(-)

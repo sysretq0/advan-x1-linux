@@ -1,13 +1,14 @@
 From 70da5d143abf9d970808d712aa550f80eae4c8d5 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:47:08 +0000
-Subject: [PATCH 02/03] remoteproc: mediatek: add MT6789 SCP RV55 support
+Subject: [PATCH 02/02] remoteproc: mediatek: add MT6789 SCP RV55 support
 
 Add a remoteproc driver for the MT6789 SCP RV55. It requests both raw
 firmware images through the remoteproc framework, loads the reserved SCP
 DRAM window, writes the SRAM boot copy and region information words, and
 controls the SRAM power and core reset registers directly.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/remoteproc/Kconfig        |   9 +

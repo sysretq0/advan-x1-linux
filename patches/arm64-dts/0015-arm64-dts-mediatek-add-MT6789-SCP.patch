@@ -1,11 +1,12 @@
 From 81799ac319438190beb108ddd379ca010cd5791c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 03/03] arm64: dts: mediatek: add MT6789 SCP
+Subject: [PATCH 15/27] arm64: dts: mediatek: add MT6789 SCP
 
 Describe the MT6789 SCP RV55, its reserved DRAM and shared-memory
 regions, and enable it on the Advan X1.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 15 +++++++++++++++

@@ -13,6 +13,19 @@ and the gate assignments were checked against live register readback
 and the running clock framework.  The three CPU PLLs are driven by
 FHCTL and are only described; cpufreq owns their rates.
 
+Depends on: none (DT bindings and clock drivers only; DTS is in arm64-dts).
+
+Tested: live register readback and running clock framework documented in
+the repository; no board test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
 Diky Vinus (8):
   dt-bindings: clock: mediatek: add MT6789 clock and reset IDs
   dt-bindings: clock: mediatek: add MT6789 clock controllers
@@ -35,16 +48,8 @@ Diky Vinus (8):
  include/dt-bindings/clock/mt6789-clk.h             |  425 ++++++
  include/dt-bindings/reset/mt6789-resets.h          |   15 +
  11 files changed, 2782 insertions(+)
- create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml
- create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml
- create mode 100644 drivers/clk/mediatek/clk-mt6789-apmixedsys.c
- create mode 100644 drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
- create mode 100644 drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
- create mode 100644 drivers/clk/mediatek/clk-mt6789-mfgcfg.c
- create mode 100644 drivers/clk/mediatek/clk-mt6789-topckgen.c
- create mode 100644 include/dt-bindings/clock/mt6789-clk.h
- create mode 100644 include/dt-bindings/reset/mt6789-resets.h
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

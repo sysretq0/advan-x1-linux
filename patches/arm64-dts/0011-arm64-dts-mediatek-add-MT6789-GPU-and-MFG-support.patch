@@ -1,13 +1,14 @@
 From 135deeb0ba2ac73e5cd0f799ac4743d253818805 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:57 +0000
-Subject: [PATCH 03/03] arm64: dts: mediatek: add MT6789 GPU and MFG support
+Subject: [PATCH 11/27] arm64: dts: mediatek: add MT6789 GPU and MFG support
 
 Describe the Mali-G57 MC2 GPU, the MFGCFG clock controller and the
 GPU OPP table on MT6789, add the MFG clock/supply references to the
 power domains, and supply the coupled vgpu/vsram-gpu regulators on
 the Advan X1.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  .../boot/dts/mediatek/mt6789-advan-x1.dts     | 37 ++++++++++

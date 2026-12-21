@@ -1,7 +1,7 @@
 From 4318d4e8b00ca6a747162674a9c74ec50912b9ef Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/35] drm/mediatek: add MT6789 display support
+Subject: [PATCH 00/34] drm/mediatek: add MT6789 display support
 
 Add display support for the MediaTek MT6789 SoC used on the Advan X1.
 
@@ -11,14 +11,31 @@ state restore), then adds the display bindings, mmsys/mutex and GCE
 support, the mmsys clock driver, the DRM/KMS main path, the DDP
 components with DSC and per-SoC quirk data, the DSI host and MIPI-TX
 PHY, the Chipone ICNL9922C panel, the support bus drivers (I2C, PWM,
-SMI and display IOMMU) and the MT6789/Advan X1 device tree nodes and
-OF graph pipeline wiring.
+SMI and display IOMMU).
 
 The MT6789 display blocks have no shadow registers or are programmed
 through their bypass paths, and the MT6789-specific DDP/DSI behaviours
 are carried as per-SoC match/driver data rather than compatible checks.
 
-Diky Vinus (35):
+The DTS changes for this series are in the arm64-dts series
+(wave 2).
+
+Depends on: clk (MT6789 dt-binding headers). The DTS changes are in
+            arm64-dts (wave 2).
+
+Tested: the display bring-up (Plasma Mobile desktop with correct colour) is
+documented in README.md and docs/display-bringup.md; no board test was
+performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (34):
   soc: mediatek: mutex: defer when mutex device is not probed yet
   drm/mediatek: defer probe until disp-mutex device is bound
   i2c: mt65xx: avoid looking up child vbus-supply as bus regulator
@@ -53,7 +70,6 @@ Diky Vinus (35):
   memory: mtk-smi: add MT6789 support
   iommu: mediatek: add MT6789 display IOMMU support
   mailbox: mediatek: add MT6789 GCE platform data
-  arm64: dts: mediatek: add MT6789 display support
 
  .../bindings/arm/mediatek/mediatek,mmsys.yaml      |   1 +
  .../bindings/display/mediatek/mediatek,aal.yaml    |   1 +
@@ -75,8 +91,6 @@ Diky Vinus (35):
  .../devicetree/bindings/phy/mediatek,dsi-phy.yaml  |   1 +
  .../devicetree/bindings/pwm/mediatek,pwm-disp.yaml |   1 +
  .../bindings/soc/mediatek/mediatek,mutex.yaml      |   1 +
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 127 +++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 416 +++++++++++++++
  drivers/clk/mediatek/Kconfig                       |  10 +
  drivers/clk/mediatek/Makefile                      |   1 +
  drivers/clk/mediatek/clk-mt6789-mm.c               |  89 ++++
@@ -111,15 +125,9 @@ Diky Vinus (35):
  include/dt-bindings/gce/mt6789-gce.h               | 121 +++++
  include/dt-bindings/memory/mt6789-larb-port.h      |  34 ++
  include/linux/phy/phy-mipi-dphy.h                  |  22 +
- 56 files changed, 3396 insertions(+), 102 deletions(-)
- create mode 100644 Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
- create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
- create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
- create mode 100644 drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
- create mode 100644 drivers/soc/mediatek/mt6789-mmsys.h
- create mode 100644 include/dt-bindings/gce/mt6789-gce.h
- create mode 100644 include/dt-bindings/memory/mt6789-larb-port.h
+ 54 files changed, 2853 insertions(+), 102 deletions(-)
+
 -- 
 2.47.3
 
-base-commit: 64d0b2eb8742862beb59c400a33fafcf924f1165
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364

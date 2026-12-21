@@ -1,11 +1,12 @@
 From 00d727ffc4e80d149ff7599b538394d24d09e625 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:29:05 +0000
-Subject: [PATCH 02/03] spi: spi-mt65xx: add MT6789 SPI support
+Subject: [PATCH 02/02] spi: spi-mt65xx: add MT6789 SPI support
 
 Add a dedicated MT6789 compatible with RX DMA required for TX transfers,
 matching the pre-IPM controller behaviour of this SoC.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/spi/spi-mt65xx.c | 18 +++++++++++++++++-

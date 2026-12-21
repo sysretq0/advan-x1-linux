@@ -1,11 +1,24 @@
 From 215154e43da426b036f9c351bbe23562a34a1977 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:30:00 +0000
-Subject: [PATCH 01/01] soc: mediatek: socinfo: add MT6789 SoC support
+Subject: [PATCH] soc: mediatek: socinfo: add MT6789 SoC support
 
 Add the MediaTek MT6789 (Helio G99) entry to the socinfo table,
 matching the non-secure eFuse words at offsets 0x4c and 0x50.
 
+
+Depends on: nvmem (efuse cells consumed at runtime; the DTS is in
+            arm64-dts).
+Tested: socinfo is documented as hardware-verified in README.md; no board
+        test was performed by the AI tool.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/soc/mediatek/mtk-socinfo.c | 1 +
@@ -26,3 +39,4 @@ index cd14706c2..1b6018f60 100644
 -- 
 2.47.3
 
+base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
