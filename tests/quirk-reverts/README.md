@@ -9,6 +9,27 @@ applied series; no patch is needed for it.
 These files are test inputs only. They do not modify `patches/` or
 `patches/series` and are not proposed upstream changes.
 
+## CI convention: choose quirks to APPLY
+
+`quirk-images.yml` now takes the `quirks` input as the set of quirks to
+**keep/apply**, not the set to revert. Everything not selected is reverted.
+
+| `quirks` input | Result |
+| :--- | :--- |
+| `all` (default) | control: all Q01–Q14 quirks applied, nothing reverted |
+| `none` | all Q01–Q14 reverted (same tree as `Q-ALL-all-quirks.patch`) |
+| `Q09` | only Q09 kept; all other quirks reverted |
+| `Q09,Q10` | Q09 and Q10 kept; all others reverted |
+| `all-except:Q09` or `all-except:Q09,Q10` | everything kept except the listed quirks (revert-target equivalent) |
+
+The workflow runs `tests/quirk-reverts/apply_quirks.py "$KSRC" --apply
+"$QUIRKS"` after `prepare-kernel.sh`. The script applies the exact source
+edits for the selected set by reverting all unselected quirks, which handles
+overlapping hunks in `mtk_dsi.c` that make stacked individual patches
+conflict. Artifact names are `advan-x1-boot-apply-<set>-<series commit>`.
+The per-quirk `Qnn-*.patch` files remain as reference/individual-revert
+artifacts and their `git apply --check` proof is below.
+
 | Patch | Quirk group (see `docs/display-quirks.md`) | Files touched |
 | :--- | :--- | :--- |
 | `Q01-ddp-head-bgclr.patch` | Q01 | `mtk_crtc.c` |

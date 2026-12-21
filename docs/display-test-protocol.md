@@ -5,7 +5,11 @@ environment, and nothing in this file has been executed or validated.
 
 ## Images and controls
 
-Build one image per `quirk` selection with `.github/workflows/quirk-images.yml`:
+Build one image per `quirks` selection with `.github/workflows/quirk-images.yml`.
+The input names the quirks to **keep/apply**; everything not selected is
+reverted. The table's older image labels map as: `control` → `quirks=all`,
+`Qnn` → `quirks=all-except:Qnn`, `Q-ALL` → `quirks=none`; any comma-separated
+subset such as `quirks=Q09,Q10` is also supported.
 
 | Image label | Revert patch applied on top of the series | Purpose |
 | :--- | :--- | :--- |

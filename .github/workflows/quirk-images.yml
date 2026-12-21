@@ -3,31 +3,14 @@ name: quirk-images
 on:
   workflow_dispatch:
     inputs:
-      quirk:
-        description: 'Quirk image to build (none = control; Q01..Q14 = one revert group; Q-ALL = all separable quirks)'
-        type: choice
+      quirks:
+        description: 'Quirks to APPLY/keep: all (control), none (all reverted), Q09, Q09,Q10, or all-except:Q09,Q10'
+        type: string
         required: true
-        default: none
-        options:
-          - none
-          - Q01
-          - Q02
-          - Q03
-          - Q04
-          - Q05
-          - Q06
-          - Q07
-          - Q08
-          - Q09
-          - Q10
-          - Q11
-          - Q12
-          - Q13
-          - Q14
-          - Q-ALL
+        default: all
 
 concurrency:
-  group: quirk-images-${{ inputs.quirk }}
+  group: quirk-images-${{ inputs.quirks }}
   cancel-in-progress: true
 
 permissions:
@@ -111,7 +94,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.cache/ccache
-          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ inputs.quirk }}-${{ github.sha }}-${{ github.run_id }}
+          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
           restore-keys: |
             ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-
             ccache-quirk-${{ runner.os }}-main-
@@ -131,13 +114,15 @@ jobs:
           ccache -z
           ccache -s
 
-      - name: Record quirk and artifact name
+      - name: Record applied-quirks request and artifact name
         run: |
-          QID="${{ inputs.quirk }}"
-          echo "QUIRK_ID=$QID" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=advan-x1-boot-${QID}-${GITHUB_SHA}" >> "$GITHUB_ENV"
+          SPEC="${{ inputs.quirks }}"
+          TAG=$(printf '%s' "$SPEC" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/--*/-/g; s/^-//; s/-$//')
+          [ -n "$TAG" ] || TAG=none
+          echo "QUIRK_SPEC=$SPEC" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=advan-x1-boot-apply-${TAG}-${GITHUB_SHA}" >> "$GITHUB_ENV"
           {
-            echo "quirk=$QID"
+            echo "quirks_to_apply=$SPEC"
             echo "series_commit=${GITHUB_SHA}"
             echo "series_ref=${GITHUB_REF_NAME}"
             echo "workflow_run=${GITHUB_RUN_ID}"
@@ -149,29 +134,13 @@ jobs:
           LINUX_REF: v7.4-rc6
         run: ./build/prepare-kernel.sh
 
-      - name: Apply quirk revert
+      - name: Apply selected quirks (revert all others)
         timeout-minutes: 5
         run: |
           set -euo pipefail
-          QID="$QUIRK_ID"
-          if [ "$QID" = "none" ]; then
-            echo "control image: no quirk revert applied"
-            exit 0
-          fi
-          if [ "$QID" = "Q-ALL" ]; then
-            patch="$GITHUB_WORKSPACE/tests/quirk-reverts/Q-ALL-all-quirks.patch"
-            [ -f "$patch" ] || { echo "missing $patch" >&2; exit 1; }
-          else
-            shopt -s nullglob
-            patches=("$GITHUB_WORKSPACE"/tests/quirk-reverts/"${QID}"-*.patch)
-            [ "${#patches[@]}" -eq 1 ] || {
-              echo "expected one revert patch for $QID, found ${#patches[@]}" >&2
-              exit 1
-            }
-            patch="${patches[0]}"
-          fi
-          echo "applying $patch"
-          git -C "$KSRC" apply --whitespace=nowarn "$patch"
+          python3 "$GITHUB_WORKSPACE/tests/quirk-reverts/apply_quirks.py" \
+            "$KSRC" --apply "$QUIRK_SPEC" | tee "$GITHUB_WORKSPACE/quirk-apply.txt"
+          cat "$GITHUB_WORKSPACE/quirk-apply.txt" >> "$GITHUB_WORKSPACE/quirk-info.txt"
           git -C "$KSRC" diff --stat
 
       - name: Build kernel and board DTB
@@ -210,7 +179,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ~/.cache/ccache
-          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ inputs.quirk }}-${{ github.sha }}-${{ github.run_id }}
+          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
 
       - name: Prune stale ccache entries (keep 2 newest quirk images per branch)
         if: ${{ (success() || failure()) && steps.compile-kernel.outcome == 'success' }}
