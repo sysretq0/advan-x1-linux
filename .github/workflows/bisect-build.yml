@@ -1,0 +1,169 @@
+name: bisect-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      linux_ref:
+        description: 'Upstream Linux ref (tag, branch, commit)'
+        required: true
+        default: 'v7.4-rc6'
+
+concurrency:
+  group: bisect-build-${{ github.ref }}-${{ inputs.linux_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CLANG_VERSION: r639965
+  TOOLCHAIN_ROOT: ${{ github.workspace }}/toolchain
+  KSRC: ${{ github.workspace }}/linux
+
+jobs:
+  bisect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure swap and APT dependencies
+        timeout-minutes: 5
+        run: |
+          sudo fallocate -l 4G /swapfile 2>/dev/null || true
+          sudo chmod 600 /swapfile 2>/dev/null || true
+          sudo mkswap /swapfile 2>/dev/null || true
+          sudo swapon /swapfile 2>/dev/null || true
+
+          echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
+          sudo apt-get -o Acquire::Retries="3" update -qq
+          sudo apt-get -o Acquire::Retries="3" install -y --no-install-recommends \
+            device-tree-compiler libelf-dev kmod \
+            gcc-aarch64-linux-gnu libc6-dev-arm64-cross u-boot-tools
+
+      - name: Setup AOSP Clang (kernel-slim)
+        timeout-minutes: 10
+        run: |
+          CLANG_DIR="$(PRUNE_FOR_KERNEL=1 ./scripts/setup-google-clang.sh)"
+          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
+          echo "CLANG_DIR=$CLANG_DIR" >> "$GITHUB_ENV"
+          "$CLANG_DIR/bin/clang" --version | head -n 2
+
+      - name: Shallow clone kernel
+        timeout-minutes: 10
+        env:
+          LINUX_REF: ${{ inputs.linux_ref }}
+        run: |
+          git clone --depth 1 --single-branch --branch "$LINUX_REF" \
+            https://github.com/torvalds/linux.git "$KSRC"
+
+      - name: Configure series config
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          cd "$KSRC"
+          make ARCH=arm64 LLVM=1 CC=clang HOSTCC=clang defconfig >/dev/null
+          "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KSRC" \
+            "$KSRC/.config" "$GITHUB_WORKSPACE"/config/*.configfrag >/dev/null
+          make ARCH=arm64 LLVM=1 CC=clang HOSTCC=clang olddefconfig >/dev/null
+
+      - name: Apply series one patch at a time and compile affected directories
+        timeout-minutes: 100
+        run: |
+          set -euo pipefail
+          LOG="$GITHUB_WORKSPACE/bisect-log"
+          mkdir -p "$LOG"
+          : > "$LOG/summary.txt"
+          n=0
+
+          while IFS= read -r p || [ -n "$p" ]; do
+            case "$p" in
+              ''|'#'*) continue ;;
+            esac
+            n=$((n + 1))
+            patch="$GITHUB_WORKSPACE/patches/$p"
+            echo "::group::patch $n: $p"
+            printf 'patch=%s\n' "$p" > "$LOG/current-patch.txt"
+
+            if ! git -C "$KSRC" apply --whitespace=nowarn "$patch"; then
+              echo "APPLY_FAIL $p"
+              {
+                echo "## bisect-build failed: git apply"
+                echo
+                echo "First failing patch: \`$p\`"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+
+            declare -A seen=()
+            dirs=()
+            dts=0
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              case "$f" in
+                *.dts|*.dtsi)
+                  dts=1
+                  ;;
+                drivers/*|arch/arm64/*|fs/*|kernel/*|mm/*|net/*|sound/*|security/*|crypto/*|lib/*|block/*|ipc/*)
+                  d=$(dirname "$f")
+                  if [ -f "$KSRC/$d/Makefile" ] || [ -f "$KSRC/$d/Kbuild" ]; then
+                    if [ -z "${seen[$d]+x}" ]; then
+                      seen[$d]=1
+                      dirs+=("$d/")
+                    fi
+                  fi
+                  ;;
+              esac
+            done < <(git -C "$KSRC" apply --numstat "$patch" | awk '{print $3}')
+
+            printf 'dirs=%s dts=%s\n' "${dirs[*]:-none}" "$dts" | tee "$LOG/current-targets.txt"
+            if [ "${#dirs[@]}" -eq 0 ] && [ "$dts" -eq 0 ]; then
+              echo "PASS (no compile target) $p" | tee -a "$LOG/summary.txt"
+              echo "::endgroup::"
+              continue
+            fi
+
+            set +e
+            if [ "$dts" -eq 1 ]; then
+              make -C "$KSRC" ARCH=arm64 LLVM=1 CC=clang HOSTCC=clang \
+                -j"$(nproc)" "${dirs[@]}" mediatek/mt6789-advan-x1.dtb \
+                > "$LOG/patch-$n.log" 2>&1
+              rc=$?
+            else
+              make -C "$KSRC" ARCH=arm64 LLVM=1 CC=clang HOSTCC=clang \
+                -j"$(nproc)" "${dirs[@]}" > "$LOG/patch-$n.log" 2>&1
+              rc=$?
+            fi
+            set -e
+
+            if [ "$rc" -ne 0 ]; then
+              echo "COMPILE_FAIL $p"
+              tail -n 80 "$LOG/patch-$n.log"
+              {
+                echo "## bisect-build failed: compile"
+                echo
+                echo "First failing patch: \`$p\`"
+                echo
+                echo '```'
+                tail -n 80 "$LOG/patch-$n.log"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "compiling: ${dirs[*]:-none} (dts=$dts)" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+
+            echo "PASS $p" | tee -a "$LOG/summary.txt"
+            echo "::endgroup::"
+          done < "$GITHUB_WORKSPACE/patches/series"
+
+          echo "All $n patches applied; no compile failure." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload bisect log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: bisect-build-log
+          path: bisect-log/
+          if-no-files-found: warn
+          retention-days: 14
