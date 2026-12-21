@@ -1,0 +1,131 @@
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 3a872ffa75069..ec0f56a6ae691 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -278,59 +278,22 @@ void mtk_ovl_clk_disable(struct device *dev)
+ void mtk_ovl_start(struct device *dev)
+ {
+ 	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
+-	unsigned int en = OVL_EN;
+-	unsigned int reg;
+-	unsigned int i;
+ 
+-	if (ovl->data->smi_id_en || ovl->data->force_relay_mode) {
++	if (ovl->data->smi_id_en) {
++		unsigned int reg;
++
+ 		reg = readl(ovl->regs + DISP_REG_OVL_DATAPATH_CON);
+-		if (ovl->data->smi_id_en)
+-			reg |= OVL_LAYER_SMI_ID_EN;
+-		if (ovl->data->force_relay_mode)
+-			reg |= OVL_GCLAST_EN | OVL_OUTPUT_CLAMP;
++		reg = reg | OVL_LAYER_SMI_ID_EN;
+ 		writel_relaxed(reg, ovl->regs + DISP_REG_OVL_DATAPATH_CON);
+ 	}
+-
+-	/*
+-	 * Force the overlay into relay mode so it keeps forwarding frames
+-	 * even while every layer is disabled; otherwise the first
+-	 * frame-completion interrupt never fires and the plane
+-	 * configuration that would enable a layer is deferred forever.
+-	 */
+-	if (ovl->data->force_relay_mode) {
+-		reg = readl(ovl->regs + DISP_REG_OVL_SRC_CON);
+-		reg |= DISP_OVL_FORCE_RELAY_MODE;
+-		writel_relaxed(reg, ovl->regs + DISP_REG_OVL_SRC_CON);
+-
+-		reg = readl(ovl->regs + DISP_REG_OVL_RDMA_BURST_CON1);
+-		reg |= OVL_RDMA_BURST16_EN;
+-		writel_relaxed(reg, ovl->regs + DISP_REG_OVL_RDMA_BURST_CON1);
+-
+-		if (ovl->data->rdma_golden) {
+-			writel_relaxed(ovl->data->rdma_golden->gdrdy_prd,
+-				       ovl->regs + DISP_REG_OVL_GDRDY_PRD);
+-
+-			for (i = 0; i < ovl->data->layer_nr; i++) {
+-				writel_relaxed(ovl->data->rdma_golden->gmc,
+-					       ovl->regs + DISP_REG_OVL_RDMA_GMC(i));
+-				writel_relaxed(ovl->data->rdma_golden->fifo_ctrl,
+-					       ovl->regs + DISP_REG_OVL_RDMA_FIFO_CTRL(i));
+-			}
+-		}
+-	}
+-
+-	if (ovl->data->bypass_shadow)
+-		en |= DISP_OVL_BYPASS_SHADOW;
+-
+-	writel_relaxed(en, ovl->regs + DISP_REG_OVL_EN);
++	writel_relaxed(0x1, ovl->regs + DISP_REG_OVL_EN);
+ }
+ 
+ void mtk_ovl_stop(struct device *dev)
+ {
+ 	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
+ 
+-	writel_relaxed(ovl->data->bypass_shadow ? DISP_OVL_BYPASS_SHADOW : 0x0,
+-		       ovl->regs + DISP_REG_OVL_EN);
++	writel_relaxed(0x0, ovl->regs + DISP_REG_OVL_EN);
+ 	if (ovl->data->smi_id_en) {
+ 		unsigned int reg;
+ 
+@@ -371,11 +334,6 @@ void mtk_ovl_config(struct device *dev, unsigned int w,
+ {
+ 	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
+ 
+-	if (ovl->data->bypass_shadow)
+-		mtk_ddp_write_mask(cmdq_pkt, DISP_OVL_BYPASS_SHADOW,
+-				   &ovl->cmdq_reg, ovl->regs,
+-				   DISP_REG_OVL_EN, DISP_OVL_BYPASS_SHADOW);
+-
+ 	if (w != 0 && h != 0)
+ 		mtk_ddp_write_relaxed(cmdq_pkt, h << 16 | w, &ovl->cmdq_reg, ovl->regs,
+ 				      DISP_REG_OVL_ROI_SIZE);
+@@ -697,26 +655,6 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+ 	priv->data = of_device_get_match_data(dev);
+ 	platform_set_drvdata(pdev, priv);
+ 
+-	/*
+-	 * The bootloader can hand over an active overlay scanout of its
+-	 * splash framebuffer at a physical address. Once the display IOMMU
+-	 * is enabled those reads fault and can wedge the interconnect, so
+-	 * stop the overlay as soon as this driver owns it.
+-	 */
+-	if (priv->data->force_relay_mode) {
+-		ret = clk_prepare_enable(priv->clk);
+-		if (ret)
+-			return dev_err_probe(dev, ret, "failed to enable ovl clk\n");
+-
+-		if (readl_relaxed(priv->regs + DISP_REG_OVL_EN) & OVL_EN) {
+-			writel_relaxed(0x0, priv->regs + DISP_REG_OVL_SRC_CON);
+-			writel_relaxed(0x0, priv->regs + DISP_REG_OVL_INTEN);
+-			writel_relaxed(0x0, priv->regs + DISP_REG_OVL_INTSTA);
+-			writel_relaxed(0x0, priv->regs + DISP_REG_OVL_EN);
+-		}
+-		clk_disable_unprepare(priv->clk);
+-	}
+-
+ 	ret = devm_request_irq(dev, irq, mtk_disp_ovl_irq_handler,
+ 			       IRQF_TRIGGER_NONE, dev_name(dev), priv);
+ 	if (ret < 0)
+@@ -831,21 +769,12 @@ static const struct mtk_disp_ovl_data mt8195_ovl_driver_data = {
+ 	.supports_clrfmt_ext = true,
+ };
+ 
+-static const struct mtk_ovl_rdma_golden mt6789_ovl_rdma_golden = {
+-	.gmc = 0x03ff03ff,
+-	.fifo_ctrl = 0x01200000,
+-	.gdrdy_prd = 0xffffffff,
+-};
+-
+ static const struct mtk_disp_ovl_data mt6789_ovl_driver_data = {
+ 	.addr = DISP_REG_OVL_ADDR_MT8173,
+ 	.gmc_bits = 10,
+ 	.layer_nr = 4,
+ 	.fmt_rgb565_is_0 = true,
+ 	.smi_id_en = true,
+-	.force_relay_mode = true,
+-	.bypass_shadow = true,
+-	.rdma_golden = &mt6789_ovl_rdma_golden,
+ 	.blend_modes = BIT(DRM_MODE_BLEND_PREMULTI) |
+ 		       BIT(DRM_MODE_BLEND_COVERAGE) |
+ 		       BIT(DRM_MODE_BLEND_PIXEL_NONE),
