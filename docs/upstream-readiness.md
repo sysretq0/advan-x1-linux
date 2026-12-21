@@ -3,8 +3,9 @@
 Audit of `sysretq0/advan-x1-linux` `main` (`f1c29c6`) against the pinned
 upstream base **Linux v7.4-rc6** (`292ac9b693fa0ccb541abb54c60a8507507ce364`).
 No patch file was changed in this phase.  (Phase 1 supersedes the layout and
-base-footer findings below; see `docs/submission.md` for the current 22-series
-wave layout.) All upstream file:line citations below
+base-footer findings below; Phase 2 adds the provenance, bootloader and
+suspend audits and the problem-register status below; see `docs/submission.md`
+for the current 22-series wave layout.) All upstream file:line citations below
 are from v7.4-rc6 unless explicitly stated otherwise.
 
 Method: parsed all 126 patches in 23 series, tested the complete series with
@@ -387,6 +388,37 @@ maintainer would require rework; **minor** = mechanical/editorial.
 | P7-03 | major | bq25890 probe-unwind/devres paths not runtime-tested; fault-injection procedure only on unmerged debug branch | `origin/debug/bq25890-unwind` `cb1cbf0:debug/bq25890/procedure.md`; no result in `main` | 1 checklist / board boot |
 | P8-01 | minor | `lvts/0002` CALSCALE rationale is vendor/downstream, no datasheet/board citation | `lvts/0002:6-10`; base v7.4-rc6 `lvts_thermal.c:40,72,1197-1201` (dead assignment) | 2 (provenance) |
 | P8-02 | minor | `docs/submission.md` pre-send checklist is stale for base/hardware claims | `docs/submission.md:360-361` points to `master`/`64d0b2`; `docs/kernel.md:3-4` | 1/2 |
+
+### Phase 2 problem-register status
+
+| ID | Status |
+| :--- | :--- |
+| P0-01 | fixed Phase 1: BASE/docs/scripts/CI pinned to v7.4-rc6 (`292ac9b693fa...`) |
+| P0-02 | fixed Phase 1: covers have base-commit, Depends on and documented Tested lines |
+| P1-01 | fixed Phase 1: From/SOB canonical Diky Vinus on arm64-dts/0003,0004 and pwrap/0001 |
+| P1-02 | fixed Phase 2 A: display/0018 now `Copyright (C) 2026 Diky Vinus <dikyvinus@gmail.com>`; no CoreShift/noreply left in patches/dts |
+| P1-03 | open / flagged in Phase 2: 11 MediaTek-copyright files listed in docs/provenance.md; touch/0002 attribution has no permission statement; no legality decision made |
+| P2-01 | open: documented in docs/provenance.md; MediaTek permission/sign-offs still unresolved |
+| P2-02 | audited Phase 2: docs/provenance.md gives all 59 C/H rows, 47 bindings and 2 DTS; vendor release/source files are not in repo (UNKNOWN) |
+| P2-03 | open: docs/provenance.md lists 3 tracked firmware blobs and all firmware-name refs; redistribution/license unresolved |
+| P3-01 | fixed Phase 2: docs/bootloader-dependence.md inventories bootloader/firmware-state assumptions and owners |
+| P3-02 | open: bootloader vs SCP remoteproc handover conflict documented in docs/bootloader-dependence.md (#15); needs design decision |
+| P4-01 | fixed Phase 2 B: provider display/0027 (phy) ordered before user display/0029 (dsi); final tree byte-identical; no local compile (CI per instruction) |
+| P4-02 | open: display restructuring is Phase 4 |
+| P4-03 | open: Phase 3 quirk classification / Phase 4; Phase 2 suspend inventory adds power-transition evidence/suspected tags |
+| P4-04 | open: Phase 4 (generic fixes standalone with proven Fixes:) |
+| P5-01 | fixed Phase 1: display DTS moved to arm64-dts; arm64-dts applied last |
+| P5-02 | fixed Phase 1: all 26 DTS patches consolidated in arm64-dts (27 entries including base) |
+| P5-03 | fixed Phase 1: scripts/series-lint checks DTS headers/compatibles against base manifests and earlier providers |
+| P5-04 | fixed Phase 1: single-patch covers dropped; cpufreq DTS-only series folded into arm64-dts |
+| P6-01 | partially fixed Phase 1: display/0025 and 0029 evidence added; remaining thin messages listed as UNKNOWN in Phase 1 report |
+| P6-02 | fixed Phase 1: subject/body widths wrapped/shortened; lint checks 75 columns |
+| P6-03 | fixed Phase 1: three new files changed to GPL-2.0-only |
+| P7-01 | open: pre-send checklist in docs/submission.md added skip-reset unjustified item |
+| P7-02 | open: pre-send checklist added VINDPM early-return behavior-change item |
+| P7-03 | open: pre-send checklist added unwind paths not runtime-tested item |
+| P8-01 | audited Phase 2 in docs/provenance.md; CALSCALE remains vendor/downstream with no datasheet/board citation |
+| P8-02 | fixed Phase 1: docs/submission.md and docs/kernel.md pinned to v7.4-rc6 |
 
 ## 4. Series ranking
 
