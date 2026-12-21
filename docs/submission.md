@@ -384,7 +384,9 @@ This series follows them:
 
 ## Vendor-derived files for provenance review
 
-List only; provenance and permission are not resolved here.
+List only; provenance and permission are not resolved here.  Phase 2 detailed
+reports are in `docs/provenance.md`, `docs/bootloader-dependence.md` and
+`docs/suspend-readiness.md`.
 
 Files carrying MediaTek copyright notices:
 
