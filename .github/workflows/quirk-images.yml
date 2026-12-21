@@ -214,8 +214,6 @@ jobs:
             out/uboot/space1/
             out/uboot/boot-manifest.json
             out/uboot/sha256sums.txt
-            out/Image
-            out/mt6789-advan-x1.dtb
             out/quirk-info.txt
           if-no-files-found: error
           retention-days: 14
