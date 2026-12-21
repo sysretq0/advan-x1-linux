@@ -2,6 +2,9 @@
 
 This is a hardware test protocol only. No board is available in the build
 environment, and nothing in this file has been executed or validated.
+Partial board observations from the early `Q09`/`Q09,Q10`/`Q09,Q10,Q11`
+images are recorded in
+[`docs/display-quirk-board-results.md`](display-quirk-board-results.md).
 
 ## Images and controls
 
