@@ -4,7 +4,8 @@ Audit of `sysretq0/advan-x1-linux` `main` (`f1c29c6`) against the pinned
 upstream base **Linux v7.4-rc6** (`292ac9b693fa0ccb541abb54c60a8507507ce364`).
 No patch file was changed in this phase.  (Phase 1 supersedes the layout and
 base-footer findings below; Phase 2 adds the provenance, bootloader and
-suspend audits and the problem-register status below; see `docs/submission.md`
+suspend audits; Phase 3 adds quirk classification/test images, the test
+protocol, CI hardening and the vendor provenance map; see `docs/submission.md`
 for the current 22-series wave layout.) All upstream file:line citations below
 are from v7.4-rc6 unless explicitly stated otherwise.
 
@@ -328,6 +329,21 @@ have no `Fixes:` tag even though they fix defects present in v7.4-rc6:
 (`mtk_iommu.c:1497, 1532-1533`). Phase 4 requires proven `Fixes:` tags before
 sending them standalone.
 
+### Phase 3 CI stall on rework/phase2-audit
+
+CI run `50885147748` (kernel, head `40403e1`) failed because step 13
+`Prepare kernel tree` timed out after 10 minutes (19:52:51Z to 20:03:03Z;
+HTML step shows "The action 'Prepare kernel tree' has timed out after 10
+minutes"). Job logs were not downloadable without admin rights (GitHub API
+returned 403 "Must have admin rights to Repository", step log URL 404), so
+the exact command inside the step cannot be quoted. `build/prepare-kernel.sh`
+already uses `git clone --depth 1 --single-branch --branch "$LINUX_REF"`
+(default `v7.4-rc6`), i.e. a shallow fetch of the pinned tag, not full
+history; no kernel-job change was made. The checks run `50885147788` passed.
+The separate `bisect-build.yml` workflow applies one patch at a time and
+compiles affected directories; it complements the existing per-series CI
+without changing `kernel.yml` behavior.
+
 ### Bisectability / apply / checkpatch / snapshot
 
 - `git am` of all 126 patches in `patches/series` order on v7.4-rc6 succeeds
@@ -420,6 +436,29 @@ maintainer would require rework; **minor** = mechanical/editorial.
 | P8-01 | audited Phase 2 in docs/provenance.md; CALSCALE remains vendor/downstream with no datasheet/board citation |
 | P8-02 | fixed Phase 1: docs/submission.md and docs/kernel.md pinned to v7.4-rc6 |
 
+### Phase 3 problem-register status
+
+| ID | Status |
+| :--- | :--- |
+| P1-03 | open / flagged: docs/provenance-vendor-map.md measures all 59 source rows against `mp01-kernel` 5.10.233 and Motorola chipone `v3.4.3`; no legality decision |
+| P2-01 | open: MediaTek permission/sign-offs still unresolved; vendor map provides evidence only |
+| P2-02 | audited Phase 3: vendor releases named (Linux 5.10.233 commit `6ca3cc4`; Motorola chipone v3.4.3 commit `df9767e`); all 59 source rows mapped with normalized overlap, Jaccard and vendor function evidence in docs/provenance-vendor-map.md |
+| P2-03 | open: 3 tracked firmware blobs and firmware-name refs remain; redistribution/license unresolved |
+| P3-01 | fixed Phase 2: docs/bootloader-dependence.md inventory; Phase 3 links each bootloader-dependent display quirk to its row |
+| P3-02 | open: bootloader vs SCP remoteproc handover conflict remains documented in docs/bootloader-dependence.md (#15); needs design decision |
+| P4-01 | fixed Phase 2 B: provider display/0027 precedes user display/0029; final tree unchanged |
+| P4-02 | open: display restructuring is Phase 4; quirks now classified in docs/display-quirks.md |
+| P4-03 | classified Phase 3: 14 separable quirk groups (Q01-Q14) with evidence/UNKNOWN symptoms, bootloader links, power-transition tags and pinned-base mainline comparisons; 14 reverse patches + Q-ALL + control = 16 test images; all `git apply --check` proven |
+| P4-04 | open: Phase 4 (generic fixes standalone with proven Fixes:) |
+| P6-01 | partially fixed: quirk table records only repo evidence or UNKNOWN - needs board test; remaining thin messages unchanged |
+
+Phase 3 additions: `docs/display-quirks.md`, `tests/quirk-reverts/` (14 Q
+patches + Q-ALL), `docs/display-test-protocol.md`,
+`tests/results-template.md`, `config/pm-test.configfrag` (inactive by
+default), `.github/workflows/quirk-images.yml`,
+`.github/workflows/bisect-build.yml`, and `docs/provenance-vendor-map.md`.
+`patches/` and `patches/series` are unchanged.
+
 ## 4. Series ranking
 
 Ranks describe content readiness after the Phase 1 mechanical fixes (identity,
@@ -448,7 +487,7 @@ substantive blocker.
 | `lvts` | 8 | needs-rework | Downstream-derived controller/calibration data in `lvts_thermal.c`; CALSCALE rationale vendor-only; DTS moves. |
 | `power` | 13 | needs-rework | skip-reset unjustified, VINDPM early-return behavior bug, unwind untested; CW2217 provenance inventory gap; DTS moves. |
 | `touch` | 3 | needs-rework | Firmware blob redistribution unresolved; driver attribution to Miao Defang lacks Co-developed-by/SOB; DTS moves. |
-| `display` | 35 | hold/RFC | Not bisectable (0027 needs 0029 enum); 35 patches across 11 trees with unevidenced shadow/relay/golden/ULPS/takeover quirks; requires Phase 3 classification then Phase 4 rebuild. |
+| `display` | 35 | hold/RFC | Provider/user ordering fixed Phase 2; 35 patches across 11 trees. Phase 3 classifies quirks (14 groups, 16 test images) and defines the board matrix; still requires the board test results and Phase 4 rebuild. |
 | `scp` | 3 | hold/RFC | Out of scope per task; bootloader handover/inventory conflict; firmware blobs/provenance; DTS inside series. |
 | `sensorhub` | 3 | hold/RFC | Out of scope per task; SCP/sensorhub design cleanup and bootloader/shared-memory reconciliation pending; DTS inside series. |
 
@@ -462,8 +501,16 @@ substantive blocker.
   (debug fault-injection branch), verify whether SC89601A actually fails
   without skip-reset, and test VINDPM write-failure handling.
 - Provenance/permission for MediaTek-copyright files, firmware binaries, and
-  vendor-derived tables cannot be established from this tree; no vendor
-  release/commit is recorded.
+  vendor-derived tables cannot be established from this tree. Phase 3 vendor
+  map now records the available vendor releases and similarity evidence
+  (`mp01-kernel` 5.10.233, Motorola chipone v3.4.3); no permission or legal
+  conclusion is made, and the panel chipone driver/MT6789 reset binding have
+  no vendor match in those trees.
+- Phase 3 display quirk matrix: 16 images (control + Q01-Q14 + Q-ALL), with
+  bootloader handed-over/off states, cold-boot, DPMS x10, idle, power-key and
+  touch blank/unblank, and `pm_test=devices` x3 steps; failures in drivers
+  without suspend callbacks are data, not regressions. No board result exists
+  yet.
 - Bootloader responsibilities cannot be split kernel-vs-U-Boot without the
   Phase 2 inventory and board tests; do not assume the kernel must compensate
   for LK/Loki state.
