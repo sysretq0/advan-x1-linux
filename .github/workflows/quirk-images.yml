@@ -32,6 +32,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 env:
   CLANG_VERSION: r639965
@@ -61,6 +62,34 @@ jobs:
             device-tree-compiler libelf-dev kmod ccache \
             gcc-aarch64-linux-gnu libc6-dev-arm64-cross u-boot-tools
 
+      # ---- fail-fast initramfs dependency (same cache as kernel.yml) ----
+      - name: Restore static BusyBox cache
+        id: busybox-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: out/busybox-install
+          key: busybox-1.38.0-arm64-static-${{ runner.os }}
+
+      - name: Build static BusyBox (cache miss only)
+        if: ${{ steps.busybox-cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 10
+        run: BUSYBOX_ONLY=1 JOBS="$(nproc)" ./build/build-initramfs.sh
+
+      - name: Save static BusyBox cache
+        if: ${{ steps.busybox-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: out/busybox-install
+          key: busybox-1.38.0-arm64-static-${{ runner.os }}
+
+      # ---- slim AOSP Clang (Clang 24.0.1, r639965), same cache as kernel.yml ----
+      - name: Restore slim AOSP Clang cache
+        id: clang-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
       - name: Setup AOSP Clang (kernel-slim)
         timeout-minutes: 10
         run: |
@@ -68,6 +97,39 @@ jobs:
           echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
           echo "CLANG_DIR=$CLANG_DIR" >> "$GITHUB_ENV"
           "$CLANG_DIR/bin/clang" --version | head -n 2
+
+      - name: Save slim AOSP Clang cache
+        if: ${{ steps.clang-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
+      # ---- ccache: reuse the existing kernel.yml caches first -----------
+      - name: Restore ccache
+        id: ccache-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ inputs.quirk }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-quirk-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-kernel-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-
+
+      - name: Configure ccache
+        run: |
+          mkdir -p ~/.cache/ccache
+          ccache --set-config=max_size=1.0G
+          ccache --set-config=compression=true
+          ccache --set-config=compression_level=6
+          ccache --set-config=base_dir="$GITHUB_WORKSPACE"
+          ccache --set-config=compiler_check="%compiler% --version"
+          ccache --set-config=sloppiness=time_macros,include_file_mtime,file_macro
+          ccache -z
+          ccache -s
 
       - name: Record quirk and artifact name
         run: |
@@ -119,7 +181,10 @@ jobs:
           KBUILD_BUILD_TIMESTAMP: ""
           KBUILD_BUILD_USER: builder
           KBUILD_BUILD_HOST: github-actions
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
         run: |
+          export CCACHE=1
           JOBS="$(nproc)" ./build/build-kernel.sh
 
       - name: Build initramfs
@@ -128,6 +193,8 @@ jobs:
           KBUILD_BUILD_TIMESTAMP: ""
           KBUILD_BUILD_USER: builder
           KBUILD_BUILD_HOST: github-actions
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
         run: |
           K="$KSRC" WORK="$KSRC" NO_O=1 JOBS="$(nproc)" ./build/build-initramfs.sh
 
@@ -136,6 +203,35 @@ jobs:
         env:
           COMPRESSION: gzip
         run: ./build/build-boot.sh
+
+      # ---- cache maintenance ---------------------------------------------
+      - name: Save ccache
+        if: ${{ (success() || failure()) && steps.compile-kernel.outcome == 'success' && steps.ccache-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ inputs.quirk }}-${{ github.sha }}-${{ github.run_id }}
+
+      - name: Prune stale ccache entries (keep 2 newest quirk images per branch)
+        if: ${{ (success() || failure()) && steps.compile-kernel.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREFIX="ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-"
+          IDS=$(gh api "repos/${{ github.repository }}/actions/caches?per_page=100&key=${PREFIX}&sort=last_accessed_at&direction=desc" \
+            --jq '.actions_caches[2:][].id' 2>/dev/null || true)
+          for id in $IDS; do
+            echo "Pruning cache id=$id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" 2>/dev/null || true
+          done
+
+      - name: ccache statistics
+        if: ${{ always() }}
+        run: |
+          echo "### ccache" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ccache -s >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Copy quirk metadata into output
         run: cp "$GITHUB_WORKSPACE/quirk-info.txt" "$OUT/quirk-info.txt"
