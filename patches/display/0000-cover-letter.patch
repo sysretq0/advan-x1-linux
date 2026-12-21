@@ -62,9 +62,9 @@ Diky Vinus (34):
   drm/mediatek: ccorr: add MT6789 support
   drm/mediatek: gamma: add MT6789 support
   drm/mediatek: aal: add MT6789 support
-  drm/mediatek: dsi: add MT6789 DSI and DSC support
-  drm/panel: add Chipone ICNL9922C panel driver
   phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
+  drm/panel: add Chipone ICNL9922C panel driver
+  drm/mediatek: dsi: add MT6789 DSI and DSC support
   i2c: mt65xx: add MT6789 support
   pwm: mtk-disp: add MT6789 support
   memory: mtk-smi: add MT6789 support

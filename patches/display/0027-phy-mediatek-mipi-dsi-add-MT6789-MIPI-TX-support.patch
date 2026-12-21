@@ -1,7 +1,7 @@
 From 38400a8aee7ae1cbb5c3d97288ae12ff394c49c8 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 29/34] phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
+Subject: [PATCH 27/34] phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
 
 Add MT6789 MIPI-TX DSI PHY support: the MT6789 driver data and clock
 tree with its PLL programming, the lane-isolation submodes exposed

@@ -50,9 +50,9 @@ display/0023-drm-mediatek-color-add-MT6789-support.patch
 display/0024-drm-mediatek-ccorr-add-MT6789-support.patch
 display/0025-drm-mediatek-gamma-add-MT6789-support.patch
 display/0026-drm-mediatek-aal-add-MT6789-support.patch
-display/0027-drm-mediatek-dsi-add-MT6789-DSI-and-DSC-support.patch
+display/0027-phy-mediatek-mipi-dsi-add-MT6789-MIPI-TX-support.patch
 display/0028-drm-panel-add-Chipone-ICNL9922C-panel-driver.patch
-display/0029-phy-mediatek-mipi-dsi-add-MT6789-MIPI-TX-support.patch
+display/0029-drm-mediatek-dsi-add-MT6789-DSI-and-DSC-support.patch
 display/0030-i2c-mt65xx-add-MT6789-support.patch
 display/0031-pwm-mtk-disp-add-MT6789-support.patch
 display/0032-memory-mtk-smi-add-MT6789-support.patch
