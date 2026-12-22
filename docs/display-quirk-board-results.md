@@ -134,6 +134,33 @@ initramfs files are all-NUL, i.e. unflushed writes lost on forced poweroff):
   retained boots; kwin correctly reports no DRM device when the TPS65132
   probe fails and commits when it succeeds.
 
+## TPS65132 candidate board results (tester-reported counts)
+
+Status: **paused, incomplete**.  Tester-reported counts only; no journals
+retained for these runs, cause still unproven.
+
+| Image | Result |
+| :--- | :--- |
+| `quirks=all`, `tps=T2` | 0/4 success.  TPS65132 probe failed every boot. |
+| `quirks=all`, `tps=T3` | 2/5 success.  Success first seemed tied to rebooting from U-Boot first (PMIC reboot / holding power button failed), but the third U-Boot-first reboot also failed, so not always. |
+| `quirks=all`, `tps=T3`, consistent reboot method | 1/4 success.  Reboot type is not the deciding variable. |
+| `quirks=all-except:Q13` | 2/4 success without reboot, 3/5 success with reboot.  Successes and failures cluster in streaks of two. |
+
+- **T2/T3 enable-GPIO wakeup did not fix the probe failure.**  The
+  deferred enable-GPIO hypothesis is weakened, not killed: T1 (DT
+  output-high) was not run, and no journal proves the assertion reached
+  the pins.
+- **`all-except:Q13` raised the success rate** to roughly 50-60%
+  against the roughly 10% `Q=all` baseline (tester-reported 10 fails to
+  1 success).  `dma_sync` is now the prime suspect, unproven.  `Q13`
+  also contains the vbus lookup skip, so the split test (`dma_sync = 0`
+  only, vbus fix kept) is the next discriminating step; not yet run.
+  `apdma_sync = 1` remains in no Q group and untested.
+- Tester stopped counting here; test paused incomplete.  Next, if
+  resumed: split-Q13 count, then `apdma_sync = 0` alone, same reboot
+  method every boot, journals retained and classified with
+  `scripts/classify-boot.sh`.
+
 ## Open items
 
 - Root-cause the intermittent TPS65132 probe failure before further quirk
