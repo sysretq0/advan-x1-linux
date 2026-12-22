@@ -124,8 +124,8 @@ index 63fc78947f1c3..914484f4c9576 100644
 -			     DSI_CM_WAIT_FIFO_FULL_EN);
 -
 -	/*
--	 * Select the multimedia subsystem reset for the DSI controller; the
--	 * vendor driver programs the same bit before using the controller.
+-	 * Restore the stock DSI_DEBUG_SEL value (BIT(9), 0x200 at
+-	 * bootloader handoff) if DISP power collapse cleared it.
 -	 */
 -	if (dsi->driver_data->mm_rst_sel)
 -		mtk_dsi_mask(dsi, DSI_DEBUG_SEL, MM_RST_SEL, MM_RST_SEL);

@@ -199,7 +199,8 @@ What this establishes, and what it does not:
   essentially all of Q09 in vendor-shaped form, several hunks framed as
   cold-start/suspend register restoration rather than first-boot
   requirements; that context was lost in the rewrite.  One discrepancy
-  is unproven: old tree `MM_RST_SEL` is `BIT(9)`, new series `BIT(10)`.
+  was resolved 2026-12-22: old tree `MM_RST_SEL` is `BIT(9)`, the new
+  series had `BIT(10)`; `BIT(9)` is the stock bit (see below).
 - **No single added group fixes vblank.**  Q05, Q04+Q07, Q01 and Q12
   each failed to fix it in counted or tester-reported boots.  Q01 and
   Q12 each produced one clean-vblank boot followed by vblank timeouts
@@ -230,6 +231,56 @@ What this establishes, and what it does not:
   power-domain state and OVL register state at first commit on a
   failing boot versus a clean boot and diff them.  Remaining untested
   single additions if group testing resumes: Q02, Q03, Q06, Q08, Q14.
+
+## MM_RST_SEL BIT(9) fix (2026-12-22)
+
+`MM_RST_SEL` in `patches/display/0029` changed `BIT(10)` -> `BIT(9)`,
+and the false in-code rationale ("the vendor driver programs the same
+bit") replaced.  The Q09 and Q-ALL reverse patches contain only the
+use site and its comment, not the define, so their comment context was
+updated to match; `git apply --check` of Q09 against a post-fix
+`mtk_dsi.c` passes.  `apply_quirks.py` restores `mtk_dsi_enable()`
+from base and needs no change.
+
+Evidence:
+
+- `DEBUG_SEL=0x200` at bootloader handoff (`docs/display-bringup.md`
+  line 305, instrumented boot 2026-12-11) and `DEBUG_SEL=0x600` on a
+  working boot (line 421).  The code only adds its bit, so `0x600` is
+  the bootloader's `0x200` (`BIT(9)`) plus our `0x400` (`BIT(10)`).
+- Vendor evidence from `ABPrepTool_AdvanX1_20250701.zip`: LK
+  (`lk.img`, contains `ddp_dsi.c` and DSI base `0x14013000`) and the
+  vendor kernel driver (`mediatek-drm.ko` in `vendor_boot.img`) never
+  touch offset `0x170`.  Nobody in stock software programs this
+  register.
+- The predecessor tree's `BIT(9)` came from a live stock Android
+  readback.  `BIT(10)` was introduced in commit `9fc2020` with a
+  vendor rationale that does not hold.
+
+Corrected claim: "`0x200` is the hardware reset default" and "it
+resets to 0 after DISP power collapse" cannot both be true.  Two
+mutually exclusive readings remain:
+
+- If the register resets to 0 on DISP power-domain collapse, a
+  collapse leaves only our wrong `BIT(10)` (`0x400`) after enable.
+  That could explain the intermittent vblank results.
+- If `0x200` is the hardware reset default, `BIT(9)` is never lost,
+  and this fix is a correct cleanup but probably not the cure.
+
+Discriminating readback: read `0x14013170` on a failing boot (before
+the fix, or with the fix reverted).  `0x400` supports the lost-bit
+theory; `0x600` rules it out.
+
+Testing approach after this fix:
+
+1. Boot `Q09,Q10,Q11` plus the fix, 3 counted boots.  If there is a
+   picture, the rest may not be needed.
+2. If not, start from `all-except:Q13` plus the fix, confirm it
+   works, and remove groups.  Adding one group at a time cannot find
+   two missing pieces that are needed together; removing from a
+   working image can.
+3. Remove half at a time to save boots.  Because results are random,
+   require 2-3 failures before calling a half needed.
 
 ## Open items
 
