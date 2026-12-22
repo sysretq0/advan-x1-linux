@@ -161,6 +161,76 @@ retained for these runs, cause still unproven.
   method every boot, journals retained and classified with
   `scripts/classify-boot.sh`.
 
+## Minimal-set vblank attempts (2026-12-22 afternoon)
+
+Status: **paused, incomplete**.  Tester-reported results plus retained
+journal exports classified with `scripts/classify-boot.sh`; cause
+unproven.  Journal export method that works on this rootfs:
+`sudo journalctl --system --boot=<boot-id> --no-pager`.  Index form
+`-b 0` returns no entries even though `--list-boots` shows boot 0, plain
+`journalctl` as the unprivileged user reads only the user journal, and
+the active `system.journal` file contains several boots.  The RTC is
+stuck at Dec 19, so wall-clock timestamps overlap between boots; boot ID
+plus kernel build stamp are the identifiers.
+
+| Applied quirks | Kernel build | Observed result |
+| :--- | :--- | :--- |
+| `Q10,Q11` | `Tue Dec 22 07:51:07 UTC 2026` (boots `e5732244`, plus `journal_0_lf9o.txt`) | TPS65132 ok, DSI bound, DRM initialized, 22-23 vblank timeouts, 1 IOMMU fault, and the panel error `[drm] Wait DSI IRQ(0x00000008) Timeout` followed by `panel-chipone-icnl9922c 14013000.dsi.0: sending generic data f0 99 22 0c failed: -62`. |
+| `Q09,Q10,Q11,Q05` | `Tue Dec 22 08:39:47 UTC 2026` (`journal_0_84vr.txt`) | TPS65132 ok, DSI bound, 21 vblank timeouts, 10 IOMMU faults, no display.  Q05 does not fix vblank. |
+| `Q04,Q07,Q09,Q10,Q11` | Not retained | Tester-reported tried, no display.  No journal retained. |
+| `Q01,Q09,Q10,Q11` | `Tue Dec 22 09:44:50 UTC 2026` | Boot `d423920b`: 0 vblank timeouts, 0 IOMMU faults, black screen.  Boot `2546c473`: 53 vblank timeouts, 1 IOMMU fault.  Boot `65c6a34b`: vblank timeouts, tester-reported.  Q01 does not fix vblank; 1 clean boot in 3 is a fluke. |
+| `Q09,Q10,Q11,Q12` | Not retained | Boot `1fa7a7b4`: no vblank timeouts, tester-reported, black screen.  Boot `5a107190`: vblank timeouts, tester-reported.  Q12 does not fix vblank. |
+
+What this establishes, and what it does not:
+
+- **The Q09-missing panel error is a mode-switch failure, proven from
+  the log.**  `0x8` is `VM_DONE`, not `CMD_DONE`: the bootloader left
+  DSI in video mode, `mtk_dsi_host_transfer()` tries to switch to
+  command mode, waits for the VM_DONE IRQ, it never arrives, and the
+  transfer returns `-ETIME` (-62) before the panel command is sent.
+  Two Q09 sub-hunks each plausibly fix it and are redundant for the
+  first command: hunk 6 (switch polls `!DSI_BUSY` instead of waiting
+  VM_DONE) and hunk 8 (poweron `mtk_dsi_set_cmd_mode()` after reset,
+  so no switch is needed).  Existing boots cannot separate them.
+  Hunk 9 (host send poll) is not implicated in this error; its failure
+  signature would be a `Wait DSI IRQ(0x00000002)` timeout.  Hunks 1-5
+  and 7 (PHY timing, FIFO wait, `MM_RST_SEL`, EOT, `WMEM_CONTI`,
+  shadow) cannot explain this log line.  The predecessor tree had
+  essentially all of Q09 in vendor-shaped form, several hunks framed as
+  cold-start/suspend register restoration rather than first-boot
+  requirements; that context was lost in the rewrite.  One discrepancy
+  is unproven: old tree `MM_RST_SEL` is `BIT(9)`, new series `BIT(10)`.
+- **No single added group fixes vblank.**  Q05, Q04+Q07, Q01 and Q12
+  each failed to fix it in counted or tester-reported boots.  Q01 and
+  Q12 each produced one clean-vblank boot followed by vblank timeouts
+  on the same image; the clean boots still had a black screen, so
+  frame-complete and panel actually lit are separate layers (backlight
+  brightness and panel init taking effect were not checked on those
+  boots).
+- **Pattern:** vblank success is intermittent at a low rate on every
+  minimal combination tried, regardless of which group is added.  The
+  deciding factor is likely boot timing or state, not a quirk group;
+  DISP power-domain collapse timing before first commit is a candidate,
+  unproven.  Old-tree notes naming shadow-bypass and OVL relay as
+  vblank causes were written for s2idle resume against the pre-rework
+  driver structure and do not automatically hold after the display
+  rework; Q04 relay already failed to fix it here.
+- **Q11, restated:** it fixes a generic IOMMU runtime-resume sentinel
+  bug.  Upstream uses `reg->wr_len_ctrl` to mean "nothing saved", but
+  it can be zero after a real suspend, so resume skips restoring
+  `PT_BASE_ADDR`, control and interrupt registers and display DMA
+  faults.  Q11 replaces the sentinel with an explicit saved flag.  It
+  reduces IOMMU faults; it does not fix vblank or TPS65132.
+- **Bootloader note:** a quiesced display handover (DSI idle, OVL
+  halted, panel asleep) would remove the takeover quirks (Q07, Q09
+  hunk 8, Q10 locked-PLL trust, Q04 OVL halt).  Kernel mode-switch
+  robustness is still needed regardless (other bootloaders, kexec,
+  suspend/resume), and vblank is not proven to be bootloader state.
+- **Next step is instrumentation, not more group additions:** log DISP
+  power-domain state and OVL register state at first commit on a
+  failing boot versus a clean boot and diff them.  Remaining untested
+  single additions if group testing resumes: Q02, Q03, Q06, Q08, Q14.
+
 ## Open items
 
 - Root-cause the intermittent TPS65132 probe failure before further quirk
@@ -175,9 +245,10 @@ retained for these runs, cause still unproven.
   were retained for the runs above.  Only if all three candidates still
   fail near the control rate does `all-except:Q13` become the next test,
   and that exonerates `dma_sync` only, not `apdma_sync`.
-- If continuing quirk minimisation after the control is reliable, add
-  `Q04,Q07` to the minimal set next, then test `Q14` (panel timing data) or
-  `Q05`/`Q06`/`Q08` one group at a time.
+- `Q04,Q07`, `Q05`, `Q01` and `Q12` additions to the minimal set were
+  tried 2026-12-22 and did not fix vblank (see above).  If group testing
+  resumes, remaining single additions are `Q02`, `Q03`, `Q06`, `Q08`,
+  `Q14`; instrumentation diffing clean versus failing boots comes first.
 - Resolve the bootloader-takeover/IOMMU interaction rather than assuming all
   reverted vendor code must be permanently re-added; `Q04`/`Q07` are
   bootloader-dependent, and Q11 is a mainline-style driver fix.
