@@ -1,0 +1,77 @@
+From: CoreShift <324514544+sysretq0@users.noreply.github.com>
+Subject: [PATCH] regulator: tps65132: wake I2C before registration read (T2)
+
+Test candidate T2: driver enable-GPIO state sync, boot-on assert
+and wake wait, plus board regulator-boot-on. See
+tests/tps65132/README.md. No Signed-off-by by instruction.
+---
+--- a/drivers/regulator/tps65132-regulator.c
++++ b/drivers/regulator/tps65132-regulator.c
+@@ -22,6 +22,7 @@
+ #include <linux/gpio/consumer.h>
+ #include <linux/i2c.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/regmap.h>
+ #include <linux/regulator/driver.h>
+ #include <linux/regulator/machine.h>
+@@ -148,6 +149,27 @@
+ 		return 0;
+ 	}
+ 
++	/*
++	 * The TPS65132 I2C interface is reported to be disabled while both
++	 * enable GPIOs are low, and regulator registration reads the voltage
++	 * register before the core applies boot-on.  Sync the cached state
++	 * from hardware, and for a boot-on/always-on rail assert the enable
++	 * GPIO and wait for the I2C interface to wake before that read.
++	 */
++	ret = gpiod_get_value_cansleep(rpdata->en_gpiod);
++	if (ret > 0)
++		rpdata->ena_gpio_state = 1;
++
++	if (!rpdata->ena_gpio_state &&
++	    (of_property_read_bool(np, "regulator-boot-on") ||
++	     of_property_read_bool(np, "regulator-always-on"))) {
++		ret = gpiod_direction_output(rpdata->en_gpiod, 1);
++		if (ret < 0)
++			return ret;
++		rpdata->ena_gpio_state = 1;
++		usleep_range(10000, 12000);
++	}
++
+ 	rpdata->act_dis_gpiod = devm_fwnode_gpiod_get(tps->dev,
+ 						      of_fwnode_handle(np),
+ 						      "active-discharge",
+@@ -244,6 +266,13 @@
+ 	i2c_set_clientdata(client, tps);
+ 	tps->dev = dev;
+ 
++	/*
++	 * Give the I2C interface time to wake in case the enable GPIOs were
++	 * asserted by pinctrl or the bootloader immediately before probe;
++	 * registration below reads the voltage register over I2C.
++	 */
++	usleep_range(10000, 12000);
++
+ 	for (id = 0; id < TPS65132_MAX_REGULATORS; ++id) {
+ 		config.regmap = rmap;
+ 		config.dev = dev;
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -1221,6 +1221,7 @@
+ 			regulator-name = "lcd_bias_outp";
+ 			regulator-min-microvolt = <5800000>;
+ 			regulator-max-microvolt = <5800000>;
++			regulator-boot-on;
+ 			enable-gpios = <&pio 108 GPIO_ACTIVE_HIGH>;
+ 		};
+ 
+@@ -1228,6 +1229,7 @@
+ 			regulator-name = "lcd_bias_outn";
+ 			regulator-min-microvolt = <5800000>;
+ 			regulator-max-microvolt = <5800000>;
++			regulator-boot-on;
+ 			enable-gpios = <&pio 109 GPIO_ACTIVE_HIGH>;
+ 		};
+ 	};

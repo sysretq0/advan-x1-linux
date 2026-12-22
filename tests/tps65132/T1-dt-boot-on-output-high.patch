@@ -1,0 +1,48 @@
+From: CoreShift <324514544+sysretq0@users.noreply.github.com>
+Subject: [PATCH] arm64: dts: mediatek: advan-x1: TPS65132 bias boot-on and output-high pins (T1)
+
+Test candidate T1, DT only. Not for upstream as-is; see
+tests/tps65132/README.md. No Signed-off-by by instruction.
+---
+--- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+@@ -1216,11 +1216,14 @@
+ 	lcd_bias: regulator@3e {
+ 		compatible = "ti,tps65132";
+ 		reg = <0x3e>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&lcd_bias_pins>;
+ 
+ 		outp: outp {
+ 			regulator-name = "lcd_bias_outp";
+ 			regulator-min-microvolt = <5800000>;
+ 			regulator-max-microvolt = <5800000>;
++			regulator-boot-on;
+ 			enable-gpios = <&pio 108 GPIO_ACTIVE_HIGH>;
+ 		};
+ 
+@@ -1228,6 +1231,7 @@
+ 			regulator-name = "lcd_bias_outn";
+ 			regulator-min-microvolt = <5800000>;
+ 			regulator-max-microvolt = <5800000>;
++			regulator-boot-on;
+ 			enable-gpios = <&pio 109 GPIO_ACTIVE_HIGH>;
+ 		};
+ 	};
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -339,6 +339,14 @@
+ 						 <PINMUX_GPIO150__FUNC_GPIO150>;
+ 				};
+ 			};
++
++			lcd_bias_pins: lcd-bias-default-pins {
++				pins-bias {
++					pinmux = <PINMUX_GPIO108__FUNC_GPIO108>,
++						 <PINMUX_GPIO109__FUNC_GPIO109>;
++					output-high;
++				};
++			};
+ 		};
+ 
+ 		scpsys: syscon@10006000 {

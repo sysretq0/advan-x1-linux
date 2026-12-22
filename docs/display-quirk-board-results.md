@@ -96,17 +96,40 @@ initramfs files are all-NUL, i.e. unflushed writes lost on forced poweroff):
   journal-proven success).  Until this is resolved the control cannot be
   used as a reliable reference, and a blank result on any other image cannot
   be attributed to that image's quirk set alone.
-- **The TPS65132 failure cause is `UNKNOWN - needs board test`.**  `-ENXIO`
-  on the probe read means the chip at `0x3e` on I2C bus `1101a000` did not
-  respond.  `Q13` is the only I2C quirk in the set (`dma_sync = 1` for
-  MT6789 plus the vbus lookup skip, see `docs/display-quirks.md`); it is
-  applied in `Q=all` and reverted in `Q09,Q10,Q11`, where the TPS65132
-  probed fine in the retained sample.  That makes `Q13`, in particular
-  `dma_sync`, a suspect, not a proven cause: one retained sample neither
-  convicts nor exonerates it, and bus timing, chip power state left by the
-  bootloader, and probe ordering are also unexcluded.  The
-  `clk_ignore_unused pd_ignore_unused` cmdline flags are present in both the
-  failed and the working `Q=all` boots, so they alone do not explain it.
+- **The TPS65132 failure cause is `UNKNOWN - needs board test`, with a
+  documented lead hypothesis.**  `-ENXIO` on the probe read means the chip
+  at `0x3e` on I2C bus `1101a000` did not respond.  `docs/kernel.md:155`
+  records the deferred old-tree item "TPS65132 wakeup and board bias
+  defaults" (`04-peripherals/0023`; board `lcd_bias`/`lcd_bias_pins`):
+  enable-GPIO state sync, I2C wakeup retries and board
+  `regulator-boot-on`/output-high, so registration cannot fail if the
+  bootloader left the bias disabled.  That deferred item was never folded
+  into this series: the current DT has only `enable-gpios` on GPIO108/109,
+  no `regulator-boot-on`, no output-high pinctrl on `lcd_bias`.  Hypothesis,
+  unproven: the chip does not ACK I2C while both enable GPIOs are low, and
+  registration reads the voltage register before boot-on could enable it
+  (v7.4-rc6 `drivers/regulator/core.c:1499` versus `:1667-1690`; full
+  trace in `tests/tps65132/README.md`).  Test candidates `T1` (DT only),
+  `T2` (driver wake wait) and `T3` (T2 plus bounded retry) are in
+  `tests/tps65132/`, smallest first, each `git apply --check` proven on
+  the fully applied series; no hardware validation yet.  `Q13` (`dma_sync`
+  plus vbus lookup skip) drops to second suspect: it is applied in
+  `Q=all` and reverted in `Q09,Q10,Q11`, where the TPS65132 probed fine
+  in the retained sample, but one sample neither convicts nor exonerates
+  it, and `apdma_sync = 1` is in no Q group.  Bus timing and probe
+  ordering are also unexcluded.  The `clk_ignore_unused pd_ignore_unused`
+  cmdline flags are present in both the failed and the working `Q=all`
+  boots, so they alone do not explain it.
+- **Boot results are countable with `scripts/classify-boot.sh`**, which
+  prints one row per boot (kernel build stamp, ignore-unused flags,
+  tps65132 ok/fail, DSI bound, DRM initialized, vblank/IOMMU/
+  scheduling-while-atomic counts) from a journal or ramoops export.  Run
+  on the retained logs it reproduces the table above, including the
+  mislabelled `Q=all` "success" journal classifying as tps65132 fail and
+  the combined export splitting into one fail and one ok boot.  The only
+  mismatch with earlier written records remains the `Q09,Q10,Q11` IOMMU
+  fault count (10 in the journal re-export versus the single fault first
+  recorded), already recorded as separate rows above.
 - Userspace is not implicated: SDDM, Plasma and kwin start correctly in all
   retained boots; kwin correctly reports no DRM device when the TPS65132
   probe fails and commits when it succeeds.
@@ -114,13 +137,17 @@ initramfs files are all-NUL, i.e. unflushed writes lost on forced poweroff):
 ## Open items
 
 - Root-cause the intermittent TPS65132 probe failure before further quirk
-  minimisation.  Next discriminating test, one variable: boot
-  `all-except:Q13` repeatedly and count `tps65132-outp register failed`
-  occurrences against the `Q=all` rate.  If the failure rate collapses,
-  split `Q13` (keep the vbus probe fix, drop or re-test `dma_sync` alone);
-  if it does not, `Q13` is exonerated and bus timing / bootloader chip
-  state is next.  Record artifact name, series commit, U-Boot state and
-  sha256sum with each run; none were retained for the runs above.
+  minimisation.  Next discriminating tests, one variable at a time, all
+  quirks applied: flash `tps=T1`, then `tps=T2`, then `tps=T3` only if
+  `T2` still fails intermittently (CI input on `quirk-images.yml`;
+  candidates and interpretation in `tests/tps65132/README.md`).  Count at
+  least 20 cold boots per candidate with `scripts/classify-boot.sh`,
+  same cmdline every boot, and record artifact name, series commit,
+  inputs, U-Boot state and sha256sum with each run; CI now puts series
+  commit, inputs and boot-image sha256sums in `quirk-info.txt`, but none
+  were retained for the runs above.  Only if all three candidates still
+  fail near the control rate does `all-except:Q13` become the next test,
+  and that exonerates `dma_sync` only, not `apdma_sync`.
 - If continuing quirk minimisation after the control is reliable, add
   `Q04,Q07` to the minimal set next, then test `Q14` (panel timing data) or
   `Q05`/`Q06`/`Q08` one group at a time.
@@ -129,9 +156,9 @@ initramfs files are all-NUL, i.e. unflushed writes lost on forced poweroff):
   bootloader-dependent, and Q11 is a mainline-style driver fix.
 - `Q13` is not in the minimal image and the I2C controller (`11017000.i2c`)
   remains deferred-probe pending; it is not established as related to the
-  blank-display/vblank failure.  Separately, `Q13` is the unproven suspect
+  blank-display/vblank failure.  Separately, `Q13` is the second suspect
   for the TPS65132 probe failure on the `Q=all` control (different bus,
-  `1101a000`); see the `all-except:Q13` test above.
+  `1101a000`), behind the deferred enable-GPIO wakeup item above.
 - No suspend/DPMS/idle steps (S2–S6) have been run on these images.
 
 Decision (owner): **pause the re-adding-vendor-quirk loop and document the
