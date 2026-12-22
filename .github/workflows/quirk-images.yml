@@ -8,9 +8,19 @@ on:
         type: string
         required: true
         default: all
+      tps:
+        description: 'TPS65132 test candidate from tests/tps65132/, applied on top of the selected quirks (use quirks=all)'
+        type: choice
+        required: true
+        default: none
+        options:
+          - none
+          - T1
+          - T2
+          - T3
 
 concurrency:
-  group: quirk-images-${{ inputs.quirks }}
+  group: quirk-images-${{ inputs.quirks }}-${{ inputs.tps }}
   cancel-in-progress: true
 
 permissions:
@@ -119,10 +129,13 @@ jobs:
           SPEC="${{ inputs.quirks }}"
           TAG=$(printf '%s' "$SPEC" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/--*/-/g; s/^-//; s/-$//')
           [ -n "$TAG" ] || TAG=none
+          TPS="${{ inputs.tps }}"
           echo "QUIRK_SPEC=$SPEC" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=advan-x1-boot-apply-${TAG}-${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "TPS_SPEC=$TPS" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=advan-x1-boot-apply-${TAG}-tps-${TPS}-${GITHUB_SHA}" >> "$GITHUB_ENV"
           {
             echo "quirks_to_apply=$SPEC"
+            echo "tps_candidate=$TPS"
             echo "series_commit=${GITHUB_SHA}"
             echo "series_ref=${GITHUB_REF_NAME}"
             echo "workflow_run=${GITHUB_RUN_ID}"
@@ -141,6 +154,22 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tests/quirk-reverts/apply_quirks.py" \
             "$KSRC" --apply "$QUIRK_SPEC" | tee "$GITHUB_WORKSPACE/quirk-apply.txt"
           cat "$GITHUB_WORKSPACE/quirk-apply.txt" >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          git -C "$KSRC" diff --stat
+
+      - name: Apply TPS65132 test candidate
+        if: ${{ inputs.tps != 'none' }}
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          case "$TPS_SPEC" in
+            T1) PATCH=tests/tps65132/T1-dt-boot-on-output-high.patch ;;
+            T2) PATCH=tests/tps65132/T2-driver-wake-wait.patch ;;
+            T3) PATCH=tests/tps65132/T3-driver-wake-retry.patch ;;
+            *) echo "unknown tps candidate: $TPS_SPEC" >&2; exit 1 ;;
+          esac
+          echo "tps_patch=$PATCH" >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          sha256sum "$GITHUB_WORKSPACE/$PATCH" >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          git -C "$KSRC" apply --whitespace=nowarn "$GITHUB_WORKSPACE/$PATCH"
           git -C "$KSRC" diff --stat
 
       - name: Build kernel and board DTB
@@ -203,7 +232,13 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Copy quirk metadata into output
-        run: cp "$GITHUB_WORKSPACE/quirk-info.txt" "$OUT/quirk-info.txt"
+        run: |
+          {
+            echo "artifact_name=${ARTIFACT_NAME}"
+            echo "boot_image_sha256sums:"
+            cat "$OUT/uboot/sha256sums.txt"
+          } >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          cp "$GITHUB_WORKSPACE/quirk-info.txt" "$OUT/quirk-info.txt"
 
       - name: Upload quirk boot artifact
         timeout-minutes: 10
