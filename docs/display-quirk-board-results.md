@@ -282,6 +282,45 @@ Testing approach after this fix:
 3. Remove half at a time to save boots.  Because results are random,
    require 2-3 failures before calling a half needed.
 
+## Evening results (2026-12-22)
+
+Status: **paused, incomplete**.  Journal exports classified with
+`scripts/classify-boot.sh`; cause unproven.  Both steps of the testing
+approach above were run.
+
+| Applied quirks | Kernel build | Observed result |
+| :--- | :--- | :--- |
+| `Q09,Q10,Q11` plus `BIT(9)` fix | `Tue Dec 22 10:42:26 UTC 2026` | Boot `d611fe56`: 0 vblank timeouts.  Boot `de84872f`: TPS65132 ok, DSI bound, 31 vblank timeouts, 0 IOMMU faults, blank.  The `BIT(9)` fix is a correct cleanup, not the cure; this supports the "`0x200` is the hardware reset default" reading over the lost-bit theory.  The clean boot was another fluke at the same low intermittent rate. |
+| `all-except:Q13` plus `BIT(9)` fix | `Tue Dec 22 11:05:02 UTC 2026` | Six attempts.  Boot `44b8c4b6`: TPS65132 ok, 6 vblank timeouts.  Boot `632bac7b`: TPS65132 ok, 3 vblank timeouts.  Boot `7d59a6d4`: TPS65132 ok, 0 vblank timeouts, picture.  Boot `62a388de`: TPS65132 ok, 3 vblank timeouts.  Boot `3b75c44e`: TPS65132 probe failed, no DSI.  Boot `8bb7e8bf`: TPS65132 ok, 2 vblank timeouts.  Success 1 of 6 attempts; failures split between TPS65132 probe failure and vblank stall. |
+
+What this establishes, and what it does not:
+
+- **Both failures are intermittent and independent.**  On the same
+  `all-except:Q13` plus fix image, one boot gave a picture, four
+  TPS65132-ok boots stalled on vblank, and one boot failed the
+  TPS65132 probe.  Neither failure predicts the other.
+- **The earlier `all-except:Q13` rate was misattributed.**  The 3/5
+  success count above was read as a TPS65132 rate improvement
+  (roughly 50-60% against the roughly 10% `Q=all` baseline).  These
+  classified boots show part of the failure share is vblank stall on
+  TPS65132-ok boots, so the TPS65132-only improvement is smaller
+  than recorded, by an amount the retained counts cannot separate.
+  `dma_sync` remains prime suspect for the probe failure, unproven.
+- **No combination tested is reliably working**, the full image
+  included once TPS65132 failures are set aside.  The vblank stall
+  is intermittent everywhere, at a rate that varies by image and by
+  streak.  Group bisecting with 2-3 boots per step cannot work
+  against an intermittent failure: a clean boot does not clear a
+  removal and a stalled boot does not convict it.  Stop
+  adding/removing groups.
+- **Next step is instrumentation or journal diffing, not more
+  boots.**  Either dump OVL/RDMA/DSC/DSI register state and DISP
+  power-domain state at first commit on a clean boot versus a
+  stalled boot and diff them, or diff journal timing/ordering
+  between the success boot `7d59a6d4` and the vblank-failure boots
+  on the same image.  The register dump is a code change and needs
+  owner go-ahead before it is written.
+
 ## Open items
 
 - Root-cause the intermittent TPS65132 probe failure before further quirk
@@ -297,9 +336,14 @@ Testing approach after this fix:
   fail near the control rate does `all-except:Q13` become the next test,
   and that exonerates `dma_sync` only, not `apdma_sync`.
 - `Q04,Q07`, `Q05`, `Q01` and `Q12` additions to the minimal set were
-  tried 2026-12-22 and did not fix vblank (see above).  If group testing
-  resumes, remaining single additions are `Q02`, `Q03`, `Q06`, `Q08`,
-  `Q14`; instrumentation diffing clean versus failing boots comes first.
+  tried 2026-12-22 and did not fix vblank (see above).  The `BIT(9)`
+  fix and `all-except:Q13` plus fix were also tried 2026-12-22
+  evening; neither is reliably working (see above).  Group
+  adding/removing is stopped: it cannot discriminate against an
+  intermittent failure at 2-3 boots per step.  Instrumentation
+  diffing clean versus stalled boots, or journal timing diff of
+  success boot `7d59a6d4` versus the same-image failures, comes
+  first; the register dump needs owner go-ahead as a code change.
 - Resolve the bootloader-takeover/IOMMU interaction rather than assuming all
   reverted vendor code must be permanently re-added; `Q04`/`Q07` are
   bootloader-dependent, and Q11 is a mainline-style driver fix.
@@ -313,4 +357,8 @@ Testing approach after this fix:
 Decision (owner): **pause the re-adding-vendor-quirk loop and document the
 current state**; the next step is root-cause work on the takeover/IOMMU/vblank
 failure rather than assuming the remaining vendor quirks should simply be
-restored.
+restored.  As of 2026-12-22 evening this extends to group bisecting in
+both directions: no tested combination is reliably working, both the
+TPS65132 probe failure and the vblank stall are intermittent and
+independent, and further boots without instrumentation only re-measure
+the fluke rate.
