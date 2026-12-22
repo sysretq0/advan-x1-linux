@@ -3,35 +3,29 @@ name: quirk-images
 on:
   workflow_dispatch:
     inputs:
-      quirk:
-        description: 'Quirk image to build (none = control; Q01..Q14 = one revert group; Q-ALL = all separable quirks)'
+      quirks:
+        description: 'Quirks to APPLY/keep: all (control), none (all reverted), Q09, Q09,Q10, or all-except:Q09,Q10'
+        type: string
+        required: true
+        default: all
+      tps:
+        description: 'TPS65132 test candidate from tests/tps65132/, applied on top of the selected quirks (use quirks=all)'
         type: choice
         required: true
         default: none
         options:
           - none
-          - Q01
-          - Q02
-          - Q03
-          - Q04
-          - Q05
-          - Q06
-          - Q07
-          - Q08
-          - Q09
-          - Q10
-          - Q11
-          - Q12
-          - Q13
-          - Q14
-          - Q-ALL
+          - T1
+          - T2
+          - T3
 
 concurrency:
-  group: quirk-images-${{ inputs.quirk }}
+  group: quirk-images-${{ inputs.quirks }}-${{ inputs.tps }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  actions: write
 
 env:
   CLANG_VERSION: r639965
@@ -61,6 +55,34 @@ jobs:
             device-tree-compiler libelf-dev kmod ccache \
             gcc-aarch64-linux-gnu libc6-dev-arm64-cross u-boot-tools
 
+      # ---- fail-fast initramfs dependency (same cache as kernel.yml) ----
+      - name: Restore static BusyBox cache
+        id: busybox-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: out/busybox-install
+          key: busybox-1.38.0-arm64-static-${{ runner.os }}
+
+      - name: Build static BusyBox (cache miss only)
+        if: ${{ steps.busybox-cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 10
+        run: BUSYBOX_ONLY=1 JOBS="$(nproc)" ./build/build-initramfs.sh
+
+      - name: Save static BusyBox cache
+        if: ${{ steps.busybox-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: out/busybox-install
+          key: busybox-1.38.0-arm64-static-${{ runner.os }}
+
+      # ---- slim AOSP Clang (Clang 24.0.1, r639965), same cache as kernel.yml ----
+      - name: Restore slim AOSP Clang cache
+        id: clang-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
       - name: Setup AOSP Clang (kernel-slim)
         timeout-minutes: 10
         run: |
@@ -69,13 +91,51 @@ jobs:
           echo "CLANG_DIR=$CLANG_DIR" >> "$GITHUB_ENV"
           "$CLANG_DIR/bin/clang" --version | head -n 2
 
-      - name: Record quirk and artifact name
+      - name: Save slim AOSP Clang cache
+        if: ${{ steps.clang-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
+      # ---- ccache: reuse the existing kernel.yml caches first -----------
+      - name: Restore ccache
+        id: ccache-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-quirk-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-kernel-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-
+
+      - name: Configure ccache
         run: |
-          QID="${{ inputs.quirk }}"
-          echo "QUIRK_ID=$QID" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=advan-x1-boot-${QID}-${GITHUB_SHA}" >> "$GITHUB_ENV"
+          mkdir -p ~/.cache/ccache
+          ccache --set-config=max_size=1.0G
+          ccache --set-config=compression=true
+          ccache --set-config=compression_level=6
+          ccache --set-config=base_dir="$GITHUB_WORKSPACE"
+          ccache --set-config=compiler_check="%compiler% --version"
+          ccache --set-config=sloppiness=time_macros,include_file_mtime,file_macro
+          ccache -z
+          ccache -s
+
+      - name: Record applied-quirks request and artifact name
+        run: |
+          SPEC="${{ inputs.quirks }}"
+          TAG=$(printf '%s' "$SPEC" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/--*/-/g; s/^-//; s/-$//')
+          [ -n "$TAG" ] || TAG=none
+          TPS="${{ inputs.tps }}"
+          echo "QUIRK_SPEC=$SPEC" >> "$GITHUB_ENV"
+          echo "TPS_SPEC=$TPS" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=advan-x1-boot-apply-${TAG}-tps-${TPS}-${GITHUB_SHA}" >> "$GITHUB_ENV"
           {
-            echo "quirk=$QID"
+            echo "quirks_to_apply=$SPEC"
+            echo "tps_candidate=$TPS"
             echo "series_commit=${GITHUB_SHA}"
             echo "series_ref=${GITHUB_REF_NAME}"
             echo "workflow_run=${GITHUB_RUN_ID}"
@@ -87,29 +147,29 @@ jobs:
           LINUX_REF: v7.4-rc6
         run: ./build/prepare-kernel.sh
 
-      - name: Apply quirk revert
+      - name: Apply selected quirks (revert all others)
         timeout-minutes: 5
         run: |
           set -euo pipefail
-          QID="$QUIRK_ID"
-          if [ "$QID" = "none" ]; then
-            echo "control image: no quirk revert applied"
-            exit 0
-          fi
-          if [ "$QID" = "Q-ALL" ]; then
-            patch="$GITHUB_WORKSPACE/tests/quirk-reverts/Q-ALL-all-quirks.patch"
-            [ -f "$patch" ] || { echo "missing $patch" >&2; exit 1; }
-          else
-            shopt -s nullglob
-            patches=("$GITHUB_WORKSPACE"/tests/quirk-reverts/"${QID}"-*.patch)
-            [ "${#patches[@]}" -eq 1 ] || {
-              echo "expected one revert patch for $QID, found ${#patches[@]}" >&2
-              exit 1
-            }
-            patch="${patches[0]}"
-          fi
-          echo "applying $patch"
-          git -C "$KSRC" apply --whitespace=nowarn "$patch"
+          python3 "$GITHUB_WORKSPACE/tests/quirk-reverts/apply_quirks.py" \
+            "$KSRC" --apply "$QUIRK_SPEC" | tee "$GITHUB_WORKSPACE/quirk-apply.txt"
+          cat "$GITHUB_WORKSPACE/quirk-apply.txt" >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          git -C "$KSRC" diff --stat
+
+      - name: Apply TPS65132 test candidate
+        if: ${{ inputs.tps != 'none' }}
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          case "$TPS_SPEC" in
+            T1) PATCH=tests/tps65132/T1-dt-boot-on-output-high.patch ;;
+            T2) PATCH=tests/tps65132/T2-driver-wake-wait.patch ;;
+            T3) PATCH=tests/tps65132/T3-driver-wake-retry.patch ;;
+            *) echo "unknown tps candidate: $TPS_SPEC" >&2; exit 1 ;;
+          esac
+          echo "tps_patch=$PATCH" >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          sha256sum "$GITHUB_WORKSPACE/$PATCH" >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          git -C "$KSRC" apply --whitespace=nowarn "$GITHUB_WORKSPACE/$PATCH"
           git -C "$KSRC" diff --stat
 
       - name: Build kernel and board DTB
@@ -119,7 +179,10 @@ jobs:
           KBUILD_BUILD_TIMESTAMP: ""
           KBUILD_BUILD_USER: builder
           KBUILD_BUILD_HOST: github-actions
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
         run: |
+          export CCACHE=1
           JOBS="$(nproc)" ./build/build-kernel.sh
 
       - name: Build initramfs
@@ -128,6 +191,8 @@ jobs:
           KBUILD_BUILD_TIMESTAMP: ""
           KBUILD_BUILD_USER: builder
           KBUILD_BUILD_HOST: github-actions
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
         run: |
           K="$KSRC" WORK="$KSRC" NO_O=1 JOBS="$(nproc)" ./build/build-initramfs.sh
 
@@ -137,8 +202,43 @@ jobs:
           COMPRESSION: gzip
         run: ./build/build-boot.sh
 
+      # ---- cache maintenance ---------------------------------------------
+      - name: Save ccache
+        if: ${{ (success() || failure()) && steps.compile-kernel.outcome == 'success' && steps.ccache-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
+
+      - name: Prune stale ccache entries (keep 2 newest quirk images per branch)
+        if: ${{ (success() || failure()) && steps.compile-kernel.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREFIX="ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-"
+          IDS=$(gh api "repos/${{ github.repository }}/actions/caches?per_page=100&key=${PREFIX}&sort=last_accessed_at&direction=desc" \
+            --jq '.actions_caches[2:][].id' 2>/dev/null || true)
+          for id in $IDS; do
+            echo "Pruning cache id=$id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" 2>/dev/null || true
+          done
+
+      - name: ccache statistics
+        if: ${{ always() }}
+        run: |
+          echo "### ccache" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ccache -s >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Copy quirk metadata into output
-        run: cp "$GITHUB_WORKSPACE/quirk-info.txt" "$OUT/quirk-info.txt"
+        run: |
+          {
+            echo "artifact_name=${ARTIFACT_NAME}"
+            echo "boot_image_sha256sums:"
+            cat "$OUT/uboot/sha256sums.txt"
+          } >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          cp "$GITHUB_WORKSPACE/quirk-info.txt" "$OUT/quirk-info.txt"
 
       - name: Upload quirk boot artifact
         timeout-minutes: 10
@@ -149,8 +249,6 @@ jobs:
             out/uboot/space1/
             out/uboot/boot-manifest.json
             out/uboot/sha256sums.txt
-            out/Image
-            out/mt6789-advan-x1.dtb
             out/quirk-info.txt
           if-no-files-found: error
           retention-days: 14
