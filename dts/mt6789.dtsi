@@ -663,6 +663,7 @@
 				 <&mmsys CLK_MM_SMI_GALS>,
 				 <&mmsys CLK_MM_SMI_IOMMU>;
 			clock-names = "apb", "smi", "gals0", "gals1";
+			mediatek,smi = <&smi_sub_common_u0>, <&smi_sub_common_u1>;
 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
 		};
 
@@ -954,9 +955,9 @@
 			reg = <0 0x1401b000 0 0x1000>;
 			clocks = <&mmsys CLK_MM_SMI_INFRA>,
 				 <&mmsys CLK_MM_SMI_COMMON>,
-				 <&mmsys CLK_MM_SMI_GALS>;
-			clock-names = "apb", "smi", "gals0";
-			mediatek,smi = <&smi_common>;
+				 <&mmsys CLK_MM_SMI_GALS>,
+				 <&mmsys CLK_MM_SMI_IOMMU>;
+			clock-names = "apb", "smi", "gals0", "gals1";
 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
 		};
 
@@ -965,9 +966,9 @@
 			reg = <0 0x1401c000 0 0x1000>;
 			clocks = <&mmsys CLK_MM_SMI_INFRA>,
 				 <&mmsys CLK_MM_SMI_COMMON>,
-				 <&mmsys CLK_MM_SMI_GALS>;
-			clock-names = "apb", "smi", "gals0";
-			mediatek,smi = <&smi_common>;
+				 <&mmsys CLK_MM_SMI_GALS>,
+				 <&mmsys CLK_MM_SMI_IOMMU>;
+			clock-names = "apb", "smi", "gals0", "gals1";
 			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
 		};
 

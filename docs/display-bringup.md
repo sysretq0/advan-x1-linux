@@ -1,14 +1,24 @@
 # Advan X1 (MT6789) mainline display bring-up
 
-## Current status (mainline-next, 34-patch display series)
+## Current status (mainline-next, 41-patch display series)
 
-On `mainline-next` display support is a 34-patch series in `patches/display/`:
-four prep fixes, the display bindings, mmsys/mutex and mmsys clock support,
+On `mainline-next` display support is a 41-patch series in `patches/display/`:
+five prep fixes, the display bindings, mmsys/mutex and mmsys clock support,
 the DRM/KMS main path, the DDP/DSC components, DSI host, panel, MIPI-TX PHY,
-I2C/PWM/SMI/IOMMU/GCE drivers.  Its MT6789/Advan X1 DTS and OF-graph wiring
-moved to the `arm64-dts` series (wave 2). The earlier 61 incremental `display-v2` patches
-and their fixups were folded into the per-component patches that introduce
-the code; the full 1024-entry 12-bit gamma LUT fix is part of `display/0025`.
+I2C/PWM/SMI/IOMMU/GCE and TPS65132 support.  Its MT6789/Advan X1 DTS and
+OF-graph wiring moved to the `arm64-dts` series (wave 2). The earlier 61
+incremental `display-v2` patches and their fixups were folded into the
+per-component patches that introduce the code; the full 1024-entry 12-bit
+gamma LUT uses the MT8195 gamma data in `display/0028`.
+
+The series was ported from `advan-x1-mainline` `mt6789-linux-v2` display
+work and reshaped to mainline conventions: the removable vendor quirks
+were deleted from the driver patches (no flag-gated dead code), the
+minimal quirk set Q01/Q10/Q11/Q14 was folded in, and the cold-init and
+suspend/resume display fixes (SMI 2x1 sub-commons, MMSYS/mutex restore,
+DSI runtime PM and command sequencing, panel exit command, PWM double
+buffering, TPS65132 I2C wakeup) were added.  See
+[`docs/display-v2-port.md`](display-v2-port.md) for the exact mapping.
 
 On the Advan X1 it boots the Gentoo f2fs rootfs to the **Plasma Mobile
 desktop with correct colour** (software rendering, no GPU driver). The

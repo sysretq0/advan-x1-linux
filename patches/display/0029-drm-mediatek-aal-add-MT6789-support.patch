@@ -1,0 +1,29 @@
+From 3a84cb13b5b648354e2e2f03d631e805a9095557 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 25 Dec 2026 21:35:26 +0000
+Subject: [PATCH 29/41] drm/mediatek: aal: add MT6789 support
+
+Add the MT6789 AAL compatible with the standard AAL gamma LUT
+configuration.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_aal.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_aal.c b/drivers/gpu/drm/mediatek/mtk_disp_aal.c
+index 192c1a7d5..6790d747a 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_aal.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_aal.c
+@@ -210,6 +210,7 @@ static const struct mtk_disp_aal_data mt8173_aal_driver_data = {
+ };
+ 
+ static const struct of_device_id mtk_disp_aal_driver_dt_match[] = {
++	{ .compatible = "mediatek,mt6789-disp-aal" },
+ 	{ .compatible = "mediatek,mt8173-disp-aal", .data = &mt8173_aal_driver_data },
+ 	{ .compatible = "mediatek,mt8183-disp-aal" },
+ 	{ /* sentinel */ }
+
+-- 
+2.43.0

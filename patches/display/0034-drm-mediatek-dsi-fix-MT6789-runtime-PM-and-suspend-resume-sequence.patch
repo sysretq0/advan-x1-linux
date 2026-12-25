@@ -1,0 +1,144 @@
+From 12befa2f52f8c4aa9145adc0ee6b3e5fbc91960d Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 25 Dec 2026 21:38:53 +0000
+Subject: [PATCH 34/41] drm/mediatek: dsi: fix MT6789 runtime PM and suspend/resume
+ sequence
+
+Enable runtime PM in mtk_dsi_probe(), hold the runtime PM reference
+across mtk_dsi_poweron()/mtk_dsi_poweroff(), check phy_power_on()
+before enabling the engine and digital clocks, and drop the
+reference synchronously on poweroff so the DISP power domain can
+power down before the next resume.
+
+Clear stale interrupt status when switching to command mode and
+before starting a command, and only switch to command mode during
+poweroff when the controller is not already in command mode, so
+suspend/resume does not wait for a VM_DONE that will never arrive.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 39 ++++++++++++++++++++++++------
+ 1 file changed, 32 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index d1d489cff..85270e20d 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -13,6 +13,7 @@
+ #include <linux/of_platform.h>
+ #include <linux/phy/phy.h>
+ #include <linux/platform_device.h>
++#include <linux/pm_runtime.h>
+ #include <linux/reset.h>
+ #include <linux/units.h>
+ 
+@@ -727,16 +728,18 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+ 
+ static s32 mtk_dsi_switch_to_cmd_mode(struct mtk_dsi *dsi, u8 irq_flag, u32 t)
+ {
++	struct drm_device *drm = dsi->bridge.dev;
++
+ 	mtk_dsi_irq_data_clear(dsi, irq_flag);
++	writel(~(u32)irq_flag, dsi->regs + DSI_INTSTA);
+ 	mtk_dsi_set_cmd_mode(dsi);
+-	struct drm_device *drm = dsi->bridge.dev;
+ 
+ 	if (!mtk_dsi_wait_for_irq_done(dsi, irq_flag, t)) {
+ 		drm_err(drm, "failed to switch cmd mode\n");
+ 		return -ETIME;
+-	} else {
+-		return 0;
+ 	}
++
++	return 0;
+ }
+ 
+ static void mtk_dsi_lane_ready(struct mtk_dsi *dsi)
+@@ -783,10 +786,17 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	if (++dsi->refcount != 1)
+ 		return 0;
+ 
++	ret = pm_runtime_resume_and_get(dev);
++	if (ret < 0) {
++		dev_err(dev, "Failed to enable power domain: %d\n", ret);
++		dsi->refcount--;
++		return ret;
++	}
++
+ 	ret = mipi_dsi_pixel_format_to_bpp(dsi->format);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Unknown MIPI DSI format %d\n", dsi->format);
+-		return ret;
++		goto err_pm_runtime_put;
+ 	}
+ 	bit_per_pixel = ret;
+ 
+@@ -799,10 +809,14 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Failed to set data rate: %d\n", ret);
+-		goto err_refcount;
++		goto err_pm_runtime_put;
+ 	}
+ 
+-	phy_power_on(dsi->phy);
++	ret = phy_power_on(dsi->phy);
++	if (ret < 0) {
++		dev_err(dev, "Failed to power on MIPI-DPHY: %d\n", ret);
++		goto err_pm_runtime_put;
++	}
+ 
+ 	ret = clk_prepare_enable(dsi->engine_clk);
+ 	if (ret < 0) {
+@@ -842,6 +856,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	clk_disable_unprepare(dsi->engine_clk);
+ err_phy_power_off:
+ 	phy_power_off(dsi->phy);
++err_pm_runtime_put:
++	pm_runtime_put(dev);
+ err_refcount:
+ 	dsi->refcount--;
+ 	return ret;
+@@ -864,7 +880,8 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+ 	 */
+ 	mtk_dsi_stop(dsi);
+ 
+-	mtk_dsi_switch_to_cmd_mode(dsi, VM_DONE_INT_FLAG, 500);
++	if (readl(dsi->regs + DSI_MODE_CTRL) & MODE)
++		mtk_dsi_switch_to_cmd_mode(dsi, VM_DONE_INT_FLAG, 500);
+ 	mtk_dsi_reset_engine(dsi);
+ 	mtk_dsi_lane0_ulp_mode_enter(dsi);
+ 	mtk_dsi_clk_ulp_mode_enter(dsi);
+@@ -877,6 +894,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+ 	clk_disable_unprepare(dsi->digital_clk);
+ 
+ 	phy_power_off(dsi->phy);
++	pm_runtime_put_sync(dsi->host.dev);
+ 
+ 	dsi->lanes_ready = false;
+ }
+@@ -1224,6 +1242,7 @@ static ssize_t mtk_dsi_host_send_cmd(struct mtk_dsi *dsi,
+ {
+ 	mtk_dsi_wait_for_idle(dsi);
+ 	mtk_dsi_irq_data_clear(dsi, flag);
++	writel(~(u32)flag, dsi->regs + DSI_INTSTA);
+ 	mtk_dsi_cmdq(dsi, msg);
+ 	mtk_dsi_start(dsi);
+ 
+@@ -1372,6 +1391,12 @@ static int mtk_dsi_probe(struct platform_device *pdev)
+ 	dsi->bridge.of_node = dev->of_node;
+ 	dsi->bridge.type = DRM_MODE_CONNECTOR_DSI;
+ 
++	ret = devm_pm_runtime_enable(dev);
++	if (ret) {
++		mipi_dsi_host_unregister(&dsi->host);
++		return dev_err_probe(dev, ret, "Failed to enable runtime PM\n");
++	}
++
+ 	return 0;
+ }
+ 
+
+-- 
+2.43.0

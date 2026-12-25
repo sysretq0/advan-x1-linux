@@ -1,0 +1,29 @@
+From cc9177cdad41f6516916be9f9d44034ccfd7008b Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Thu, 10 Dec 2026 04:29:22 +0700
+Subject: [PATCH 10/41] dt-bindings: soc: mediatek: mutex: add MT6789 compatible
+
+Document the MT6789 display mutex, which has the same register
+layout as the other MediaTek mutexes.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../devicetree/bindings/soc/mediatek/mediatek,mutex.yaml         | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/soc/mediatek/mediatek,mutex.yaml b/Documentation/devicetree/bindings/soc/mediatek/mediatek,mutex.yaml
+index 1ba086ad7..4a444f31a 100644
+--- a/Documentation/devicetree/bindings/soc/mediatek/mediatek,mutex.yaml
++++ b/Documentation/devicetree/bindings/soc/mediatek/mediatek,mutex.yaml
+@@ -29,6 +29,7 @@ properties:
+     enum:
+       - mediatek,mt2701-disp-mutex
+       - mediatek,mt2712-disp-mutex
++      - mediatek,mt6789-disp-mutex
+       - mediatek,mt6795-disp-mutex
+       - mediatek,mt8167-disp-mutex
+       - mediatek,mt8173-disp-mutex
+-- 
+2.47.3
+

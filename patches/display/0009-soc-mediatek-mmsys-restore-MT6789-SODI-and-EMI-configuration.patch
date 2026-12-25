@@ -1,0 +1,66 @@
+From 3f3d8b99fed7d3169cb50e038c1864a9f404b743 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 25 Dec 2026 21:41:51 +0000
+Subject: [PATCH 09/41] soc: mediatek: mmsys: restore MT6789 SODI and EMI
+ configuration
+
+On MediaTek MT6789, cold power-on of MT6789_POWER_DOMAIN_DISP after
+s2idle system suspend resets MMSYS registers to 0x0, wiping
+bootloader-initialized state that stayed intact across runtime DPMS
+cycles.
+
+Restore MMSYS_MISC (0x0f0 OVL0/OVL0_2L RDMA ultra select),
+MMSYS_SODI_REQ_MASK (0x0f4 RDMA0 PD mode) and MMSYS_EMI_REQ_CTL
+(0x0f8 RDMA0 DVFS halt mask and WDMA0 urgent ctl) matching the
+downstream mt6789_mtk_sodi_config() whenever OVL0 -> RDMA0 is
+connected.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/soc/mediatek/mt6789-mmsys.h | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/drivers/soc/mediatek/mt6789-mmsys.h b/drivers/soc/mediatek/mt6789-mmsys.h
+index ba81ba801..13e84c92b 100644
+--- a/drivers/soc/mediatek/mt6789-mmsys.h
++++ b/drivers/soc/mediatek/mt6789-mmsys.h
+@@ -7,6 +7,19 @@
+ 
+ /* MMSYS reset and routing registers */
+ #define MT6789_MMSYS_SW0_RST_B			0x160
++
++#define MT6789_MMSYS_MISC				0x0F0
++#define MT6789_OVL_RDMA_ULTRA_SEL_MASK			(GENMASK(7, 6) | GENMASK(3, 2))
++
++#define MT6789_MMSYS_SODI_REQ_MASK			0x0F4
++#define MT6789_SODI_REQ_RDMA0_MASK			(GENMASK(13, 12) | GENMASK(9, 8))
++#define MT6789_SODI_REQ_RDMA0_PD_EN			(BIT(12) | BIT(8))
++
++#define MT6789_MMSYS_EMI_REQ_CTL			0x0F8
++#define MT6789_EMI_REQ_CTL_MASK				(BIT(22) | BIT(18) | \
++							 BIT(10) | BIT(9) | \
++							 BIT(1) | BIT(0))
++#define MT6789_EMI_REQ_CTL_RDMA0_EN			(BIT(18) | BIT(1))
+ #define MT6789_DISP_OVL_CON			0xf04
+ #define MT6789_DISP_OVL0_MOUT_EN		0xf18
+ #define MT6789_DISP_OVL0_2L_MOUT_EN		0xf14
+@@ -86,6 +99,15 @@ static const struct mtk_mmsys_routes mmsys_mt6789_routing_table[] = {
+ 	MMSYS_ROUTE(OVL, 0, RDMA, 0,
+ 		    MT6789_DISP_OVL_CON, MT6789_OVL0_CON_MASK,
+ 		    MT6789_OVL0_GO_BLEND),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_MMSYS_MISC, MT6789_OVL_RDMA_ULTRA_SEL_MASK,
++		    0),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_MMSYS_SODI_REQ_MASK, MT6789_SODI_REQ_RDMA0_MASK,
++		    MT6789_SODI_REQ_RDMA0_PD_EN),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_MMSYS_EMI_REQ_CTL, MT6789_EMI_REQ_CTL_MASK,
++		    MT6789_EMI_REQ_CTL_RDMA0_EN),
+ 	/* main path: OVL0_2L -> RDMA0 */
+ 	MMSYS_ROUTE(OVL_2L, 0, RDMA, 0,
+ 		    MT6789_DISP_OVL0_2L_MOUT_EN, MT6789_OVL0_2L_MOUT_EN_MASK,
+
+-- 
+2.43.0

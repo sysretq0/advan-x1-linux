@@ -1221,6 +1221,7 @@
 			regulator-name = "lcd_bias_outp";
 			regulator-min-microvolt = <5800000>;
 			regulator-max-microvolt = <5800000>;
+			regulator-boot-on;
 			enable-gpios = <&pio 108 GPIO_ACTIVE_HIGH>;
 		};
 
@@ -1228,6 +1229,7 @@
 			regulator-name = "lcd_bias_outn";
 			regulator-min-microvolt = <5800000>;
 			regulator-max-microvolt = <5800000>;
+			regulator-boot-on;
 			enable-gpios = <&pio 109 GPIO_ACTIVE_HIGH>;
 		};
 	};

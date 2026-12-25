@@ -9,12 +9,11 @@ regions, and enable it on the Advan X1.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 15 +++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi        | 17 +++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 15 +++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 17 +++++++++++++++++
  2 files changed, 32 insertions(+)
-
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 1204acdda..e1ee49a94 100644
+index 0083fbe7a..db9abc26b 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -47,6 +47,16 @@ ramoops@48090000 {
@@ -42,7 +41,7 @@ index 1204acdda..e1ee49a94 100644
  };
  
  &uart0 {
-@@ -518,3 +529,7 @@ panel_in: endpoint {
+@@ -520,3 +531,7 @@ panel_in: endpoint {
  	};
  };
  
@@ -51,11 +50,11 @@ index 1204acdda..e1ee49a94 100644
 +};
 +
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 067ca259b..f88bb0bcb 100644
+index 1043300f2..fb89f5289 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -870,5 +870,22 @@ smi_sub_common_u1: smi@1401c000 {
- 			mediatek,smi = <&smi_common>;
+@@ -871,5 +871,22 @@ smi_sub_common_u1: smi@1401c000 {
+ 			clock-names = "apb", "smi", "gals0", "gals1";
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
  		};
 +
@@ -78,5 +77,4 @@ index 067ca259b..f88bb0bcb 100644
  	};
  };
 -- 
-2.47.3
-
+2.43.0

@@ -1,5 +1,13 @@
 # Display quirk revert patches
 
+> **Historical (pre-port):** these reverse patches target the pre-port
+> 34-patch display series.  After the `mt6789-linux-v2` port the removed
+> quirks are deleted from `patches/`, the remaining ones are part of the
+> regular driver patches, and the old patch numbers and hunks no longer
+> exist.  The files are kept as experiment evidence and do not apply to
+> the ported series; `quirk-images.yml` must be regenerated before use.
+> See [`../../docs/display-v2-port.md`](../../docs/display-v2-port.md).
+
 Each `Qnn-*.patch` is a **reverse patch** that applies on top of the fully
 applied `patches/series` tree (`git apply --check` proven against the pinned
 v7.4-rc6 base plus the complete series). `Q-ALL-all-quirks.patch` reverts all

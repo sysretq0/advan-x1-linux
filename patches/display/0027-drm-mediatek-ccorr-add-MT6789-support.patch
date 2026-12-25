@@ -1,0 +1,37 @@
+From 9238cea579da435d711fba592ca1c56d8043b6a6 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 25 Dec 2026 21:35:13 +0000
+Subject: [PATCH 27/41] drm/mediatek: ccorr: add MT6789 support
+
+Add the MT6789 CCORR configuration with 11-bit matrix precision,
+matching the live identity CTM coefficient (0x800 = 1.0) and the
+upstream engine-mode programming.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_ccorr.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c b/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
+index 5f64a0a6e..08b9d9c8c 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
+@@ -177,7 +177,14 @@ static const struct mtk_disp_ccorr_data mt8192_ccorr_driver_data = {
+ 	.matrix_bits = 11,
+ };
+ 
++static const struct mtk_disp_ccorr_data mt6789_ccorr_driver_data = {
++	/* live identity CTM coefficient 0x800 = 1.0 with 11 fractional bits */
++	.matrix_bits = 11,
++};
++
+ static const struct of_device_id mtk_disp_ccorr_driver_dt_match[] = {
++	{ .compatible = "mediatek,mt6789-disp-ccorr",
++	  .data = &mt6789_ccorr_driver_data},
+ 	{ .compatible = "mediatek,mt8183-disp-ccorr",
+ 	  .data = &mt8183_ccorr_driver_data},
+ 	{ .compatible = "mediatek,mt8192-disp-ccorr",
+
+-- 
+2.43.0

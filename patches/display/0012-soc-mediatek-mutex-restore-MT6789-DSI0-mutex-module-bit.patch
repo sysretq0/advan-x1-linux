@@ -1,0 +1,77 @@
+From 3586a35000360e9000e846a38c37b9510df792e9 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Fri, 25 Dec 2026 21:41:40 +0000
+Subject: [PATCH 12/41] soc: mediatek: mutex: restore MT6789 DSI0 mutex module bit
+
+On MediaTek MT6789, cold power-on of MT6789_POWER_DOMAIN_DISP after
+s2idle system suspend resets DISP_MUTEX0 and MMSYS registers to 0x0,
+wiping bootloader-initialized state that stayed intact across runtime
+DPMS cycles.
+
+The downstream mt6789_mutex_mod includes DISP_DSI0 (BIT(14) in
+DISP_MUTEX0_MOD0) alongside DISP_MUTEX0_SOF = SOF_DSI0 | EOF_DSI0.
+Mainline mtk_mutex_add_comp() only writes DISP_MUTEX0_SOF for
+DDP_COMPONENT_DSI0 and leaves BIT(14) cleared after DISP power-off.
+Add MT6789_MUTEX_MOD_DISP_DSI0 (14) and set/clear it when
+need_dsi_mod is enabled on mt6789_mutex_driver_data.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ drivers/soc/mediatek/mtk-mutex.c | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/drivers/soc/mediatek/mtk-mutex.c b/drivers/soc/mediatek/mtk-mutex.c
+index 5fa8cafba..478407727 100644
+--- a/drivers/soc/mediatek/mtk-mutex.c
++++ b/drivers/soc/mediatek/mtk-mutex.c
+@@ -377,6 +377,7 @@ struct mtk_mutex_data {
+ 	const u16 mutex_mod1_reg;
+ 	const u16 mutex_sof_reg;
+ 	const bool no_clk;
++	const bool need_dsi_mod;
+ };
+ 
+ struct mtk_mutex_ctx {
+@@ -502,6 +503,7 @@ static const struct mtk_mutex_data mt6789_mutex_driver_data = {
+ 	.mutex_sof = mt6789_mutex_sof,
+ 	.mutex_mod_reg = MT6789_MUTEX0_MOD0,
+ 	.mutex_sof_reg = MT6789_MUTEX0_SOF0,
++	.need_dsi_mod = true,
+ };
+ 
+ static const u8 mt8186_mutex_mod[DDP_COMPONENT_ID_MAX] = {
+@@ -953,6 +955,14 @@ void mtk_mutex_add_comp(struct mtk_mutex *mutex,
+ 	switch (id) {
+ 	case DDP_COMPONENT_DSI0:
+ 		sof_id = MUTEX_SOF_DSI0;
++		if (mtx->data->need_dsi_mod) {
++			offset = DISP_REG_MUTEX_MOD(mtx, mtx->data->mutex_mod[id],
++						    mutex->id);
++			mod_id = mtx->data->mutex_mod[id] % 32;
++			reg = readl_relaxed(mtx->regs + offset);
++			reg |= BIT(mod_id);
++			writel_relaxed(reg, mtx->regs + offset);
++		}
+ 		break;
+ 	case DDP_COMPONENT_DSI1:
+ 		sof_id = MUTEX_SOF_DSI0;
+@@ -1003,6 +1013,15 @@ void mtk_mutex_remove_comp(struct mtk_mutex *mutex,
+ 
+ 	switch (id) {
+ 	case DDP_COMPONENT_DSI0:
++		if (mtx->data->need_dsi_mod) {
++			offset = DISP_REG_MUTEX_MOD(mtx, mtx->data->mutex_mod[id],
++						    mutex->id);
++			mod_id = mtx->data->mutex_mod[id] % 32;
++			reg = readl_relaxed(mtx->regs + offset);
++			reg &= ~BIT(mod_id);
++			writel_relaxed(reg, mtx->regs + offset);
++		}
++		fallthrough;
+ 	case DDP_COMPONENT_DSI1:
+ 	case DDP_COMPONENT_DSI2:
+ 	case DDP_COMPONENT_DSI3:
+
+-- 
+2.43.0
