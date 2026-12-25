@@ -52,7 +52,7 @@ Boot-critical support in this series is silicon-verified:
 | pwrap + MT6366 PMIC | works | chip id 0x6610, 21 always-on regulators, RTC |
 | SCPSYS power domains | works | all 15 domains matched live |
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
-| Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop with correct colour; `patches/display/` is a 34-patch series (prep fixes, bindings, mmsys/mutex/GCE, DDP/DSC, DSI/PHY, ICNL9922C panel and support buses) with its DT wiring in `patches/arm64-dts/`; see `docs/display-bringup.md` |
+| Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop with correct colour; `patches/display/` is a 41-patch series (prep fixes, bindings, mmsys/mutex/GCE, DDP/DSC, DSI/PHY, ICNL9922C panel, support buses and TPS65132, ported from `mt6789-linux-v2` with the removable quirks deleted) with its DT wiring in `patches/arm64-dts/`; see `docs/display-bringup.md` and `docs/display-v2-port.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
 | Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); SCP + sensorhub series works on hardware, upstream cleanup still pending |
 

@@ -13,6 +13,11 @@ graph ports connecting the pipeline to DSI0.  The board describes the
 ICNL9922C panel on DSI0, its TPS65132 bias regulators and the LCD
 backlight, and links the pipeline to the panel.
 
+The SMI common links to both 2x1 sub-commons and the sub-commons take
+the optional gals1 clock, matching the MT6789 display topology.  Both
+TPS65132 bias rails are marked regulator-boot-on so the regulator can
+wake its I2C interface and assert its enable GPIOs at probe.
+
 The DDP input/output ports and the OVL0 -> RDMA0 -> COLOR0 -> CCORR0 ->
 AAL0 -> GAMMA0 -> POSTMASK0 -> DITHER0 -> DSC0 -> DSI0 path follow the
 MT8188/MT8195 layout.  The DSI input is port 0 and the panel output is
@@ -21,12 +26,11 @@ port 1.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 127 ++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 416 ++++++++++++++++++
- 2 files changed, 543 insertions(+)
-
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 129 +++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 417 +++++++++++++++++++++++
+ 2 files changed, 546 insertions(+)
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index b20ed8806..389c26f80 100644
+index b20ed8806..7ef5db244 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -4,6 +4,7 @@
@@ -52,7 +56,7 @@ index b20ed8806..389c26f80 100644
  };
  
  &pwrap {
-@@ -346,3 +355,121 @@ &ufs {
+@@ -346,3 +355,123 @@ &ufs {
  	vcc-supply = <&mt6366_vemc_reg>;
  	status = "okay";
  };
@@ -73,6 +77,7 @@ index b20ed8806..389c26f80 100644
 +			regulator-name = "lcd_bias_outp";
 +			regulator-min-microvolt = <5800000>;
 +			regulator-max-microvolt = <5800000>;
++			regulator-boot-on;
 +			enable-gpios = <&pio 108 GPIO_ACTIVE_HIGH>;
 +		};
 +
@@ -80,6 +85,7 @@ index b20ed8806..389c26f80 100644
 +			regulator-name = "lcd_bias_outn";
 +			regulator-min-microvolt = <5800000>;
 +			regulator-max-microvolt = <5800000>;
++			regulator-boot-on;
 +			enable-gpios = <&pio 109 GPIO_ACTIVE_HIGH>;
 +		};
 +	};
@@ -175,7 +181,7 @@ index b20ed8806..389c26f80 100644
 +};
 +
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index c3c64c4dc..922b80072 100644
+index c3c64c4dc..172e69756 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -4,8 +4,11 @@
@@ -278,7 +284,7 @@ index c3c64c4dc..922b80072 100644
  		ufs: ufs@11270000 {
  			compatible = "mediatek,mt6789-ufshci", "mediatek,mt8183-ufshci";
  			reg = <0 0x11270000 0 0x2300>;
-@@ -440,5 +510,351 @@ imp_iic_wrap_n: clock-controller@11f01000 {
+@@ -440,5 +510,352 @@ imp_iic_wrap_n: clock-controller@11f01000 {
  			reg = <0 0x11f01000 0 0x1000>;
  			#clock-cells = <1>;
  		};
@@ -321,6 +327,7 @@ index c3c64c4dc..922b80072 100644
 +				 <&mmsys CLK_MM_SMI_GALS>,
 +				 <&mmsys CLK_MM_SMI_IOMMU>;
 +			clock-names = "apb", "smi", "gals0", "gals1";
++			mediatek,smi = <&smi_sub_common_u0>, <&smi_sub_common_u1>;
 +			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
 +		};
 +
@@ -612,9 +619,9 @@ index c3c64c4dc..922b80072 100644
 +			reg = <0 0x1401b000 0 0x1000>;
 +			clocks = <&mmsys CLK_MM_SMI_INFRA>,
 +				 <&mmsys CLK_MM_SMI_COMMON>,
-+				 <&mmsys CLK_MM_SMI_GALS>;
-+			clock-names = "apb", "smi", "gals0";
-+			mediatek,smi = <&smi_common>;
++				 <&mmsys CLK_MM_SMI_GALS>,
++				 <&mmsys CLK_MM_SMI_IOMMU>;
++			clock-names = "apb", "smi", "gals0", "gals1";
 +			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
 +		};
 +
@@ -623,13 +630,12 @@ index c3c64c4dc..922b80072 100644
 +			reg = <0 0x1401c000 0 0x1000>;
 +			clocks = <&mmsys CLK_MM_SMI_INFRA>,
 +				 <&mmsys CLK_MM_SMI_COMMON>,
-+				 <&mmsys CLK_MM_SMI_GALS>;
-+			clock-names = "apb", "smi", "gals0";
-+			mediatek,smi = <&smi_common>;
++				 <&mmsys CLK_MM_SMI_GALS>,
++				 <&mmsys CLK_MM_SMI_IOMMU>;
++			clock-names = "apb", "smi", "gals0", "gals1";
 +			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
 +		};
  	};
  };
 -- 
-2.47.3
-
+2.43.0

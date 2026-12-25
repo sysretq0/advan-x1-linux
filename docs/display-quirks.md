@@ -1,5 +1,13 @@
 # Display / power-path quirk inventory (Phase 3)
 
+> **Port status:** the pre-port inventory below is kept as the record of
+> the Phase 3 experiment.  The series has since been ported from
+> `advan-x1-mainline` `mt6789-linux-v2` with the removable quirks deleted
+> (Q02-Q09, Q12 and Q13 `dma_sync` removed; Q01 folded in as a generic
+> bgclr topology patch; Q10, Q11 and Q14 kept) and the cold-init /
+> suspend-resume fixes added.  Patch numbers below refer to the pre-port
+> 34-patch series.  See [`docs/display-v2-port.md`](display-v2-port.md).
+
 Scope: hunk-level quirks in the display series patches that touch display,
 IOMMU, MIPI D-PHY, I2C, SMI, mailbox/GCE, PWM and panel
 (`patches/display/0001`–`0034`). "Quirk" here means an added bypass, forced
