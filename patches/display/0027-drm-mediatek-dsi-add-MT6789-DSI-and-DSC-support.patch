@@ -10,8 +10,8 @@ compressed-stream handling and the MT6789 host configuration.
   compressed line size when the attached panel provides a DSC
   configuration, and select DRM_DISPLAY_DSC_HELPER.
 - Derive the DSI link pixel clock from the DSC compression ratio,
-  honour the panel hs_rate and compute the DSC blanking word counts
-  from the uncompressed pixel counts.
+  cap the DSI data rate at the panel hs_rate maximum and compute the
+  DSC blanking word counts from the uncompressed pixel counts.
 - Program command mode after engine reset, since the reset does not
   clear DSI_MODE_CTRL.
 - Keep the DSI IRQ data atomic across the threaded IRQ handler and
@@ -334,7 +334,7 @@ index dae603566..f2dc8475a 100644
 +	dsi->data_rate = DIV_ROUND_UP_ULL(dsi->link_pixelclock * bit_per_pixel,
  					  dsi->lanes);
  
-+	if (dsi->hs_rate > dsi->data_rate)
++	if (dsi->hs_rate && dsi->data_rate > dsi->hs_rate)
 +		dsi->data_rate = dsi->hs_rate;
 +
  	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
