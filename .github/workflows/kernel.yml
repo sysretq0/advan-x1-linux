@@ -173,8 +173,17 @@ jobs:
           CCACHE_BASEDIR: ${{ github.workspace }}
           CCACHE_NOHASHDIR: "true"
         run: |
+          set -o pipefail
           if [ "$USE_CCACHE" = true ]; then export CCACHE=1; else export CCACHE=0; fi
-          JOBS="$(nproc)" ./build/build-kernel.sh
+          JOBS="$(nproc)" ./build/build-kernel.sh 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Build initramfs
         timeout-minutes: 15
