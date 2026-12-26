@@ -38,81 +38,6 @@
 		constant-charge-current-max-microamp = <3000000>;
 	};
 
-	reserved-memory {
-		#address-cells = <2>;
-		#size-cells = <2>;
-		ranges;
-
-		/*
-		 * Bootloader ramoops window. The layout below (0xe0000 at
-		 * 0x48090000, 0x40000 console, 0x10000 pmsg, no ECC) is
-		 * confirmed on the running MT6789 Android system through
-		 * /proc/cmdline, /proc/iomem and /sys/fs/pstore. The console
-		 * log survives a normal reboot, so console-ramoops-0 is
-		 * available even when the previous boot did not panic.
-		 */
-		ramoops@48090000 {
-			compatible = "ramoops";
-			reg = <0 0x48090000 0 0xe0000>;
-			record-size = <0x1000>;
-			console-size = <0x40000>;
-			ftrace-size = <0x1000>;
-			pmsg-size = <0x10000>;
-			ecc-size = <0>;
-			no-map;
-		};
-
-		scp_share_mem: memory@8f000000 {
-			reg = <0 0x8f000000 0 0x7a0000>;
-			no-map;
-		};
-
-		scp_mem: memory@bf800000 {
-			reg = <0 0xbf800000 0 0x600000>;
-			no-map;
-		};
-
-		spm_mem: memory@77ff0000 {
-			reg = <0 0x77ff0000 0 0x10000>;
-			no-map;
-		};
-
-		md_c_smem: memory@8c000000 {
-			reg = <0 0x8c000000 0 0x16a0000>;
-			no-map;
-		};
-
-		md_nc_smem: memory@8e000000 {
-			reg = <0 0x8e000000 0 0xe10000>;
-			no-map;
-		};
-
-		md1_rom: memory@dc000000 {
-			reg = <0 0xdc000000 0 0x13f0000>;
-			no-map;
-		};
-
-		md_mem1: memory@ddc00000 {
-			reg = <0 0xddc00000 0 0x430000>;
-			no-map;
-		};
-
-		md_mem2: memory@de800000 {
-			reg = <0 0xde800000 0 0x2c4000>;
-			no-map;
-		};
-
-		md1_drdi: memory@e1400000 {
-			reg = <0 0xe1400000 0 0x80000>;
-			no-map;
-		};
-
-		md1_dsp: memory@e3200000 {
-			reg = <0 0xe3200000 0 0xe00000>;
-			no-map;
-		};
-	};
-
 	backlight_lcd: backlight-lcd {
 		compatible = "pwm-backlight";
 		pwms = <&disp_pwm0 0 39385>;
@@ -1335,4 +1260,65 @@
 		       "0", "-1", "0",
 		       "0", "0", "1";
 	status = "okay";
+};
+
+&reserved_memory {
+	/*
+	 * Bootloader ramoops window. The layout below (0xe0000 at
+	 * 0x48090000, 0x40000 console, 0x10000 pmsg, no ECC) is
+	 * confirmed on the running MT6789 Android system through
+	 * /proc/cmdline, /proc/iomem and /sys/fs/pstore. The console
+	 * log survives a normal reboot, so console-ramoops-0 is
+	 * available even when the previous boot did not panic.
+	 */
+	ramoops@48090000 {
+		compatible = "ramoops";
+		reg = <0 0x48090000 0 0xe0000>;
+		record-size = <0x1000>;
+		console-size = <0x40000>;
+		ftrace-size = <0x1000>;
+		pmsg-size = <0x10000>;
+		ecc-size = <0>;
+		no-map;
+	};
+
+	spm_mem: memory@77ff0000 {
+		reg = <0 0x77ff0000 0 0x10000>;
+		no-map;
+	};
+
+	md_c_smem: memory@8c000000 {
+		reg = <0 0x8c000000 0 0x16a0000>;
+		no-map;
+	};
+
+	md_nc_smem: memory@8e000000 {
+		reg = <0 0x8e000000 0 0xe10000>;
+		no-map;
+	};
+
+	md1_rom: memory@dc000000 {
+		reg = <0 0xdc000000 0 0x13f0000>;
+		no-map;
+	};
+
+	md_mem1: memory@ddc00000 {
+		reg = <0 0xddc00000 0 0x430000>;
+		no-map;
+	};
+
+	md_mem2: memory@de800000 {
+		reg = <0 0xde800000 0 0x2c4000>;
+		no-map;
+	};
+
+	md1_drdi: memory@e1400000 {
+		reg = <0 0xe1400000 0 0x80000>;
+		no-map;
+	};
+
+	md1_dsp: memory@e3200000 {
+		reg = <0 0xe3200000 0 0xe00000>;
+		no-map;
+	};
 };

@@ -3,24 +3,182 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
 Subject: [PATCH 15/27] arm64: dts: mediatek: add MT6789 SCP
 
-Describe the MT6789 SCP RV55, its reserved DRAM and shared-memory
-regions, and enable it on the Advan X1.
+Describe the MT6789 SCP RV55 and its reserved DRAM and shared-memory
+regions in the SoC reserved-memory node, keep the board reserved
+regions in an override of that node, and enable the SCP on the Advan X1.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 15 +++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 17 +++++++++++++++++
- 2 files changed, 32 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 130 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------------------------------------------------
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 33 +++++++++++++++++++++++++++++++++
+ 2 files changed, 98 insertions(+), 65 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 0083fbe7a..db9abc26b 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -47,6 +47,16 @@ ramoops@48090000 {
- 			no-map;
- 		};
+@@ -21,71 +21,6 @@
  
+ 	chosen {
+ 		stdout-path = "serial0";
+-	};
+-
+-	reserved-memory {
+-		#address-cells = <2>;
+-		#size-cells = <2>;
+-		ranges;
+-
+-		/*
+-		 * Bootloader ramoops window. The layout below (0xe0000 at
+-		 * 0x48090000, 0x40000 console, 0x10000 pmsg, no ECC) is
+-		 * confirmed on the running MT6789 Android system through
+-		 * /proc/cmdline, /proc/iomem and /sys/fs/pstore. The console
+-		 * log survives a normal reboot, so console-ramoops-0 is
+-		 * available even when the previous boot did not panic.
+-		 */
+-		ramoops@48090000 {
+-			compatible = "ramoops";
+-			reg = <0 0x48090000 0 0xe0000>;
+-			record-size = <0x1000>;
+-			console-size = <0x40000>;
+-			ftrace-size = <0x1000>;
+-			pmsg-size = <0x10000>;
+-			ecc-size = <0>;
+-			no-map;
+-		};
+-
+-		spm_mem: memory@77ff0000 {
+-			reg = <0 0x77ff0000 0 0x10000>;
+-			no-map;
+-		};
+-
+-		md_c_smem: memory@8c000000 {
+-			reg = <0 0x8c000000 0 0x16a0000>;
+-			no-map;
+-		};
+-
+-		md_nc_smem: memory@8e000000 {
+-			reg = <0 0x8e000000 0 0xe10000>;
+-			no-map;
+-		};
+-
+-		md1_rom: memory@dc000000 {
+-			reg = <0 0xdc000000 0 0x13f0000>;
+-			no-map;
+-		};
+-
+-		md_mem1: memory@ddc00000 {
+-			reg = <0 0xddc00000 0 0x430000>;
+-			no-map;
+-		};
+-
+-		md_mem2: memory@de800000 {
+-			reg = <0 0xde800000 0 0x2c4000>;
+-			no-map;
+-		};
+-
+-		md1_drdi: memory@e1400000 {
+-			reg = <0 0xe1400000 0 0x80000>;
+-			no-map;
+-		};
+-
+-		md1_dsp: memory@e3200000 {
+-			reg = <0 0xe3200000 0 0xe00000>;
+-			no-map;
+-		};
+ 	};
+ 
+ 	backlight_lcd: backlight-lcd {
+@@ -366,6 +301,7 @@
+ 			output-high;
+ 		};
+ 	};
++
+ };
+ 
+ &uart0 {
+@@ -520,3 +456,67 @@
+ 	};
+ };
+ 
++&scp {
++	status = "okay";
++};
++
++&reserved_memory {
++	/*
++	 * Bootloader ramoops window. The layout below (0xe0000 at
++	 * 0x48090000, 0x40000 console, 0x10000 pmsg, no ECC) is
++	 * confirmed on the running MT6789 Android system through
++	 * /proc/cmdline, /proc/iomem and /sys/fs/pstore. The console
++	 * log survives a normal reboot, so console-ramoops-0 is
++	 * available even when the previous boot did not panic.
++	 */
++	ramoops@48090000 {
++		compatible = "ramoops";
++		reg = <0 0x48090000 0 0xe0000>;
++		record-size = <0x1000>;
++		console-size = <0x40000>;
++		ftrace-size = <0x1000>;
++		pmsg-size = <0x10000>;
++		ecc-size = <0>;
++		no-map;
++	};
++
++	spm_mem: memory@77ff0000 {
++		reg = <0 0x77ff0000 0 0x10000>;
++		no-map;
++	};
++
++	md_c_smem: memory@8c000000 {
++		reg = <0 0x8c000000 0 0x16a0000>;
++		no-map;
++	};
++
++	md_nc_smem: memory@8e000000 {
++		reg = <0 0x8e000000 0 0xe10000>;
++		no-map;
++	};
++
++	md1_rom: memory@dc000000 {
++		reg = <0 0xdc000000 0 0x13f0000>;
++		no-map;
++	};
++
++	md_mem1: memory@ddc00000 {
++		reg = <0 0xddc00000 0 0x430000>;
++		no-map;
++	};
++
++	md_mem2: memory@de800000 {
++		reg = <0 0xde800000 0 0x2c4000>;
++		no-map;
++	};
++
++	md1_drdi: memory@e1400000 {
++		reg = <0 0xe1400000 0 0x80000>;
++		no-map;
++	};
++
++	md1_dsp: memory@e3200000 {
++		reg = <0 0xe3200000 0 0xe00000>;
++		no-map;
++	};
++};
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -201,6 +201,22 @@
+ 			     <GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH 0>,
+ 			     <GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH 0>;
+ 		clock-frequency = <13000000>;
++	};
++
++	reserved_memory: reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
 +		scp_share_mem: memory@8f000000 {
 +			reg = <0 0x8f000000 0 0x7a0000>;
 +			no-map;
@@ -30,31 +188,10 @@ index 0083fbe7a..db9abc26b 100644
 +			reg = <0 0xbf800000 0 0x600000>;
 +			no-map;
 +		};
-+
- 		spm_mem: memory@77ff0000 {
- 			reg = <0 0x77ff0000 0 0x10000>;
- 			no-map;
-@@ -366,6 +376,7 @@ pins-reset {
- 			output-high;
- 		};
  	};
-+
- };
  
- &uart0 {
-@@ -520,3 +531,7 @@ panel_in: endpoint {
- 	};
- };
- 
-+&scp {
-+	status = "okay";
-+};
-+
-diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 2837c5403..8d205c640 100644
---- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-+++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -871,5 +871,22 @@ smi_sub_common_u1: smi@1401c000 {
+ 	soc {
+@@ -874,5 +890,22 @@
  			clock-names = "apb", "smi", "gals0", "gals1";
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
  		};

@@ -9,15 +9,14 @@ Advan X1 with the sensorhub bus pinmux and mount matrix.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 23 +++++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 15 +++++++++++++++
- 2 files changed, 38 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 24 ++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 15 +++++++++++++++
+ 2 files changed, 39 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index db9abc26b..4c061d59d 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -377,6 +377,21 @@ pins-reset {
+@@ -302,6 +302,21 @@
  		};
  	};
  
@@ -39,7 +38,7 @@ index db9abc26b..4c061d59d 100644
  };
  
  &uart0 {
-@@ -535,3 +550,11 @@ &scp {
+@@ -460,6 +475,15 @@
  	status = "okay";
  };
  
@@ -51,11 +50,14 @@ index db9abc26b..4c061d59d 100644
 +		       "0", "0", "1";
 +	status = "okay";
 +};
++
+ &reserved_memory {
+ 	/*
+ 	 * Bootloader ramoops window. The layout below (0xe0000 at
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 8d205c640..98359fbc6 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -888,5 +888,20 @@ scp: scp@10500000 {
+@@ -907,5 +907,20 @@
  			status = "disabled";
  		};
  
