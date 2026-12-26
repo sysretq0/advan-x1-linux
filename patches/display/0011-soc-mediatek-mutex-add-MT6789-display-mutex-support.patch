@@ -1,10 +1,12 @@
-From 8d7b9520925947ce5c6e0418309e2c01a953ebb5 Mon Sep 17 00:00:00 2001
+From a9527cd9d6b6e8223c404280208059e96990d6cc Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
 Subject: [PATCH 11/33] soc: mediatek: mutex: add MT6789 display mutex support
 
-Add the MT6789 mutex data, with the module register at offset 0x30
-and the SOF register at 0x2c.
+Add the MT6789 mutex data, with the module registers at offset 0x30
+and 0x34 and the SOF register at 0x2c. The second module register is
+not used with the current component IDs, all below 32, but set it for
+completeness.
 
 The module IDs were verified live: MOD0 reads 0x167b7 with OVL0,
 OVL0_2L, RDMA0, COLOR0, CCORR0, AAL0, GAMMA0, POSTMASK0, DITHER0,
@@ -14,18 +16,19 @@ the EOF bit set.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/soc/mediatek/mtk-mutex.c | 50 ++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 50 insertions(+)
+ drivers/soc/mediatek/mtk-mutex.c | 52 ++++++++++++++++++++++++++++++++
+ 1 file changed, 52 insertions(+)
 
 diff --git a/drivers/soc/mediatek/mtk-mutex.c b/drivers/soc/mediatek/mtk-mutex.c
-index fb64312db..5fa8cafba 100644
+index fb64312db..4ca304331 100644
 --- a/drivers/soc/mediatek/mtk-mutex.c
 +++ b/drivers/soc/mediatek/mtk-mutex.c
-@@ -60,6 +60,27 @@
+@@ -60,6 +60,28 @@
  #define MT8186_MUTEX_MOD_DISP_DITHER0		10
  #define MT8186_MUTEX_MOD_DISP_RDMA1		17
  
 +#define MT6789_MUTEX0_MOD0			0x30
++#define MT6789_MUTEX0_MOD1			0x34
 +#define MT6789_MUTEX0_SOF0			0x2c
 +
 +#define MT6789_MUTEX_MOD_DISP_OVL0		0
@@ -49,7 +52,7 @@ index fb64312db..5fa8cafba 100644
  #define MT8186_MUTEX_SOF_SINGLE_MODE		0
  #define MT8186_MUTEX_SOF_DSI0			1
  #define MT8186_MUTEX_SOF_DPI0			2
-@@ -455,6 +476,34 @@ static const u8 mt8183_mutex_table_mod[MUTEX_MOD_IDX_MAX] = {
+@@ -455,6 +477,35 @@ static const u8 mt8183_mutex_table_mod[MUTEX_MOD_IDX_MAX] = {
  	[MUTEX_MOD_IDX_MDP_CCORR0] = MT8183_MUTEX_MOD_MDP_CCORR0,
  };
  
@@ -78,13 +81,14 @@ index fb64312db..5fa8cafba 100644
 +	.mutex_mod = mt6789_mutex_mod,
 +	.mutex_sof = mt6789_mutex_sof,
 +	.mutex_mod_reg = MT6789_MUTEX0_MOD0,
++	.mutex_mod1_reg = MT6789_MUTEX0_MOD1,
 +	.mutex_sof_reg = MT6789_MUTEX0_SOF0,
 +};
 +
  static const u8 mt8186_mutex_mod[DDP_COMPONENT_ID_MAX] = {
  	[DDP_COMPONENT_AAL0] = MT8186_MUTEX_MOD_DISP_AAL0,
  	[DDP_COMPONENT_CCORR] = MT8186_MUTEX_MOD_DISP_CCORR0,
-@@ -1136,6 +1185,7 @@ static int mtk_mutex_probe(struct platform_device *pdev)
+@@ -1136,6 +1187,7 @@ static int mtk_mutex_probe(struct platform_device *pdev)
  static const struct of_device_id mutex_driver_dt_match[] = {
  	{ .compatible = "mediatek,mt2701-disp-mutex", .data = &mt2701_mutex_driver_data },
  	{ .compatible = "mediatek,mt2712-disp-mutex", .data = &mt2712_mutex_driver_data },
@@ -92,7 +96,6 @@ index fb64312db..5fa8cafba 100644
  	{ .compatible = "mediatek,mt6795-disp-mutex", .data = &mt6795_mutex_driver_data },
  	{ .compatible = "mediatek,mt8167-disp-mutex", .data = &mt8167_mutex_driver_data },
  	{ .compatible = "mediatek,mt8173-disp-mutex", .data = &mt8173_mutex_driver_data },
-
 -- 
 2.47.3
 
