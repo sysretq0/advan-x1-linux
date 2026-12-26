@@ -1,4 +1,4 @@
-From 61f8d7703c3bd1df40e4acd5d28d24a9076a8b04 Mon Sep 17 00:00:00 2001
+From 0ddd2a1d3f3191c857fb1958d12bb16d7d4ba9e9 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
 Subject: [PATCH 07/33] clk: mediatek: add MT6789 mmsys clock driver
@@ -16,10 +16,11 @@ means that the gate is off.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/clk/mediatek/Kconfig         | 10 ++++
+ drivers/clk/mediatek/Kconfig         | 10 +++
  drivers/clk/mediatek/Makefile        |  1 +
- drivers/clk/mediatek/clk-mt6789-mm.c | 89 ++++++++++++++++++++++++++++++++++++
- 3 files changed, 100 insertions(+)
+ drivers/clk/mediatek/clk-mt6789-mm.c | 91 ++++++++++++++++++++++++++++
+ 3 files changed, 102 insertions(+)
+ create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
 
 diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
 index 7da958294..ef7cfe90d 100644
@@ -56,12 +57,14 @@ index 1cb83aa69..9ccdf4bbf 100644
  obj-$(CONFIG_COMMON_CLK_MT6795_MFGCFG) += clk-mt6795-mfg.o
 diff --git a/drivers/clk/mediatek/clk-mt6789-mm.c b/drivers/clk/mediatek/clk-mt6789-mm.c
 new file mode 100644
-index 000000000..a87ee90c4
+index 000000000..ef3aa8923
 --- /dev/null
 +++ b/drivers/clk/mediatek/clk-mt6789-mm.c
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,91 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
++ * Copyright (c) 2026 Diky Vinus <dikyvinus@gmail.com>
++ *
 + * MediaTek MT6789 MultiMedia (mmsys) clock gates.
 + *
 + * The gate bit positions were verified on the Advan X1 (MT6789) by
@@ -149,7 +152,6 @@ index 000000000..a87ee90c4
 +
 +MODULE_DESCRIPTION("MediaTek MT6789 MultiMedia clocks driver");
 +MODULE_LICENSE("GPL");
-
 -- 
 2.47.3
 
