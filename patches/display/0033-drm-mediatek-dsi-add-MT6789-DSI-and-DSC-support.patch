@@ -300,7 +300,7 @@ index 299a42c34..d1d489cff 100644
  static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  {
  	struct device *dev = dsi->host.dev;
-@@ -710,9 +790,16 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -710,9 +790,12 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  	}
  	bit_per_pixel = ret;
  
@@ -310,10 +310,6 @@ index 299a42c34..d1d489cff 100644
  
 +	if (dsi->hs_rate > dsi->data_rate)
 +		dsi->data_rate = dsi->hs_rate;
-+
-+	dev_info(dev, "dsi data_rate=%u link_pixelclock=%lu hs_rate=%lu lanes=%u dsc=%px dsc_bpp=%u format=%u\n",
-+		 dsi->data_rate, dsi->link_pixelclock, dsi->hs_rate, dsi->lanes,
-+		 dsi->dsc, dsi->dsc ? dsi->dsc->bits_per_pixel >> 4 : 0, dsi->format);
 +
  	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
  	if (ret < 0) {
