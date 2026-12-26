@@ -1,8 +1,34 @@
 # Display series mainline rework list
 
-No code changes in this document; it is the rework plan for the 41-patch
-`patches/display/` series plus the display DT patch in `patches/arm64-dts/`
-and the display power-domain gap in `patches/pmdomain/`.
+No code changes in this document; it is the rework plan for the display
+series plus the display DT patch in `patches/arm64-dts/` and the display
+power-domain gap in `patches/pmdomain/`. The patch numbers below refer to
+the pre-rework 41-patch series; see "Execution status" for the current
+34-patch numbering and what has been applied.
+
+## Execution status
+
+- **Step 1 (build break): done.** Moved the `mtk_dsi_get_dsc()` prototype,
+  implementation and DDP registration into the DSI patch (current
+  `display/0028`); `display/0023` no longer references it.
+- **Step 2 (mainline rebase): done, compile-verified.** Rebased the whole
+  series onto `a79543c10b2022bbe6bc557a4c2f945f3b959e9e`; dropped the
+  duplicate CW2217 driver patch because mainline now has that driver; kept
+  the CW2217 binding patch. Added `CONFIG_CRYPTO_DRBG` to the config
+  fragment because mainline makes `CRYPTO_USER_API_RNG` depend on it.
+  Kernel/DTB CI build passes on the rebased tree.
+- **Step 3 (DISP bus protection): done, source-verified.** Added
+  `pmdomain/0005` with the `MM_DISP` and `DISP` masks and
+  `MM_SET/CLR/STA1` offsets checked against the vendor `scpsys.h` and
+  `mtk-scpsys-mt6789.c` tables. Hardware behaviour is still untested.
+- **Step 4 (fallback compatibles): done, source-verified.** Display series
+  shrank from 41 to 34 patches. OVL, COLOR, CCORR, GAMMA, AAL, PWM and I2C
+  now use documented fallback pairs (`mt8192`/`mt8173`/`mt8192`/`mt8195`/
+  `mt8183`/`mt8183`/`mt8188`) and their driver patches were dropped.
+  Bindings, `arm64-dts/0012` and the I2C nodes added by `arm64-dts/0027`
+  were updated. RDMA keeps its dedicated driver data (`fifo_size=48992`).
+- **Step 5 (PHY): not started.** The locked-PLL early return remains; PHY
+  changes wait for `bl2_ext` display-init on/off testing.
 
 ## Comparison points
 
