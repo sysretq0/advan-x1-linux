@@ -1,7 +1,7 @@
 # Open work
 
 Snapshot: 2026-12-26, `rework/phase3-quirks`, base `a79543c10b20`.
-`series-lint` passes: 22 series, 125 patches, 33 of them display.
+`series-lint` passes: 22 series, 124 patches, 33 of them display.
 
 Tags: **[tree]** checked in the patches; **[docs]** carried over from older
 docs, not rechecked; **[report]** board result reported, not rerun here.
@@ -23,7 +23,7 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 - [x] Fix the AI disclosure in the cover letter and `submission.md`: check that
       "metadata/mechanical" also covers the code the tool wrote. [tree]
 - [x] Build every patch on its own (`bisect-build`); the default ref is now
-      `BASE`. All 125 patches build. [tree]
+      `BASE`. All 124 patches build. [tree]
 - [ ] Add verified `Fixes:` tags to the prep fixes `0001`-`0005`. [tree]
 - [x] Rerun `checkpatch --strict`, `dt_binding_check`, `dtbs_check` on the new
       base. [docs]

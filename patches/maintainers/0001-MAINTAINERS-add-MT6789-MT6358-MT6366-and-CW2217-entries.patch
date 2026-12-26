@@ -6,7 +6,7 @@ Subject: [PATCH] MAINTAINERS: add MT6789, MT6358/MT6366 and CW2217 entries
 Add MAINTAINERS entries for the new MT6789 clock, pinctrl,
 pmdomain, display, touch, SCP/sensorhub, audio-excluded support files,
 the MT6358/MT6366 PMIC eFuse and thermal drivers and bindings, and the
-CellWise CW2217 fuel gauge driver and binding.
+CellWise CW2217 fuel gauge driver.
 
 
 Depends on: all series above (MAINTAINERS entries for their new files).
@@ -22,8 +22,8 @@ the tool.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- MAINTAINERS | 43 +++++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 43 insertions(+)
+ MAINTAINERS | 42 ++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 42 insertions(+)
 
 diff --git a/MAINTAINERS b/MAINTAINERS
 index f5e41ccac..3425956e1 100644
@@ -55,7 +55,7 @@ index f5e41ccac..3425956e1 100644
  ARM/Mediatek USB3 PHY DRIVER
  M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
  L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)
-@@ -6235,6 +6254,13 @@ S:	Maintained
+@@ -6235,6 +6254,12 @@ S:	Maintained
  F:	Documentation/devicetree/bindings/power/supply/cw2015_battery.yaml
  F:	drivers/power/supply/cw2015_battery.c
  
@@ -63,7 +63,6 @@ index f5e41ccac..3425956e1 100644
 +M:	Diky Vinus <dikyvinus@gmail.com>
 +L:	linux-pm@vger.kernel.org
 +S:	Maintained
-+F:	Documentation/devicetree/bindings/power/supply/cellwise,cw2217.yaml
 +F:	drivers/power/supply/cw2217_battery.c
 +
  CEPH COMMON CODE (LIBCEPH)
