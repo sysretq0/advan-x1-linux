@@ -1,6 +1,3 @@
-# MT6789 patch application order.
-# Paths are relative to this directory. Cover letters are not applied.
-# Dependency-ordered: wave-1 bindings/drivers first; arm64-dts (DTS wave) last.
 clk/0001-dt-bindings-clock-mediatek-add-MT6789-clock-and-reset-IDs.patch
 clk/0002-dt-bindings-clock-mediatek-add-MT6789-clock-controllers.patch
 clk/0003-clk-mediatek-add-MT6789-apmixedsys-clock-driver.patch
@@ -15,7 +12,8 @@ pmdomain/0001-dt-bindings-power-mediatek-add-MT6789-power-domain-IDs.patch
 pmdomain/0002-dt-bindings-mfd-mediatek-add-MT6789-SCPSYS-compatible.patch
 pmdomain/0003-pmdomain-mediatek-add-MT6789-power-domains.patch
 pmdomain/0004-pmdomain-mediatek-add-MT6789-MFG-domain-supplies-and-bus-prote.patch
-pmdomain/0005-soc-mediatek-regulator-coupler-add-MT6789-support.patch
+pmdomain/0005-pmdomain-mediatek-add-MT6789-DISP-bus-protection.patch
+pmdomain/0006-soc-mediatek-regulator-coupler-add-MT6789-support.patch
 pwrap/0001-soc-mediatek-pwrap-skip-watchdog-source-and-init-on-arbiter-So.patch
 pwrap/0002-dt-bindings-soc-mediatek-pwrap-add-MT6789-compatible.patch
 pwrap/0003-soc-mediatek-pwrap-add-MT6789-support.patch
