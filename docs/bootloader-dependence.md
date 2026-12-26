@@ -22,7 +22,7 @@ states whether the fix belongs in the kernel or in U-Boot.
 | 7 | `patches/arm64-dts/0010-...:6-9` (watchdog node) | Bootloader may leave TOPRGU watchdog enabled; kernel node lets watchdog driver probe and kick it | Documented: hardware watchdog resets the board shortly after boot if the node/driver is absent | Kernel (node present); U-Boot could also stop/disable the watchdog |
 | 8 | `patches/display/0005-...` (DDP background input by topology) | Bootloader may leave the external background-colour input selected | A gated upstream block could stall the overlay; exact symptom `UNKNOWN` | Kernel (in series) |
 | 9 | (removed) OVL relay/probe takeover | No longer carried in the series | - | - |
-| 10 | `patches/display/0028-...` (PHY) | None: the locked-PLL handover was removed and the PHY always programs the PLL | Tested with `bl2_ext` display init on and off | Kernel (done) |
+| 10 | `patches/display/0025-...` (PHY) | None: the locked-PLL handover was removed and the PHY always programs the PLL | Tested with `bl2_ext` display init on and off | Kernel (done) |
 | 11 | DSI handover (mainline `12a1df6c091`) | Bootloader may hand over DSI in video mode | Mainline forces command mode at power-on. A forced reset after `bl2_ext` display init can still break the display | Kernel; bring-up known issue in `docs/display-bringup.md` |
 | 12 | `patches/power/0004-...:6-10` (bq25890 VINDPM) | Bootloader leaves charger in relative-to-VREG VINDPM mode; quirk selects absolute VINDPM (4.3 V/5 V, 8.2 V/9 V PD) | Without absolute mode, charger throttles input on cable droop because relative VINDPM moves with VREG (documented in message); if bootloader already programs absolute mode, the default-off quirk can be dropped | U-Boot charger init or kernel quirk; decide policy |
 | 13 | `patches/pwrap/0001-...:6-13,25-31,38-58` (skip `pwrap_init()` and watchdog-source writes on arbiter SoCs) | Arbiter SoCs rely on the bootloader-initialized PMIC wrapper; legacy `PWRAP_WRAP_EN/INIT_DONE2` path is skipped; watchdog-source registers absent (zero offset in old code) | Message says skipping avoids relying on bootloader and a zero-offset write; `pwrap/0003:17-19` says the wrapper "is already initialized by the bootloader, so the Linux init path that uses it does not run on this board." Cold boot without U-Boot wrapper init: PMIC/regulator access state is `UNKNOWN - needs board test` | U-Boot (keep wrapper/PMIC initialisation) and/or kernel implement WACS2 arbiter init; this is bootloader-owned state per the current tree |
@@ -31,7 +31,7 @@ states whether the fix belongs in the kernel or in U-Boot.
 | 16 | `patches/arm64-dts/0014-...:57-72`; `patches/touch/0001...:61,91`; `patches/touch/0002...:130,801`; `dts/mt6789-advan-x1.dts:1101` | Touch firmware `chipone/icnl9922c.bin` is a firmware-name property and kernel loads it (`request_firmware`); not a U-Boot-loaded state | If firmware file is missing from rootfs, touch probe/firmware upload fails; bootloader need not load it | Kernel/rootfs packaging (not U-Boot) |
 | 17 | `patches/arm64-dts/0006-...:25-28`; `dts/mt6789-advan-x1.dts:76` (SPM/VREF `spm_mem` at `0x77ff0000`) | Reserved for SPM firmware loaded/protected by bootloader | Kernel reserves range; if U-Boot/SMP firmware not loaded, SPM functionality absent (no consumer in this series); collision avoided by `no-map` | U-Boot owns firmware; kernel reservation stays |
 | 18 | Prerequisite firmware/reserved regions not loaded by kernel: SPM/DPM/modem regions (#5, #15, #17) | U-Boot loads SPM, DPM and modem firmware before Linux (`README.md`) | No kernel driver here consumes them; if absent, corresponding coprocessors do not run; no kernel error path in this tree | U-Boot |
-| 19 | `patches/display/0036-...`, `patches/arm64-dts/0012-...` (TPS65132) | Bias enable GPIOs may be low at probe | Driver syncs the GPIO state and polls for I2C wakeup; DT has `regulator-boot-on`; no dedicated `output-high` pinctrl state | Kernel (in series) |
+| 19 | `patches/display/0032-...`, `patches/arm64-dts/0012-...` (TPS65132) | Bias enable GPIOs may be low at probe | Driver syncs the GPIO state and polls for I2C wakeup; DT has `regulator-boot-on`; no dedicated `output-high` pinctrl state | Kernel (in series) |
 
 ## Places that deliberately remove bootloader dependence
 
@@ -57,5 +57,5 @@ states whether the fix belongs in the kernel or in U-Boot.
 4. Charger VINDPM: kernel quirk compensates for bootloader-left relative
    mode (`power/0004`); decide whether U-Boot should set absolute VINDPM and
    the quirk be dropped.
-5. TPS65132 bias and panel exit sequence are handled in `display/0036` and
-   `display/0030`; board pinctrl state is open in `docs/TODO.md`.
+5. TPS65132 bias and panel exit sequence are handled in `display/0032` and
+   `display/0026`; board pinctrl state is open in `docs/TODO.md`.

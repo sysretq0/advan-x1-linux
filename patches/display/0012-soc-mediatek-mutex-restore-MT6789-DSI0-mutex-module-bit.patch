@@ -1,7 +1,7 @@
 From 3586a35000360e9000e846a38c37b9510df792e9 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:41:40 +0000
-Subject: [PATCH 12/37] soc: mediatek: mutex: restore MT6789 DSI0 mutex module bit
+Subject: [PATCH 12/33] soc: mediatek: mutex: restore MT6789 DSI0 mutex module bit
 
 On MediaTek MT6789, cold power-on of MT6789_POWER_DOMAIN_DISP after
 s2idle system suspend resets DISP_MUTEX0 and MMSYS registers to 0x0,

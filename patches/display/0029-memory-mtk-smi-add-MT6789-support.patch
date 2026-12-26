@@ -1,7 +1,7 @@
 From 51360490fd4a9ec8b0f4ddd83eadc2e30f3bfc07 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:39:49 +0000
-Subject: [PATCH 33/37] memory: mtk-smi: add MT6789 SMI support
+Subject: [PATCH 29/33] memory: mtk-smi: add MT6789 SMI support
 
 Add MT6789 SMI common and larb platform data including GALS support,
 MMU bus selection mask and the per-port outstanding request depth

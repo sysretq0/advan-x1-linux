@@ -22,7 +22,7 @@ listed in [`TODO.md`](TODO.md).
 | ufs | 0001 | MT6789 UFS host binding (DTS is in arm64-dts) |
 | watchdog | 0001 | MTK watchdog MT6789 compatible (DTS is in arm64-dts) |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
-| display | 0001-0037 | MT6789 display pipeline: prep fixes, bindings, mmsys/mutex, mmsys clk driver, DRM/KMS DDP/DSC components, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
+| display | 0001-0033 | MT6789 display pipeline: prep fixes, bindings, mmsys/mutex, mmsys clk driver, DRM/KMS DDP/DSC components, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
 | spi | 0001-0002 | MT6789 SPI binding and driver data |
 | touch | 0001-0002 | Chipone ICNL9922C SPI TDDI binding and driver |
 | scp | 0001-0002 | MT6789 SCP RV55 remoteproc binding and driver |

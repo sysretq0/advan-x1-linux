@@ -16,7 +16,7 @@ the current base; a retest result for this issue is not recorded.
 ## Status
 
 Base: `a79543c10b2022bbe6bc557a4c2f945f3b959e9e`.
-`patches/display/` holds 37 patches; the DT half is in `patches/arm64-dts/`.
+`patches/display/` holds 33 patches; the DT half is in `patches/arm64-dts/`.
 
 - Board boots to the Plasma Mobile desktop on the rebased series; screen
   off/on works (board reports).

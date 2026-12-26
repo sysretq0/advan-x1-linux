@@ -1,7 +1,7 @@
 From b4a76acf4f7fa08926a54ce71f213e01b47c105a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:40:44 +0000
-Subject: [PATCH 34/37] memory: mtk-smi: support MT6789 2x1 SMI sub-commons
+Subject: [PATCH 30/33] memory: mtk-smi: support MT6789 2x1 SMI sub-commons
 
 On MediaTek MT6789, smi_common (14002000.smi) routes display traffic
 through two 2x1 SMI sub-commons (1401b000.smi and 1401c000.smi) inside
