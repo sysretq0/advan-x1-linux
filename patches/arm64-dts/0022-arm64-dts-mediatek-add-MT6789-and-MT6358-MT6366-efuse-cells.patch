@@ -1,7 +1,8 @@
-From 1e0317e54ae2953288132c1b1d70a81f79a61881 Mon Sep 17 00:00:00 2001
+From cd60ba9857ac48815ef48ea317ac2b1d8c9f1493 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 22/27] arm64: dts: mediatek: add MT6789 and MT6358/MT6366 efuse cells
+Subject: [PATCH 22/27] arm64: dts: mediatek: add MT6789 and MT6358/MT6366
+ efuse cells
 
 Describe the MT6789 efuse NVMEM cells used by mtk-socinfo
 (socinfo-data1 at 0x4c, socinfo-data2 at 0x50) and the LVTS calibration
@@ -11,23 +12,15 @@ the PMIC thermal driver.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 14 ++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 13 +++++++++++++
  arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 12 ++++++++++++
- 2 files changed, 26 insertions(+)
+ 2 files changed, 25 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 3e78964f7..b2ee2f72a 100644
+index 3e78964f7..786f5ea67 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -113,6 +113,7 @@ vibrator {
- 		max-microvolt = <3300000>;
- 	};
- 
-+		nvmem-cells = <&mt6366_thermal_efuse>;
- };
- 
- &pwrap {
-@@ -351,6 +352,19 @@ pmic_adc: adc {
+@@ -351,6 +351,19 @@ pmic_adc: adc {
  			#io-channel-cells = <1>;
  		};
  
@@ -48,7 +41,7 @@ index 3e78964f7..b2ee2f72a 100644
  			compatible = "mediatek,mt6366-keys", "mediatek,mt6358-keys";
  			mediatek,long-press-mode = <1>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 52585ba78..dae513f5d 100644
+index 2710350fc..37b5407b3 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -450,6 +450,18 @@ efuse: efuse@11c10000 {
@@ -70,7 +63,6 @@ index 52585ba78..dae513f5d 100644
  		};
  
  		spi0: spi@1100a000 {
-
 -- 
 2.47.3
 

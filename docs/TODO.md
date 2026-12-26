@@ -22,9 +22,8 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 - [x] Fix the cover letter: I2C and PWM driver patches no longer exist. [tree]
 - [x] Fix the AI disclosure in the cover letter and `submission.md`: check that
       "metadata/mechanical" also covers the code the tool wrote. [tree]
-- [ ] Build every patch on its own (`bisect-build`); the default ref is now
-      `BASE`. Fails at `arm64-dts/0013` and `0022`: each introduces DTS lines
-      for a node/property completed only by the following patch. [tree]
+- [x] Build every patch on its own (`bisect-build`); the default ref is now
+      `BASE`. All 125 patches build. [tree]
 - [ ] Add verified `Fixes:` tags to the prep fixes `0001`-`0005`. [tree]
 - [x] Rerun `checkpatch --strict`, `dt_binding_check`, `dtbs_check` on the new
       base. [docs]

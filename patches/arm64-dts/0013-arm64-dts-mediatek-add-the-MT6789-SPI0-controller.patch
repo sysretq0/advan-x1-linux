@@ -1,4 +1,4 @@
-From d989d3578da59994e5310b152255e1a23d65127c Mon Sep 17 00:00:00 2001
+From 85614299ebfc648b30bb140a32c5073d2a1a165a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
 Subject: [PATCH 13/27] arm64: dts: mediatek: add the MT6789 SPI0 controller
@@ -9,12 +9,12 @@ Advan X1 board.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 10 ++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts |  9 +++++++++
  arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 13 +++++++++++++
- 2 files changed, 23 insertions(+)
+ 2 files changed, 22 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 7ef5db244..8383e8ae6 100644
+index 7ef5db244..a5be8b79e 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -344,6 +344,15 @@ pins {
@@ -33,16 +33,8 @@ index 7ef5db244..8383e8ae6 100644
  };
  
  &uart0 {
-@@ -351,6 +360,7 @@ &uart0 {
- 	pinctrl-0 = <&uart0_pins>;
- };
- 
-+	pinctrl-0 = <&spi0_pins>;
- &ufs {
- 	vcc-supply = <&mt6366_vemc_reg>;
- 	status = "okay";
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 227c9acbf..5e3656a5e 100644
+index 01bc31028..3925b9406 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -427,6 +427,19 @@ mfgcfg: clock-controller@13fbf000 {
@@ -65,7 +57,6 @@ index 227c9acbf..5e3656a5e 100644
  		uart0: serial@11002000 {
  			compatible = "mediatek,mt6577-uart";
  			reg = <0 0x11002000 0 0x1000>;
-
 -- 
 2.47.3
 

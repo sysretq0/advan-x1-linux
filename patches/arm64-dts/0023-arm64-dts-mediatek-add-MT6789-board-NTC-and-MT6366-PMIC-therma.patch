@@ -1,7 +1,8 @@
-From ed9445848e9d3228aca9f16a55ae4d5543578c71 Mon Sep 17 00:00:00 2001
+From 1abc0b55562d53d695407366f06e75fcb9fc854b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 23/27] arm64: dts: mediatek: add MT6789 board NTC and MT6366 PMIC thermal sensors
+Subject: [PATCH 23/27] arm64: dts: mediatek: add MT6789 board NTC and MT6366
+ PMIC thermal sensors
 
 Wire board NTC channels 0 and 1 to generic-adc-thermal sensors and
 thermal zones, describe the MT6366 PMIC thermal sensor, and connect the
@@ -11,11 +12,11 @@ zones.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 181 +++++++++++++++++++++++
- 1 file changed, 181 insertions(+)
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 182 ++++++++++++++++++
+ 1 file changed, 182 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index b2ee2f72a..ca36bf5ab 100644
+index 786f5ea67..ca36bf5ab 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -5,6 +5,7 @@
@@ -34,7 +35,7 @@ index b2ee2f72a..ca36bf5ab 100644
  	vibrator {
  		compatible = "regulator-haptic";
  		haptic-supply = <&mt6366_vibr_reg>;
-@@ -113,7 +115,185 @@ vibrator {
+@@ -113,6 +115,185 @@ vibrator {
  		max-microvolt = <3300000>;
  	};
  
@@ -45,7 +46,7 @@ index b2ee2f72a..ca36bf5ab 100644
 +			      <&pmic_adc MT6358_AUXADC_VPROC_TEMP>,
 +			      <&pmic_adc MT6358_AUXADC_VGPU_TEMP>;
 +		io-channel-names = "pmu", "vcore", "vproc", "vgpu";
- 		nvmem-cells = <&mt6366_thermal_efuse>;
++		nvmem-cells = <&mt6366_thermal_efuse>;
 +		nvmem-cell-names = "calibration";
 +		#thermal-sensor-cells = <1>;
 +	};
@@ -220,7 +221,7 @@ index b2ee2f72a..ca36bf5ab 100644
  };
  
  &pwrap {
-@@ -365,6 +545,7 @@ mt6366_thermal_efuse: thermal-cali@40 {
+@@ -364,6 +545,7 @@ mt6366_thermal_efuse: thermal-cali@40 {
  				};
  			};
  		};
@@ -228,7 +229,6 @@ index b2ee2f72a..ca36bf5ab 100644
  		keys {
  			compatible = "mediatek,mt6366-keys", "mediatek,mt6358-keys";
  			mediatek,long-press-mode = <1>;
-
 -- 
 2.47.3
 

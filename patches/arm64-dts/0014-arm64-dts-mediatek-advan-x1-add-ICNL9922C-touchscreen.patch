@@ -1,7 +1,8 @@
-From ea082c16267638d648ef41ed3daaa26248ccd5b1 Mon Sep 17 00:00:00 2001
+From aabda3cd4d81058923458a7cf117fe7dfcc54c06 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 14/27] arm64: dts: mediatek: advan-x1: add ICNL9922C touchscreen
+Subject: [PATCH 14/27] arm64: dts: mediatek: advan-x1: add ICNL9922C
+ touchscreen
 
 Enable the Chipone ICNL9922C touchscreen on SPI0 of the Advan X1
 board, including its SPI and touch pinctrl states, reset/interrupt
@@ -10,12 +11,12 @@ wiring, panel link and firmware name.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 35 ++++++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         |  1 +
- 2 files changed, 36 insertions(+)
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 36 +++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      |  1 +
+ 2 files changed, 37 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 8383e8ae6..0083fbe7a 100644
+index a5be8b79e..0083fbe7a 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -344,6 +344,7 @@ pins {
@@ -45,13 +46,13 @@ index 8383e8ae6..0083fbe7a 100644
  };
  
  &uart0 {
-@@ -360,7 +373,29 @@ &uart0 {
+@@ -360,6 +373,29 @@ &uart0 {
  	pinctrl-0 = <&uart0_pins>;
  };
  
 +&spi0 {
 +	pinctrl-names = "default";
- 	pinctrl-0 = <&spi0_pins>;
++	pinctrl-0 = <&spi0_pins>;
 +	status = "okay";
 +
 +	touchscreen@0 {
@@ -76,7 +77,7 @@ index 8383e8ae6..0083fbe7a 100644
  	vcc-supply = <&mt6366_vemc_reg>;
  	status = "okay";
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 5e3656a5e..2837c5403 100644
+index 3925b9406..53e7ace5b 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -440,6 +440,7 @@ spi0: spi@1100a000 {
@@ -87,7 +88,6 @@ index 5e3656a5e..2837c5403 100644
  		uart0: serial@11002000 {
  			compatible = "mediatek,mt6577-uart";
  			reg = <0 0x11002000 0 0x1000>;
-
 -- 
 2.47.3
 
