@@ -4,9 +4,8 @@ The MT6789 work is split into 22 self-contained series under `patches/`.
 Multi-patch series carry a cover letter (`0000-cover-letter.patch`) and
 `[PATCH N/M]` numbering; single-patch series have no cover letter and use
 `[PATCH]`.  Cover letters are documentation only and are not listed in
-`patches/series`.  All series are based on the pinned upstream base
-**Linux v7.4-rc6** (`292ac9b693fa0ccb541abb54c60a8507507ce364`, recorded in
-`BASE`).
+`patches/series`.  All series are based on mainline commit
+`a79543c10b2022bbe6bc557a4c2f945f3b959e9e` (recorded in `BASE`).
 
 Wave-1 series contain DT bindings and driver changes.  Every DTS patch lives
 in `arm64-dts/`, which is applied last (wave 2) after all headers and
@@ -19,12 +18,12 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | :--- | :--- | :--- | :--- |
 | 1 | `clk/` | 8 | clock providers (incl. MFGCFG) and reset IDs |
 | 2 | `pinctrl/` | 2 | pin controller |
-| 3 | `pmdomain/` | 5 | SCPSYS power-domain bindings/drivers, MFG supplies and regulator coupler |
+| 3 | `pmdomain/` | 6 | SCPSYS power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
 | 4 | `pwrap/` | 4 | PMIC wrapper arbiter fix, MT6789 pwrap and MT6366 PMIC |
 | 5 | `ufs/` | 1 | UFS host binding (DTS is in `arm64-dts`) |
 | 6 | `watchdog/` | 1 | MTK watchdog binding (DTS is in `arm64-dts`) |
 | 7 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match (DTS is in `arm64-dts`) |
-| 8 | `display/` | 34 | display pipeline: 4 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, I2C/PWM/SMI/IOMMU/GCE |
+| 8 | `display/` | 37 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
 | 9 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 10 | `touch/` | 2 | Chipone ICNL9922C SPI TDDI binding and driver |
 | 11 | `scp/` | 2 | MT6789 SCP RV55 remoteproc binding and driver |
@@ -36,7 +35,7 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | 17 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
 | 18 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
 | 19 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
-| 20 | `power/` | 12 | Southchip prefix, SC89601A binding/quirk/chip-data patches and CW2217 fuel gauge |
+| 20 | `power/` | 11 | Southchip prefix, SC89601A binding/quirk/chip-data patches and CW2217 fuel gauge |
 | 21 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
 | 22 | `arm64-dts/` | 27 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
 
@@ -312,65 +311,30 @@ git send-email --dry-run \
 `git send-email` asks for the SMTP password unless it is in a credential
 store. Use `--smtp-server` to test against a local MTA instead.
 
-## Review fixes and deferred follow-ups
+## Verification on the current base
 
-The `mainline-next` branch is based on pinned upstream **v7.4-rc6**
-(`292ac9b693fa0ccb541abb54c60a8507507ce364`, recorded in `BASE`):
+- `scripts/series-lint` passes (22 series, 129 patches).
+- Kernel and DTB CI build passed after the rebase.
+- Not rerun since the rebase: `checkpatch --strict`, `dt_binding_check`,
+  `dtbs_check`, and a build of each patch on its own.
 
-- All 126 patches apply cleanly to v7.4-rc6; every cover-letter footer and
-  single-patch `base-commit:` trailer records `BASE`.  Multi-patch series have
-  a cover letter and `[PATCH N/M]` numbering; single-patch series use
-  `[PATCH]` and have no cover letter.
-- Mechanical Phase 1 changes: CoreShift-authored patch headers were changed
-  to the canonical Diky Vinus identity, deprecated `GPL-2.0` SPDX identifiers
-  in three new files were changed to `GPL-2.0-only`, the long power DTS
-  subject was shortened, and `scripts/series-lint` was added and wired into
-  CI.
-- The display series was consolidated from 61 incremental patches into 35
-  coherent per-component patches (34 driver/binding patches in `display/` plus
-  the DTS patch moved to `arm64-dts`).  Fixups (DSI takeover/shadow/ULPS/D-PHY
-  quirks, DDP quirk data, gamma LUT size) are folded into the component
-  patches that introduce the code.
-- All DTS patches live in `arm64-dts`, which is applied last (wave 2) after
-  every wave-1 header/compatible has landed.  The old `cpufreq` DTS-only
-  series is folded into `arm64-dts`; SCPSYS, PMIC, UFS, GPU, watchdog, display,
-  SPI, touch, SCP/sensorhub, AUXADC, keys/keypad/haptic, efuse cells, thermal,
-  LEDs, LVTS, CPU DVFS and charging DTS companions were moved out of their
-  driver series into `arm64-dts`.  Fixups (UFS MCQ/clock table, 32 kHz
-  oscillator, sensorhub split, etc.) are folded into the patch that introduces
-  the node.
-- The old `iio` VCDT fix is merged into `adc`; `input` owns PMIC keys, keypad
-  and haptic; `maintainers` holds the MAINTAINERS additions for all files.
-- The earlier review fixes (eFuse endian/layout handling, binding example
-  fixes, bq25890 per-chip quirk split, CW2217 profile-size validation,
-  `Fixes:`/`Cc: stable` tags on the MT6358 VCDT and long-press reset fixes,
-  LVTS per-SoC infrastructure split, thermal calibration documentation) are
-  retained in the rebuilt series.
-- Audio bring-up remains on `bringup/audio` and is not part of this branch.
-
-Intentionally deferred because they need rework or design decisions:
-
-- Thermal/tree cleanup: decide whether the monitor-only board-NTC and PMIC
-  zones (`arm64-dts` patch 0023) need trips (they currently log `No trip points
-  found`) using hardware-backed limits, and sort the `soc` children in
-  `mt6789.dtsi` by unit-address — a mainline node-ordering convention
-  reviewers will ask for (the nodes are currently grouped by subsystem, not
-  by address).
-- Resolve the MediaTek provenance noted below.
+Authoring: `From:` and `Signed-off-by:` are
+`Diky Vinus <dikyvinus@gmail.com>`; existing files keep their copyrights.
+Open items are in [`TODO.md`](TODO.md).
 
 ## AI-assistance policy
 
-The pinned base documents both AI-assistant and tool-generated-content rules.
+The kernel documents both AI-assistant and tool-generated-content rules.
 This series follows them:
 
-- `Documentation/process/coding-assistants.rst:34-41` (v7.4-rc6):
+- `Documentation/process/coding-assistants.rst`:
   "AI agents MUST NOT add Signed-off-by tags. Only humans can legally certify
   the Developer Certificate of Origin (DCO). The human submitter is
   responsible for: Reviewing all AI-generated code ... Adding their own
   Signed-off-by tag to certify the DCO ... Taking full responsibility for the
   contribution."  No Signed-off-by was added by the AI tool; all Signed-off-by
   tags remain the human author's Diky Vinus identity.
-- `Documentation/process/generated-content.rst:72-83` (v7.4-rc6):
+- `Documentation/process/generated-content.rst`:
   "when making a contribution, be transparent about the origin of content in
   cover letters and changelogs. You can be more transparent by adding
   information like this: - What tools were used? ... - Which portions of the
@@ -385,8 +349,7 @@ This series follows them:
 ## Vendor-derived files for provenance review
 
 List only; provenance and permission are not resolved here.  Phase 2 detailed
-reports are in `docs/provenance.md`, `docs/bootloader-dependence.md` and
-`docs/suspend-readiness.md`.
+reports are in `docs/provenance.md` and `docs/bootloader-dependence.md`.
 
 Files carrying MediaTek copyright notices:
 
@@ -413,17 +376,11 @@ tables, sequences or device-tree values:
 - `drivers/phy/mediatek/phy-mtk-mipi-dsi.h`
 - `drivers/gpu/drm/mediatek/mtk_dsi.c`
 - `drivers/gpu/drm/mediatek/mtk_ddp_comp.c`
-- `drivers/gpu/drm/mediatek/mtk_disp_ovl.c`
-- `drivers/gpu/drm/mediatek/mtk_disp_color.c`
 - `drivers/gpu/drm/mediatek/mtk_disp_rdma.c`
-- `drivers/gpu/drm/mediatek/mtk_disp_gamma.c`
-- `drivers/gpu/drm/mediatek/mtk_disp_aal.c`
-- `drivers/gpu/drm/mediatek/mtk_disp_ccorr.c`
 - `drivers/i2c/busses/i2c-mt65xx.c`
 - `drivers/memory/mtk-smi.c`
 - `drivers/mailbox/mtk-cmdq-mailbox.c`
 - `include/dt-bindings/gce/mt6789-gce.h`
-- `include/linux/phy/phy-mipi-dphy.h`
 - `drivers/soc/mediatek/mtk-pmic-wrap.c`
 - `drivers/pmdomain/mediatek/mtk-pm-domains.c`
 - `drivers/input/touchscreen/chipone_icnl9922c.c`
@@ -439,38 +396,11 @@ provenance statement in the patch message:
 
 ## Pre-send checklist
 
-- [x] `patches/series` applies cleanly to pinned v7.4-rc6
-      (`292ac9b693fa0ccb541abb54c60a8507507ce364`, `BASE`); the final MT6789
-      DTS is byte-identical to `dts/`.  The final applied tree differs from the
-      previous `main` tree only in the three `GPL-2.0` -> `GPL-2.0-only` SPDX
-      identifier lines required by Phase 1.
-- [x] Every multi-patch series has a cover letter with fresh diffstats and
-      `[PATCH N/M]` numbering; single-patch series use `[PATCH]` without a
-      cover letter; `scripts/series-lint` passes.
-- [x] Every patch has a human `Signed-off-by:` and the AI-policy
-      `AI-assisted:` trailer; no AI tool added a `Signed-off-by:`.
-- [x] `checkpatch --strict` with full history reports 0 errors for all 126
-      patches; the only warnings are 31 CI-ignored `FILE_PATH_CHANGES`
-      MAINTAINERS questions (the MAINTAINERS series is sent last), and the
-      remaining CHECKs are documented in CI logs.
-- [ ] Re-run `dt_binding_check` and `dtbs_check` on a machine with dtschema
-      before sending for the newly added PMIC/thermal/power bindings and DTS
-      patches (`input`, `adc`, `nvmem`, `thermal`, `lvts`, `leds`, `power`,
-      `display`, `arm64-dts`, etc.); the earlier pass did not cover every
-      newly added binding.  The CI `dtbs_check` step covers every
-      `mediatek/*.dts` board and `dt_binding_check` covers the bindings changed
-      by the applied diff once the workflow runs.
-- [x] The board boots from a healthy rootfs. Display, touch and the SCP RV55
-      sensorhub are hardware-verified and working; the display series boots
-      the Gentoo f2fs rootfs to the Plasma Mobile desktop with correct colour
-      (the 1024-entry gamma LUT is part of `display/0025`). The SCP/sensorhub
-      series still needs upstream cleanup before it is ready to send. The
-      small-peripheral stack is hardware-verified: bringup-check reports
-      30 passed / 0 failed / 2 skipped (`evtest` missing; keys tested
-      manually), including PMIC/AP AUXADC, PMIC eFuse calibration, MT6789
-      efuse/socinfo, 13 LVTS zones, CPU DVFS, AW3641E LED flash/torch, CW2217
-      gauge, SC89601A charger, RT1711H Type-C/USB-C charging and
-      `regulator-haptic` vibration.
+- [ ] Series applies to `BASE` and the final DTS matches `dts/`.
+- [ ] Every patch builds on its own.
+- [ ] `checkpatch --strict`, `dt_binding_check` and `dtbs_check` pass on this
+      base.
+- [x] `scripts/series-lint` passes.
 - [ ] bq25890 unwind paths are not runtime-tested: the probe-unwind and
       devres/notifier cleanup paths need the fault-injection run described in
       the unmerged `origin/debug/bq25890-unwind` branch (`debug/bq25890/procedure.md`).
