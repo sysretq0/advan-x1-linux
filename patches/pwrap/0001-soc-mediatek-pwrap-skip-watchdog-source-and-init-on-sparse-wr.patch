@@ -1,43 +1,48 @@
 From 36547ab02852211457c40ca8b5cc46f9a5dc2b63 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 13:58:50 +0000
-Subject: [PATCH 01/04] soc: mediatek: pwrap: skip watchdog source and init on arbiter SoCs
+Subject: [PATCH 01/04] soc: mediatek: pwrap: skip watchdog source and init on sparse wrappers
 
-Arbiter SoCs do not expose the legacy PWRAP_WRAP_EN/INIT_DONE2
-initialization path or the watchdog source registers. Skip the
-watchdog-source writes and pwrap_init() on those SoCs instead of
-relying on the bootloader and writing through a zero register offset.
+The sparse MT6789 wrapper has no legacy PWRAP_WRAP_EN/INIT_DONE2
+initialization path or watchdog source registers in its register map.
+Skip pwrap_init() and the watchdog-source writes for such wrappers
+instead of relying on the bootloader and writing through zero register
+offsets. Arbiter SoCs with a full register map keep their existing
+initialization and watchdog paths.
 
-This also makes the sparse MT6789 register map safe: it has no
+This makes the sparse MT6789 register map safe: it has no
 PWRAP_WDT_SRC_EN entry, so the previous unconditional write landed at
 offset 0, overlapping PWRAP_INIT_DONE2.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/soc/mediatek/mtk-pmic-wrap.c | 21 ++++++++++++---------
- 1 file changed, 12 insertions(+), 9 deletions(-)
+ drivers/soc/mediatek/mtk-pmic-wrap.c | 21 +++++++++++++--------
+ 1 file changed, 13 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/soc/mediatek/mtk-pmic-wrap.c b/drivers/soc/mediatek/mtk-pmic-wrap.c
-index 11f6f30b9..bdc0f909a 100644
 --- a/drivers/soc/mediatek/mtk-pmic-wrap.c
 +++ b/drivers/soc/mediatek/mtk-pmic-wrap.c
-@@ -2553,7 +2553,8 @@ static int pwrap_probe(struct platform_device *pdev)
+@@ -83,6 +83,7 @@
+ #define PWRAP_CAP_INT1_EN	BIT(3)
+ #define PWRAP_CAP_WDT_SRC1	BIT(4)
+ #define PWRAP_CAP_ARB		BIT(5)
++#define PWRAP_CAP_SPARSE	BIT(6)
+ #define PWRAP_CAP_ARB_MT8186	BIT(8)
+ 
+ /* defines for slave device wrapper registers */
+@@ -2553,7 +2554,8 @@ static int pwrap_probe(struct platform_device *pdev)
  	 * The PMIC could already be initialized by the bootloader.
  	 * Skip initialization here in this case.
  	 */
 -	if (!pwrap_readl(wrp, PWRAP_INIT_DONE2)) {
-+	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_ARB) &&
++	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_SPARSE) &&
 +	    !pwrap_readl(wrp, PWRAP_INIT_DONE2)) {
  		ret = pwrap_init(wrp);
  		if (ret)
  			return dev_err_probe(wrp->dev, ret, "init failed\n");
-@@ -2571,16 +2572,18 @@ static int pwrap_probe(struct platform_device *pdev)
- 				     "initialization isn't finished\n");
- 
- 	/* Initialize watchdog, may not be done by the bootloader */
--	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_ARB))
-+	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_ARB)) {
+@@ -2574,13 +2576,16 @@ static int pwrap_probe(struct platform_device *pdev)
+ 	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_ARB))
  		pwrap_writel(wrp, 0xf, PWRAP_WDT_UNIT);
  
 -	/*
@@ -47,6 +52,7 @@ index 11f6f30b9..bdc0f909a 100644
 -	pwrap_writel(wrp, wrp->master->wdt_src, PWRAP_WDT_SRC_EN);
 -	if (HAS_CAP(wrp->master->caps, PWRAP_CAP_WDT_SRC1))
 -		pwrap_writel(wrp, wrp->master->wdt_src, PWRAP_WDT_SRC_EN_1);
++	if (!HAS_CAP(wrp->master->caps, PWRAP_CAP_SPARSE)) {
 +		/*
 +		 * Since STAUPD was not used on mt8173 platform,
 +		 * so STAUPD of WDT_SRC which should be turned off
@@ -62,4 +68,3 @@ index 11f6f30b9..bdc0f909a 100644
 
 -- 
 2.47.3
-
