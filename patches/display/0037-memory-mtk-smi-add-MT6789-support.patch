@@ -10,8 +10,8 @@ table.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/memory/mtk-smi.c | 44 +++++++++++++++++++++++++++++++++++++++
- 1 file changed, 44 insertions(+)
+ drivers/memory/mtk-smi.c | 45 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 45 insertions(+)
 
 diff --git a/drivers/memory/mtk-smi.c b/drivers/memory/mtk-smi.c
 index 66bc2289f..710e3ad41 100644
@@ -53,13 +53,14 @@ index 66bc2289f..710e3ad41 100644
  static const u8 mtk_smi_larb_mt6893_ostd[][SMI_LARB_PORT_NR_MAX] = {
  	[0] = {0x2, 0x6, 0x2, 0x2, 0x2, 0x28, 0x18, 0x18, 0x1, 0x1, 0x1, 0x8,
  	       0x8, 0x1, 0x3f},
-@@ -522,6 +551,12 @@ static const struct mtk_smi_larb_gen mtk_smi_larb_mt6779 = {
+@@ -522,6 +551,13 @@ static const struct mtk_smi_larb_gen mtk_smi_larb_mt6779 = {
  		/* DUMMY | IPU0 | IPU1 | CCU | MDLA */
  };
  
 +static const struct mtk_smi_larb_gen mtk_smi_larb_mt6789 = {
 +	.config_port                = mtk_smi_larb_config_port_gen2_general,
-+	.flags_general	            = MTK_SMI_FLAG_THRT_UPDATE | MTK_SMI_FLAG_SW_FLAG,
++	.flags_general	            = MTK_SMI_FLAG_THRT_UPDATE | MTK_SMI_FLAG_SW_FLAG |
++				      MTK_SMI_FLAG_SLEEP_CTL,
 +	.ostd		            = mtk_smi_larb_mt6789_ostd,
 +};
 +

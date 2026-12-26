@@ -80,9 +80,10 @@ index 710e3ad41..94f2aeaea 100644
  		reg = readl_relaxed(larb->base + SMI_LARB_CMD_THRT_CON);
  		reg &= ~SMI_LARB_THRT_RD_NU_LMT_MSK;
  		reg |= SMI_LARB_THRT_RD_NU_LMT;
-@@ -555,5 +561,6 @@ static const struct mtk_smi_larb_gen mtk_smi_larb_mt6789 = {
+@@ -555,6 +562,7 @@ static const struct mtk_smi_larb_gen mtk_smi_larb_mt6789 = {
  	.config_port                = mtk_smi_larb_config_port_gen2_general,
- 	.flags_general	            = MTK_SMI_FLAG_THRT_UPDATE | MTK_SMI_FLAG_SW_FLAG,
+ 	.flags_general	            = MTK_SMI_FLAG_THRT_UPDATE | MTK_SMI_FLAG_SW_FLAG |
+ 				      MTK_SMI_FLAG_SLEEP_CTL,
 +	.cmd_thrt_con               = 0x370256,
  	.ostd		            = mtk_smi_larb_mt6789_ostd,
  };
