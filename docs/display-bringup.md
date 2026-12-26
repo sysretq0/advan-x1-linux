@@ -25,8 +25,9 @@ Base: `a79543c10b2022bbe6bc557a4c2f945f3b959e9e`.
 - Static TV: unchanged by the PHY work, still open.
 - DISP bus protection (`pmdomain/0005`): masks and offsets checked against
   vendor `scpsys.h` / `mtk-scpsys-mt6789.c`; suspend behaviour untested.
-- Fallback compatibles replace the OVL, COLOR, CCORR, GAMMA, AAL, PWM and
-  I2C driver patches.  RDMA keeps its own data (`fifo_size=48992`).
+- Fallback compatibles replace the OVL, COLOR, CCORR, GAMMA, AAL, DITHER,
+  POSTMASK, DSC, PWM and I2C driver patches.  RDMA keeps its own data
+  (`fifo_size=48992`).
 
 ## Setup
 
