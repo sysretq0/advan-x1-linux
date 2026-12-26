@@ -1,7 +1,7 @@
 From 30d4653a1e3b6e8b9f227c746f59b5b1c0b36ce5 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 18 Dec 2026 12:00:00 +0000
-Subject: [PATCH 04/41] iommu: mediatek: restore registers even when wr_len_ctrl is zero
+Subject: [PATCH 04/34] iommu: mediatek: restore registers even when wr_len_ctrl is zero
 
 mtk_iommu_runtime_resume() uses reg->wr_len_ctrl to detect the initial
 resume before mtk_iommu_hw_init() has run. On SoCs with WR_THROT_EN
