@@ -30,37 +30,41 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 
 ## Display code debt
 
-- [ ] `0007`: `CLK_MM_DISP_26M` parent is `disp_ck`; confirm it should be
-      `clk26m`. Add the missing copyright line. [tree]
-- [ ] `0008`/`0009`: drop unused OVL_2L/WDMA routes, check mask widths, move
-      SODI/EMI restore out of the route table. [tree]
-- [ ] `0011`: set `mutex_mod1_reg`. No effect expected today (IDs < 32). [tree]
-- [ ] `0027`: split generic DSC/DSI support from MT6789 match data. [tree]
-- [ ] Panel: replace `ldo18-gpios` with a regulator supply. [tree]
-- [ ] `0032` (TPS65132): split the fixes, drop the probe `dev_info`, revisit
-      the unconditional delay. [tree]
-- [ ] More fallback compatibles, if the registers match: dither (`mt8183`),
-      postmask (`mt8192`), DSC (`mt8195`). [tree]
+- [x] `0007`: confirmed `CLK_MM_DISP_26M` parent is `disp_ck` in the vendor
+      driver; added the missing copyright line. [tree]
+- [x] `0008`: drop the unused OVL_2L and WDMA routes from the MT6789 mmsys
+      routing table. [tree]
+- [x] `0011`: set `mutex_mod1_reg`. No effect expected today (IDs < 32). [tree]
+- [ ] `0032` (TPS65132): split the fixes. [tree]
+- [x] `0032` (TPS65132): drop the probe `dev_info`. [tree]
+- [x] More fallback compatibles: dither (`mt8183`), postmask (`mt8192`),
+      DSC (`mt8195`) registers all match; use the fallbacks. [tree]
 - [ ] `0005`: check whether `hw_uninit()` needs the matching change. [docs]
-- [ ] `0023`: consider `drm_dsc_pps_payload_pack()` for the PPS words. [tree]
 - [ ] `0028`: check for overlap with mainline's forced command mode and for
       unbalanced error paths. [docs]
-- [ ] `0029`/`0030`: separate generic multi-link SMI support from MT6789
-      data. [docs]
 - [ ] Long-packet CMDQ sizing: revisit only if long panel commands fail. [docs]
 
 ## Board DT (test before changing)
 
-- [ ] GPIO108/109 have no dedicated `output-high` pinctrl state. [tree]
-- [ ] I2C6 has no strong pull setting. [tree]
 - [ ] Backlight table is the plain `0 1023` ramp. Cosmetic. [tree]
 
-## Power management
+## Deferred: redesign
 
-- [ ] Run `pm_test=devices` with the display active; no result recorded. [docs]
-- [ ] Bus protection (and `ext_buck_iso`) is still missing for some power
-      domains. [docs]
-- [x] Screen off/on works. [report]
+- [ ] Panel: replace `ldo18-gpios` with a regulator supply. [tree]
+- [ ] `0027`: split generic DSC/DSI support from MT6789 match data. [tree]
+- [ ] `0029`/`0030`: separate generic multi-link SMI support from MT6789
+      data. [docs]
+- [ ] `0008`/`0009`: check mmsys mask widths and move the SODI/EMI restore
+      out of the route table. [tree]
+- [ ] `0032` (TPS65132): revisit the unconditional probe delay. [tree]
+- [ ] `0023`: consider `drm_dsc_pps_payload_pack()` for the PPS words. [tree]
+- [ ] Board DT: GPIO108/109 have no dedicated `output-high` pinctrl state. [tree]
+- [ ] Board DT: I2C6 has no strong pull setting. [tree]
+- [ ] Power management: run `pm_test=devices` with the display active; no
+      result recorded. [docs]
+- [ ] Power management: bus protection (and `ext_buck_iso`) is still missing
+      for some power domains. [docs]
+- [x] Power management: screen off/on works. [report]
 
 ## Rest of the tree
 
