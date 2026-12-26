@@ -1,7 +1,7 @@
 From 1ae25b2d8f9ac70be85ba92b4e4ecfdb97a75748 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 08/34] soc: mediatek: mmsys: add MT6789 support
+Subject: [PATCH 08/36] soc: mediatek: mmsys: add MT6789 support
 
 Add the MT6789 routing table and driver data. The table describes
 the main display path OVL0 -> RDMA0 -> COLOR0 -> CCORR -> AAL0 ->

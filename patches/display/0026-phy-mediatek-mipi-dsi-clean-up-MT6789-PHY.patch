@@ -1,0 +1,108 @@
+From 3f99c1d9c9e26d5ab0e1d5c5b4b4f2c2d1e0a999 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 26 Dec 2026 06:15:00 +0000
+Subject: [PATCH 26/36] phy: mediatek: mipi-dsi: clean up MT6789 PHY
+
+Name the MT6789 MIPI-TX PLL and lane configuration values and drop
+the bring-up register dumps from the PLL prepare path. No functional
+change.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+
+---
+ drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c | 40 +++++++++++---------------
+ 1 file changed, 17 insertions(+), 23 deletions(-)
+
+diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+index 532141c1c..f062b5edd 100644
+--- a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
++++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+@@ -41,34 +41,28 @@
+ #define RG_DSI_PLL_EN			BIT(4)
+ #define RG_DSI_PLL_POSDIV		GENMASK(10, 8)
+ 
++#define MIPITX_PLL_CON4_DEFAULT		0x00ff12e0
++#define MIPITX_LANE_CON_RESET		0x3fff0180
++#define MIPITX_LANE_CON_EN		0x3fff0080
++#define MIPITX_LANE_CON_PWR_OFF		0x3fff0100
++#define MIPITX_SW_CTRL_CON4_EN		BIT(0)
++
+ static int mtk_mipi_tx_pll_prepare_mt6789(struct clk_hw *hw)
+ {
+ 	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
+ 	void __iomem *base = mipi_tx->regs;
+ 	unsigned int txdiv, txdiv0;
+-	u32 pll_con0, pll_con1;
++	u32 pll_con1;
+ 	u64 pcw;
+ 
+-	pll_con0 = readl(base + MIPITX_PLL_CON0);
+ 	pll_con1 = readl(base + MIPITX_PLL_CON1);
+ 
+ 	/*
+-	 * Match vendor mtk_is_mipi_tx_enable(): if the bootloader already
+-	 * enabled and locked the MIPI-TX PLL, leave it undisturbed so active
+-	 * D-PHY lane state is not disrupted during handover.
++	 * Match vendor mtk_is_mipi_tx_enable(): leave a bootloader-locked
++	 * PLL and its active D-PHY lane state undisturbed during handover.
+ 	 */
+-	if (pll_con1 & RG_DSI_PLL_EN) {
+-		dev_dbg(mipi_tx->dev,
+-			"mt6789 pll already on: con0=0x%08x con1=0x%08x lane=0x%08x sw0=0x%08x sw4=0x%08x\n",
+-			pll_con0, pll_con1,
+-			readl(base + MIPITX_LANE_CON),
+-			readl(base + MIPITX_D0_SW_CTL_EN),
+-			readl(base + MIPITX_SW_CTRL_CON4));
++	if (pll_con1 & RG_DSI_PLL_EN)
+ 		return 0;
+-	}
+-
+-	dev_dbg(mipi_tx->dev, "mt6789 pll cold-start: %u bps\n",
+-		mipi_tx->data_rate);
+ 
+ 	if (mipi_tx->data_rate >= 2000000000) {
+ 		txdiv = 1;
+@@ -92,10 +86,10 @@ static int mtk_mipi_tx_pll_prepare_mt6789(struct clk_hw *hw)
+ 	pcw = div_u64(((u64)mipi_tx->data_rate * txdiv) << 24, 26000000);
+ 
+ 	writel(0x0, base + MIPITX_PRESERVED);
+-	writel(0x00FF12E0, base + MIPITX_PLL_CON4);
+-	writel(0x3FFF0180, base + MIPITX_LANE_CON);
++	writel(MIPITX_PLL_CON4_DEFAULT, base + MIPITX_PLL_CON4);
++	writel(MIPITX_LANE_CON_RESET, base + MIPITX_LANE_CON);
+ 	usleep_range(500, 600);
+-	writel(0x3FFF0080, base + MIPITX_LANE_CON);
++	writel(MIPITX_LANE_CON_EN, base + MIPITX_LANE_CON);
+ 
+ 	/* Isolate lanes in SW control while reconfiguring PLL */
+ 	mtk_phy_set_bits(base + MIPITX_D0_SW_CTL_EN, DSI_SW_CTL_EN);
+@@ -113,7 +107,7 @@ static int mtk_mipi_tx_pll_prepare_mt6789(struct clk_hw *hw)
+ 	mtk_phy_set_bits(base + MIPITX_PLL_CON1, RG_DSI_PLL_EN);
+ 	usleep_range(50, 100);
+ 
+-	mtk_phy_set_bits(base + MIPITX_SW_CTRL_CON4, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_SW_CTRL_CON4, MIPITX_SW_CTRL_CON4_EN);
+ 
+ 	return 0;
+ }
+@@ -124,13 +118,13 @@ static void mtk_mipi_tx_pll_unprepare_mt6789(struct clk_hw *hw)
+ 	void __iomem *base = mipi_tx->regs;
+ 
+ 	mtk_phy_clear_bits(base + MIPITX_PLL_CON1, RG_DSI_PLL_EN);
+-	mtk_phy_clear_bits(base + MIPITX_SW_CTRL_CON4, BIT(0));
++	mtk_phy_clear_bits(base + MIPITX_SW_CTRL_CON4, MIPITX_SW_CTRL_CON4_EN);
+ 
+ 	mtk_phy_set_bits(base + MIPITX_PLL_PWR, AD_DSI_PLL_SDM_ISO_EN);
+ 	mtk_phy_clear_bits(base + MIPITX_PLL_PWR, AD_DSI_PLL_SDM_PWR_ON);
+ 
+-	writel(0x3FFF0180, base + MIPITX_LANE_CON);
+-	writel(0x3FFF0100, base + MIPITX_LANE_CON);
++	writel(MIPITX_LANE_CON_RESET, base + MIPITX_LANE_CON);
++	writel(MIPITX_LANE_CON_PWR_OFF, base + MIPITX_LANE_CON);
+ }
+ 
+ static int mtk_mipi_tx_pll_determine_rate(struct clk_hw *hw,
+
+-- 
+2.47.3

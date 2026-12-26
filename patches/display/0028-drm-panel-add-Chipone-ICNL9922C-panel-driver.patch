@@ -1,7 +1,7 @@
 From 7c831b88b78642708f8835b10ce7b31f4de24109 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 26/34] drm/panel: add Chipone ICNL9922C panel driver
+Subject: [PATCH 28/36] drm/panel: add Chipone ICNL9922C panel driver
 
 Add the Chipone ICNL9922C MIPI-DSI panel driver with its TPS65132
 bias regulators, reset and power sequencing, DSC configuration and

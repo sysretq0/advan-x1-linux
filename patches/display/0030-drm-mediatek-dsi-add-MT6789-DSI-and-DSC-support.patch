@@ -1,7 +1,7 @@
 From 8cf048dfc58f00c37e7bccd80ab6176320327110 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:38:32 +0000
-Subject: [PATCH 28/34] drm/mediatek: dsi: add MT6789 DSI and DSC support
+Subject: [PATCH 30/36] drm/mediatek: dsi: add MT6789 DSI and DSC support
 
 Add MT6789 DSI host support, including the DSI driver data, DSC
 compressed-stream handling and the MT6789 host configuration.

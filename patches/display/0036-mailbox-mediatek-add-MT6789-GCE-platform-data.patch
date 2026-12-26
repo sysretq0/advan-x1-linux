@@ -1,7 +1,7 @@
 From 220f7d46d34553041717301c043cf8b69caec2ba Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 34/34] mailbox: mediatek: add MT6789 GCE platform data
+Subject: [PATCH 36/36] mailbox: mediatek: add MT6789 GCE platform data
 
 MT6789 has one GCE with 24 threads and the shifted physical address
 window used by the MT6779 generation. The values match the downstream

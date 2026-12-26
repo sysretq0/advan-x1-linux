@@ -1,7 +1,7 @@
 From af2fc3ee5bb3ac262c9b3aa0c5a1522d66e3646c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:41:05 +0000
-Subject: [PATCH 33/34] regulator: tps65132: sync enable GPIO state and poll for I2C
+Subject: [PATCH 35/36] regulator: tps65132: sync enable GPIO state and poll for I2C
  wakeup
 
 The TI TPS65132 (and pin-compatible LCD bias regulators) powers down
