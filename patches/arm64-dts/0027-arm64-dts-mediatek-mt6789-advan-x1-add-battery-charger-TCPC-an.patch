@@ -40,9 +40,9 @@ index 2d30e29c4..e6044b82e 100644
 +		constant-charge-current-max-microamp = <3000000>;
 +	};
 +
- 	reserved-memory {
- 		#address-cells = <2>;
- 		#size-cells = <2>;
+ 	backlight_lcd: backlight-lcd {
+ 		compatible = "pwm-backlight";
+ 		pwms = <&disp_pwm0 0 39385>;
 @@ -979,6 +989,40 @@ &mfg1 {
  };
  

@@ -219,6 +219,22 @@
 		clock-frequency = <13000000>;
 	};
 
+	reserved_memory: reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		scp_share_mem: memory@8f000000 {
+			reg = <0 0x8f000000 0 0x7a0000>;
+			no-map;
+		};
+
+		scp_mem: memory@bf800000 {
+			reg = <0 0xbf800000 0 0x600000>;
+			no-map;
+		};
+	};
+
 	soc {
 		compatible = "simple-bus";
 		#address-cells = <2>;
