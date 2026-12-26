@@ -1,0 +1,115 @@
+From 5b79e3f1d2c08a7b6e5f4d3c2b1a09f8e7d6c5b4 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 26 Dec 2026 07:05:00 +0000
+Subject: [PATCH 28/37] phy: mediatek: mipi-dsi: drop MT6789 bootloader PLL handover
+
+Always program the MT6789 MIPI-TX PLL and release the SW-isolated lanes
+from the PHY prepare and power-on paths instead of preserving a
+bootloader-locked PLL. Hardware testing with bl2_ext display init both
+on and off showed the same display behaviour without the handover path.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+
+---
+ drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c | 55 ++++++++------------------
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.h        |  1 -
+ 2 files changed, 17 insertions(+), 39 deletions(-)
+
+diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+index 27594e647..cfe2a6853 100644
+--- a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
++++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+@@ -52,22 +52,8 @@ static int mtk_mipi_tx_pll_prepare_mt6789(struct clk_hw *hw)
+ 	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
+ 	void __iomem *base = mipi_tx->regs;
+ 	unsigned int txdiv, txdiv0;
+-	u32 pll_con1;
+ 	u64 pcw;
+ 
+-	pll_con1 = readl(base + MIPITX_PLL_CON1);
+-
+-	/*
+-	 * Match vendor mtk_is_mipi_tx_enable(): leave a bootloader-locked
+-	 * PLL and its active D-PHY lane state undisturbed during handover.
+-	 */
+-	if (pll_con1 & RG_DSI_PLL_EN) {
+-		mipi_tx->pll_handover = true;
+-		return 0;
+-	}
+-
+-	mipi_tx->pll_handover = false;
+-
+ 	if (mipi_tx->data_rate >= 2000000000) {
+ 		txdiv = 1;
+ 		txdiv0 = 0;
+@@ -129,7 +115,6 @@ static void mtk_mipi_tx_pll_unprepare_mt6789(struct clk_hw *hw)
+ 
+ 	writel(MIPITX_LANE_CON_RESET, base + MIPITX_LANE_CON);
+ 	writel(MIPITX_LANE_CON_PWR_OFF, base + MIPITX_LANE_CON);
+-	mipi_tx->pll_handover = false;
+ }
+ 
+ static int mtk_mipi_tx_pll_determine_rate(struct clk_hw *hw,
+@@ -153,29 +138,23 @@ static void mtk_mipi_tx_power_on_signal_mt6789(struct phy *phy)
+ 	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
+ 	void __iomem *base = mipi_tx->regs;
+ 
+-	/*
+-	 * Toggle PRE_OE only on a cold start or resume from power-off, where
+-	 * the PLL prepare path released the lanes.  A live bootloader handover
+-	 * keeps PRE_OE as programmed by LK.
+-	 */
+-	if (!mipi_tx->pll_handover) {
+-		mtk_phy_set_bits(base + MIPITX_D2_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_D2C_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_D0_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_D0C_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_CK_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_CKC_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_D1_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_D1C_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_D3_SW_LPTX_PRE_OE, BIT(0));
+-		mtk_phy_set_bits(base + MIPITX_D3C_SW_LPTX_PRE_OE, BIT(0));
+-
+-		mtk_phy_clear_bits(base + MIPITX_D0_SW_CTL_EN, DSI_SW_CTL_EN);
+-		mtk_phy_clear_bits(base + MIPITX_D1_SW_CTL_EN, DSI_SW_CTL_EN);
+-		mtk_phy_clear_bits(base + MIPITX_D2_SW_CTL_EN, DSI_SW_CTL_EN);
+-		mtk_phy_clear_bits(base + MIPITX_D3_SW_CTL_EN, DSI_SW_CTL_EN);
+-		mtk_phy_clear_bits(base + MIPITX_CK_SW_CTL_EN, DSI_SW_CTL_EN);
+-	}
++	/* Release the software-isolated lanes and their PRE_OE overrides. */
++	mtk_phy_set_bits(base + MIPITX_D2_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_D2C_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_D0_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_D0C_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_CK_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_CKC_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_D1_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_D1C_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_D3_SW_LPTX_PRE_OE, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_D3C_SW_LPTX_PRE_OE, BIT(0));
++
++	mtk_phy_clear_bits(base + MIPITX_D0_SW_CTL_EN, DSI_SW_CTL_EN);
++	mtk_phy_clear_bits(base + MIPITX_D1_SW_CTL_EN, DSI_SW_CTL_EN);
++	mtk_phy_clear_bits(base + MIPITX_D2_SW_CTL_EN, DSI_SW_CTL_EN);
++	mtk_phy_clear_bits(base + MIPITX_D3_SW_CTL_EN, DSI_SW_CTL_EN);
++	mtk_phy_clear_bits(base + MIPITX_CK_SW_CTL_EN, DSI_SW_CTL_EN);
+ 
+ 	mtk_phy_set_bits(base + MIPITX_CK_CKMODE_EN, DSI_CK_CKMODE_EN);
+ }
+diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi.h b/drivers/phy/mediatek/phy-mtk-mipi-dsi.h
+index a672fa3d2..e03a08515 100644
+--- a/drivers/phy/mediatek/phy-mtk-mipi-dsi.h
++++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi.h
+@@ -30,7 +30,6 @@ struct mtk_mipi_tx {
+ 	u32 mipitx_drive;
+ 	u32 rt_code[5];
+ 	const struct mtk_mipitx_data *driver_data;
+-	bool pll_handover;
+ 	struct clk_hw pll_hw;
+ };
+ 
+
+-- 
+2.47.3

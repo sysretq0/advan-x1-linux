@@ -1,7 +1,7 @@
 From 3f3d8b99fed7d3169cb50e038c1864a9f404b743 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:41:51 +0000
-Subject: [PATCH 09/36] soc: mediatek: mmsys: restore MT6789 SODI and EMI
+Subject: [PATCH 09/37] soc: mediatek: mmsys: restore MT6789 SODI and EMI
  configuration
 
 On MediaTek MT6789, cold power-on of MT6789_POWER_DOMAIN_DISP after
