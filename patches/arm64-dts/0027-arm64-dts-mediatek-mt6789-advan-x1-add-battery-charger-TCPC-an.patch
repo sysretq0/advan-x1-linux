@@ -178,7 +178,7 @@ index d4a88fe0d..8c734b27c 100644
  		};
  
 +		i2c0: i2c@11e00000 {
-+			compatible = "mediatek,mt6789-i2c";
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
 +			reg = <0 0x11e00000 0 0x1000>,
 +			      <0 0x10217080 0 0x80>;
 +			interrupts = <GIC_SPI 144 IRQ_TYPE_LEVEL_HIGH 0>;
@@ -192,7 +192,7 @@ index d4a88fe0d..8c734b27c 100644
 +		};
 +
 +		i2c5: i2c@11017000 {
-+			compatible = "mediatek,mt6789-i2c";
++			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
 +			reg = <0 0x11017000 0 0x1000>,
 +			      <0 0x10217400 0 0x80>;
 +			interrupts = <GIC_SPI 149 IRQ_TYPE_LEVEL_HIGH 0>;
@@ -206,7 +206,7 @@ index d4a88fe0d..8c734b27c 100644
 +		};
 +
  		i2c6: i2c@1101a000 {
- 			compatible = "mediatek,mt6789-i2c";
+ 			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
  			reg = <0 0x1101a000 0 0x1000>,
 
 -- 

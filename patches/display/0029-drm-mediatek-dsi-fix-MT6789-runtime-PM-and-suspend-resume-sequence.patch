@@ -1,7 +1,7 @@
 From 12befa2f52f8c4aa9145adc0ee6b3e5fbc91960d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:38:53 +0000
-Subject: [PATCH 34/41] drm/mediatek: dsi: fix MT6789 runtime PM and suspend/resume
+Subject: [PATCH 29/34] drm/mediatek: dsi: fix MT6789 runtime PM and suspend/resume
  sequence
 
 Enable runtime PM in mtk_dsi_probe(), hold the runtime PM reference

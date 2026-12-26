@@ -522,7 +522,7 @@
 		};
 
 		disp_pwm0: pwm@1100e000 {
-			compatible = "mediatek,mt6789-disp-pwm";
+			compatible = "mediatek,mt6789-disp-pwm", "mediatek,mt8183-disp-pwm";
 			reg = <0 0x1100e000 0 0x1000>;
 			interrupts = <GIC_SPI 203 IRQ_TYPE_LEVEL_HIGH 0>;
 			clocks = <&topckgen CLK_TOP_DISP_PWM>,
@@ -535,7 +535,7 @@
 		};
 
 		i2c0: i2c@11e00000 {
-			compatible = "mediatek,mt6789-i2c";
+			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
 			reg = <0 0x11e00000 0 0x1000>,
 			      <0 0x10217080 0 0x80>;
 			interrupts = <GIC_SPI 144 IRQ_TYPE_LEVEL_HIGH 0>;
@@ -549,7 +549,7 @@
 		};
 
 		i2c5: i2c@11017000 {
-			compatible = "mediatek,mt6789-i2c";
+			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
 			reg = <0 0x11017000 0 0x1000>,
 			      <0 0x10217400 0 0x80>;
 			interrupts = <GIC_SPI 149 IRQ_TYPE_LEVEL_HIGH 0>;
@@ -563,7 +563,7 @@
 		};
 
 		i2c6: i2c@1101a000 {
-			compatible = "mediatek,mt6789-i2c";
+			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
 			reg = <0 0x1101a000 0 0x1000>,
 			      <0 0x10217480 0 0x80>;
 			interrupts = <GIC_SPI 150 IRQ_TYPE_LEVEL_HIGH 0>;
@@ -692,7 +692,7 @@
 		};
 
 		ovl0: ovl@14005000 {
-			compatible = "mediatek,mt6789-disp-ovl";
+			compatible = "mediatek,mt6789-disp-ovl", "mediatek,mt8192-disp-ovl";
 			reg = <0 0x14005000 0 0x1000>;
 			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x5000 0x1000>;
 			clocks = <&mmsys CLK_MM_DISP_OVL0>;
@@ -747,7 +747,7 @@
 		};
 
 		color0: color@14009000 {
-			compatible = "mediatek,mt6789-disp-color";
+			compatible = "mediatek,mt6789-disp-color", "mediatek,mt8173-disp-color";
 			reg = <0 0x14009000 0 0x1000>;
 			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x9000 0x1000>;
 			clocks = <&mmsys CLK_MM_DISP_COLOR0>;
@@ -774,7 +774,7 @@
 		};
 
 		ccorr0: ccorr@1400b000 {
-			compatible = "mediatek,mt6789-disp-ccorr";
+			compatible = "mediatek,mt6789-disp-ccorr", "mediatek,mt8192-disp-ccorr";
 			reg = <0 0x1400b000 0 0x1000>;
 			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xb000 0x1000>;
 			clocks = <&mmsys CLK_MM_DISP_CCORR0>;
@@ -801,7 +801,7 @@
 		};
 
 		aal0: aal@1400c000 {
-			compatible = "mediatek,mt6789-disp-aal";
+			compatible = "mediatek,mt6789-disp-aal", "mediatek,mt8183-disp-aal";
 			reg = <0 0x1400c000 0 0x1000>;
 			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xc000 0x1000>;
 			clocks = <&mmsys CLK_MM_DISP_AAL0>;
@@ -828,7 +828,7 @@
 		};
 
 		gamma0: gamma@1400d000 {
-			compatible = "mediatek,mt6789-disp-gamma";
+			compatible = "mediatek,mt6789-disp-gamma", "mediatek,mt8195-disp-gamma";
 			reg = <0 0x1400d000 0 0x1000>;
 			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xd000 0x1000>;
 			clocks = <&mmsys CLK_MM_DISP_GAMMA0>;

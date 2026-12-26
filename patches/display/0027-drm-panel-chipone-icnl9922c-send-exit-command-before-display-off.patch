@@ -1,7 +1,7 @@
 From 5949294d8e0e2bc80a1a82c677d8c78cb84961f9 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:36:08 +0000
-Subject: [PATCH 32/41] drm/panel: chipone-icnl9922c: send exit command before
+Subject: [PATCH 27/34] drm/panel: chipone-icnl9922c: send exit command before
  display off
 
 Send the panel's 0xac 0x0a 0x00 exit command before Display Off in
