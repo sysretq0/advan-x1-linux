@@ -16,10 +16,10 @@ AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/phy/mediatek/Makefile                 |   1 +
- .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 244 ++++++++++++++++++
+ .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 250 ++++++++++++++++++++
  drivers/phy/mediatek/phy-mtk-mipi-dsi.c       |   1 +
  drivers/phy/mediatek/phy-mtk-mipi-dsi.h       |   1 +
- 4 files changed, 247 insertions(+)
+ 4 files changed, 253 insertions(+)
  create mode 100644 drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 
 diff --git a/drivers/phy/mediatek/Makefile b/drivers/phy/mediatek/Makefile
@@ -34,10 +34,10 @@ index 7e984c7cf..6f4c23ff9 100644
  obj-$(CONFIG_PHY_MTK_MIPI_DSI)		+= phy-mtk-mipi-dsi-drv.o
 diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 new file mode 100644
-index 000000000..e95b77b27
+index 000000000..665a9d964
 --- /dev/null
 +++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
-@@ -0,0 +1,244 @@
+@@ -0,0 +1,250 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6789 MIPI-TX DSI PHY
@@ -282,6 +282,13 @@ index 000000000..e95b77b27
 +	mtk_phy_set_bits(base + MIPITX_DSI_TOP_CON, RG_DSI_PAD_TIE_LOW_EN);
 +}
 +
++const struct mtk_mipitx_data mt6789_mipitx_data = {
++	.mppll_preserve = 0,
++	.mipi_tx_clk_ops = &mtk_mipi_tx_pll_ops,
++	.mipi_tx_enable_signal = mtk_mipi_tx_power_on_signal,
++	.mipi_tx_disable_signal = mtk_mipi_tx_power_off_signal,
++};
+
 diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi.c
 index 29168a40b..7cf67ead3 100644
 --- a/drivers/phy/mediatek/phy-mtk-mipi-dsi.c
