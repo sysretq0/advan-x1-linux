@@ -1,7 +1,7 @@
 From a5ceb405ea38ed4b33524df02a35afeb16aeabdf Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 32/34] iommu: mediatek: add MT6789 display IOMMU support
+Subject: [PATCH 34/36] iommu: mediatek: add MT6789 display IOMMU support
 
 Add the MT6789 MM IOMMU: one bank, two-bit sub-comm IDs, 34-bit
 IOVA, write throttling, out-of-order writes and a shared page

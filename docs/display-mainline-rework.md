@@ -27,8 +27,15 @@ the pre-rework 41-patch series; see "Execution status" for the current
   `mt8183`/`mt8183`/`mt8188`) and their driver patches were dropped.
   Bindings, `arm64-dts/0012` and the I2C nodes added by `arm64-dts/0027`
   were updated. RDMA keeps its dedicated driver data (`fifo_size=48992`).
-- **Step 5 (PHY): not started.** The locked-PLL early return remains; PHY
-  changes wait for `bl2_ext` display-init on/off testing.
+- **Step 5 (PHY): cleanup and deterministic cold start done; handover
+  removal pending.** Current `display/0026` names the MT6789 PLL/lane
+  constants and drops the bring-up register dumps; current `display/0027`
+  tracks whether the PLL prepare path inherited a locked PLL and uses that
+  state in `power_on_signal` so cold starts always release the SW-isolated
+  lanes while a live handover leaves bootloader state alone. The locked-PLL
+  early return is still in place; removing it and the handover condition
+  waits for `bl2_ext` display-init on/off testing. Static TV issue is
+  unchanged.
 
 ## Comparison points
 

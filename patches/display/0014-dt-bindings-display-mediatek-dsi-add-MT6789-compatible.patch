@@ -1,7 +1,7 @@
 From 857164534cb52d3afa4cb114d587663a9b9babf4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:31 +0700
-Subject: [PATCH 14/34] dt-bindings: display: mediatek: dsi: add MT6789 compatible
+Subject: [PATCH 14/36] dt-bindings: display: mediatek: dsi: add MT6789 compatible
 
 Document the MT6789 DSI host.
 
