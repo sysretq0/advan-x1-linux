@@ -43,8 +43,9 @@ objects, so `Fixes:` tags cannot be resolved).
 
 The CCache statistics are written to the job summary on every run.
 
-The default upstream ref is pinned `v7.4-rc6` (`LINUX_REF=v7.4-rc6`);
-`workflow_dispatch` can override it with `linux_ref`.  A `lint` job runs
+The default upstream ref is the commit recorded in `BASE`;
+`workflow_dispatch` can override it with `linux_ref`.  `bisect-build.yml`
+still defaults to `v7.4-rc6` (see [`TODO.md`](TODO.md)).  A `lint` job runs
 `scripts/series-lint` on patch-series and documentation changes.
 
 ## Manual runs

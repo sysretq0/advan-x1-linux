@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Lint the MT6789 patch series before sending or in CI.
 
-Rules are documented in docs/submission.md and docs/upstream-readiness.md.
+Rules are documented in docs/submission.md.
 The base commit is read from the repository's BASE file.  Bindings/compatible
 manifests are snapshots of the pinned upstream base tree.
 """

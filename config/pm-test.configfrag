@@ -13,12 +13,12 @@
 #   rm -f config/pm-test.local.configfrag
 #
 # The options are the smallest scope proposed in
-# docs/suspend-readiness.md ("Smallest suspend scope"). CONFIG_PM_SLEEP and
+# docs/testing.md. CONFIG_PM_SLEEP and
 # CONFIG_PM_DEBUG are selected/implied by CONFIG_SUSPEND and
 # CONFIG_PM_SLEEP_DEBUG in the pinned base, but are listed explicitly so a
 # fragment test fails loudly if the base changes.
 #
-# CONFIG_DPM_WATCHDOG is optional (documented in suspend-readiness.md); it is
+# CONFIG_DPM_WATCHDOG is optional (a suspend watchdog); it is
 # left out because this matrix uses pm_test=devices, not a real s2idle cycle.
 
 # CONFIG_SUSPEND=y

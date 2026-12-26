@@ -4,9 +4,9 @@ Mainline Linux bootstrap for the **Advan X1** (MediaTek **MT6789 / Helio G99**,
 8 GiB RAM, 1080x2460 VESA-DSC panel), built as a clean LKML-style patch series
 on upstream Linux, with a distro-neutral build/deploy layer.
 
-The `mainline-next` branch is based on pinned **Linux v7.4-rc6** (commit
-`292ac9b693fa0ccb541abb54c60a8507507ce364`, recorded in `BASE` and tracked by
-`LINUX_REF=v7.4-rc6`). The audio bring-up remains on the separate
+This branch is based on mainline commit
+`a79543c10b2022bbe6bc557a4c2f945f3b959e9e`
+(recorded in `BASE`). The audio bring-up remains on the separate
 `bringup/audio` branch and is not part of this branch.
 
 This repository is the distro-facing layer:
@@ -27,8 +27,9 @@ This repository is the distro-facing layer:
   pre-switch and emergency stages; artifacts in `/run/boot-debug/` survive
   `switch_root`).
 - `.github/workflows/` - cached CI (kernel build + patch checks).
-- `docs/` - bring-up log (`display-bringup.md`), kernel/series notes
-  (`kernel.md`) and upstream submission notes (`submission.md`).
+- `docs/` - open work (`TODO.md`), display status (`display-bringup.md`),
+  display tests (`testing.md`), kernel/series notes (`kernel.md`) and upstream
+  submission notes (`submission.md`).
 - `tools/display-debug/` - rootfs-side debug tooling: the DRM commit
   sampler (records the plane formats and blend modes the compositor
   commits - evidence the initramfs hooks cannot see), the capture service
@@ -52,13 +53,14 @@ Boot-critical support in this series is silicon-verified:
 | pwrap + MT6366 PMIC | works | chip id 0x6610, 21 always-on regulators, RTC |
 | SCPSYS power domains | works | all 15 domains matched live |
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
-| Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop with correct colour; `patches/display/` is a 41-patch series (prep fixes, bindings, mmsys/mutex/GCE, DDP/DSC, DSI/PHY, ICNL9922C panel, support buses and TPS65132, ported from `mt6789-linux-v2` with the removable quirks deleted) with its DT wiring in `patches/arm64-dts/`; see `docs/display-bringup.md` and `docs/display-v2-port.md` |
+| Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop; `patches/display/` is a 37-patch series with its DT wiring in `patches/arm64-dts/`; open issues in `docs/TODO.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
 | Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); SCP + sensorhub series works on hardware, upstream cleanup still pending |
 
-The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series pass checkpatch,
-`dt_binding_check`, `dtbs_check` and a cross compile; the whole stack applies
-cleanly to pinned Linux v7.4-rc6. Display, touch and the SCP RV55 sensorhub
+The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series passed
+checkpatch, `dt_binding_check`, `dtbs_check` and a cross compile on the older
+v7.4-rc6 base. Those checks still need a rerun on the current base.
+Display, touch and the SCP RV55 sensorhub
 are hardware-verified and working. The SCP/sensorhub series is not yet
 upstream-ready (bootloader SCP handover reconciliation, SiP/IIO cleanup and
 reserved-memory audit still pending). SCP, SPM, DPM and modem firmware is
@@ -88,15 +90,14 @@ zones, socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS,
 haptic and power supplies after boot; `tools/bringup-check/haptic-test.py`
 plays the haptic test effect.
 
-Still deferred (documented, not in the series yet): camera, MMC (no SD card
-owned). Audio support is on the separate `bringup/audio` branch. Remaining
-display suspend/resume polish and vendor-quirk follow-ups are tracked in
-[`docs/kernel.md`](docs/kernel.md#deferred-absorption-from-advan-x1-mainline).
+Still deferred (not in the series yet): camera, MMC (no SD card owned).
+Audio support is on the separate `bringup/audio` branch. Open work, including
+display suspend/resume, is tracked in [`docs/TODO.md`](docs/TODO.md).
 
 ## Quick start
 
 ```sh
-build/prepare-kernel.sh      # shallow clone of v7.4-rc6 + apply the series
+build/prepare-kernel.sh      # shallow fetch of BASE + apply the series
 build/build-kernel.sh        # config + Image + board DTB
 build/build-initramfs.sh     # initramfs.cpio.gz
 build/build-boot.sh          # FIT + boot.scr + uEnv.txt
@@ -120,7 +121,7 @@ set `LLVM=0` to use `aarch64-linux-gnu-gcc` instead. See
   a hypothesis and confirmed by raw readback, a non-old-port dump, or live
   hardware behavior.
 - `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the files reached by
-  applying `patches/series` to pinned Linux v7.4-rc6 and are regenerated whenever
+  applying `patches/series` to the commit in `BASE` and are regenerated whenever
   the series changes.
 - Repository commits are signed by the CoreShift GitHub identity; the patch
   series themselves remain authored by Diky Vinus.
