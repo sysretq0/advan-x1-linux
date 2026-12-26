@@ -94,7 +94,6 @@ power/0007-power-supply-bq25890-hide-TEMP-when-SC89601A-TS-pin-is-open.patch
 power/0008-power-supply-bq25890-track-parent-power-supply-changes-on-SC89.patch
 power/0009-power-supply-bq25890-add-SC89601A-skip-reset-quirk.patch
 power/0010-power-supply-bq25890-add-Southchip-SC89601A-support.patch
-power/0011-dt-bindings-power-supply-add-CellWise-CW2217-fuel-gauge.patch
 maintainers/0001-MAINTAINERS-add-MT6789-MT6358-MT6366-and-CW2217-entries.patch
 arm64-dts/0001-dt-bindings-arm-mediatek-add-the-Advan-X1.patch
 arm64-dts/0002-arm64-dts-mediatek-add-MT6789-SoC-and-Advan-X1-board.patch

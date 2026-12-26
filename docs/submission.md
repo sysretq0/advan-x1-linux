@@ -35,7 +35,7 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | 17 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
 | 18 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
 | 19 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
-| 20 | `power/` | 11 | Southchip prefix, SC89601A binding/quirk/chip-data patches and CW2217 fuel gauge |
+| 20 | `power/` | 10 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
 | 21 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
 | 22 | `arm64-dts/` | 27 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
 
@@ -313,11 +313,11 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Verification on the current base
 
-- `scripts/series-lint` passes (22 series, 125 patches).
+- `scripts/series-lint` passes (22 series, 124 patches).
 - Kernel and DTB CI build passed after the rebase.
 - `checkpatch --strict` (with the CI ignores), `dt_binding_check` and
   `dtbs_check` pass on this base; `mt6789-advan-x1.dtb` is clean.
-- Per-patch build (`bisect-build`, defaulting to `BASE`) passes for all 125
+- Per-patch build (`bisect-build`, defaulting to `BASE`) passes for all 124
   patches.
 
 Authoring: `From:` and `Signed-off-by:` are

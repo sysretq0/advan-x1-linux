@@ -7094,6 +7094,7 @@ cec1_grp
 cec_ao_a_h
 cellwise,battery-profile
 cellwise,cw2015
+cellwise,cw2217
 cellwise,monitor-interval-ms
 center
 center-spread

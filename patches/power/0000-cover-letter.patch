@@ -1,12 +1,12 @@
 From 69ce66d108d69fb0e018044767d9314a0ee76dc3 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/11] power: supply: add SC89601A charger and CW2217 fuel gauge support
+Subject: [PATCH 00/10] power: supply: add SC89601A charger support
 
 Add the Southchip vendor prefix, the bq25890 SC89601A binding and
 default-off per-chip quirk support with the final chip data/OF match,
-the CellWise CW2217 fuel gauge binding in mainline, and describe the
-battery, charger, TCPC and fuel gauge on the Advan X1 board.
+and describe the battery, charger, TCPC and fuel gauge on the Advan X1
+board.
 
 The DTS changes for this series are in the arm64-dts series
 (wave 2).
@@ -27,7 +27,7 @@ the tool.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 
-Diky Vinus (11):
+Diky Vinus (10):
   dt-bindings: vendor-prefixes: add Southchip
   dt-bindings: power: supply: bq25890: add Southchip SC89601A
   power: supply: bq25890: add per-chip quirk data
@@ -38,13 +38,11 @@ Diky Vinus (11):
   power: supply: bq25890: track parent power-supply changes on SC89601A
   power: supply: bq25890: add SC89601A skip-reset quirk
   power: supply: bq25890: add Southchip SC89601A support
-  dt-bindings: power: supply: add CellWise CW2217 fuel gauge
 
  .../devicetree/bindings/power/supply/bq25890.yaml  |   9 +-
- .../bindings/power/supply/cellwise,cw2217.yaml     |  57 +++++
  .../devicetree/bindings/vendor-prefixes.yaml       |   2 +
  drivers/power/supply/bq25890_charger.c             | 249 ++++++++++++++++++++-
- 4 files changed, 314 insertions(+), 3 deletions(-)
+ 3 files changed, 257 insertions(+), 3 deletions(-)
 
 -- 
 2.47.3
