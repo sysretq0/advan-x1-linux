@@ -1,7 +1,7 @@
 From 4318d4e8b00ca6a747162674a9c74ec50912b9ef Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/37] drm/mediatek: add MT6789 display support
+Subject: [PATCH 00/33] drm/mediatek: add MT6789 display support
 
 Add display support for the MediaTek MT6789 SoC used on the Advan X1.
 
@@ -11,8 +11,10 @@ restore, and programming the DDP background-colour input by pipeline
 topology), then adds the display bindings, mmsys/mutex and GCE support,
 the mmsys clock driver, the DRM/KMS main path, the DDP components with
 DSC, the DSI host and MIPI-TX PHY, the Chipone ICNL9922C panel, the
-support bus drivers (I2C, PWM, SMI, IOMMU and the TPS65132 bias
-regulator).
+support drivers (SMI, IOMMU and the TPS65132 bias regulator) and the
+GCE mailbox platform data.  OVL, COLOR, CCORR, GAMMA, AAL, PWM and
+I2C carry no MT6789 driver patch and use documented fallback
+compatibles in the bindings and DTS.
 
 The MT6789 DDP and DSI blocks use the standard upstream register and
 command behaviour: no shadow-register bypass, relay forcing, vendor
@@ -27,19 +29,22 @@ The DTS changes for this series are in the arm64-dts series
 Depends on: clk (MT6789 dt-binding headers). The DTS changes are in
             arm64-dts (wave 2).
 
-Tested: the display bring-up (Plasma Mobile desktop with correct colour) is
-documented in README.md and docs/display-bringup.md; no board test was
-performed by the AI tool.
+Tested: the display bring-up (Plasma Mobile desktop) is documented in
+README.md and docs/display-bringup.md; no board test was performed by
+the AI tool.
 
-AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
-revision to port the display fixes from the mt6789-linux-v2 series and to
-edit patch metadata, numbering, series layout, and cover letters. The tool
-did not add Signed-off-by tags; the human authors remain responsible for
-the code and the DCO. No hardware testing was performed by the tool.
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) wrote and edited
+code, bindings, DTS and commit messages for this revision, including
+porting the display fixes from the mt6789-linux-v2 series, modifying
+the driver and binding code, and editing patch metadata, numbering,
+series layout, and cover letters.  The human authors reviewed the
+result and remain responsible for the code and the DCO; the tool did
+not add Signed-off-by tags.  No hardware testing was performed by the
+tool.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 
-Diky Vinus (37):
+Diky Vinus (33):
   soc: mediatek: mutex: defer when mutex device is not probed yet
   drm/mediatek: defer probe until disp-mutex device is bound
   i2c: mt65xx: avoid looking up child vbus-supply as bus regulator
@@ -65,11 +70,7 @@ Diky Vinus (37):
   drm/mediatek: add MT6789 DDP component and DSC support
   drm/mediatek: rdma: add MT6789 support
   phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
-  phy: mediatek: mipi-dsi: clean up MT6789 PHY
-  phy: mediatek: mipi-dsi: make MT6789 cold start deterministic
-  phy: mediatek: mipi-dsi: drop MT6789 bootloader PLL handover
   drm/panel: add Chipone ICNL9922C panel driver
-  drm/panel: chipone-icnl9922c: send exit command before display off
   drm/mediatek: dsi: add MT6789 DSI and DSC support
   drm/mediatek: dsi: fix MT6789 runtime PM and suspend/resume sequence
   memory: mtk-smi: add MT6789 SMI support
@@ -98,8 +99,8 @@ Diky Vinus (37):
  .../devicetree/bindings/phy/mediatek,dsi-phy.yaml  |   1 +
  .../devicetree/bindings/pwm/mediatek,pwm-disp.yaml |   1 +
  .../bindings/soc/mediatek/mediatek,mutex.yaml      |   1 +
- drivers/clk/mediatek/Kconfig                       |  10 +
- drivers/clk/mediatek/Makefile                      |   1 +
+ drivers/clk/mediatek/Kconfig                       |  41 ++
+ drivers/clk/mediatek/Makefile                      |   6 +
  drivers/clk/mediatek/clk-mt6789-mm.c               |  89 ++++
  drivers/gpu/drm/mediatek/Kconfig                   |   1 +
  drivers/gpu/drm/mediatek/mtk_crtc.c                |  25 +-
@@ -126,7 +127,7 @@ Diky Vinus (37):
  drivers/soc/mediatek/mtk-mutex.c                   |  72 +++
  include/dt-bindings/gce/mt6789-gce.h               | 121 +++++
  include/dt-bindings/memory/mt6789-larb-port.h      |  34 ++
- 48 files changed, 2106 insertions(+), 91 deletions(-)
+ 48 files changed, 2142 insertions(+), 91 deletions(-)
 
 -- 
 2.43.0

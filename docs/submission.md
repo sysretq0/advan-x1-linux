@@ -23,7 +23,7 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | 5 | `ufs/` | 1 | UFS host binding (DTS is in `arm64-dts`) |
 | 6 | `watchdog/` | 1 | MTK watchdog binding (DTS is in `arm64-dts`) |
 | 7 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match (DTS is in `arm64-dts`) |
-| 8 | `display/` | 37 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
+| 8 | `display/` | 33 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
 | 9 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 10 | `touch/` | 2 | Chipone ICNL9922C SPI TDDI binding and driver |
 | 11 | `scp/` | 2 | MT6789 SCP RV55 remoteproc binding and driver |
@@ -313,10 +313,13 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Verification on the current base
 
-- `scripts/series-lint` passes (22 series, 129 patches).
+- `scripts/series-lint` passes (22 series, 125 patches).
 - Kernel and DTB CI build passed after the rebase.
-- Not rerun since the rebase: `checkpatch --strict`, `dt_binding_check`,
-  `dtbs_check`, and a build of each patch on its own.
+- `checkpatch --strict` (with the CI ignores), `dt_binding_check` and
+  `dtbs_check` pass on this base; `mt6789-advan-x1.dtb` is clean.
+- Per-patch build (`bisect-build`) fails at `arm64-dts/0013` and
+  `arm64-dts/0022`: each intermediate DTS is syntactically invalid until the
+  next patch adds the node or property it references.
 
 Authoring: `From:` and `Signed-off-by:` are
 `Diky Vinus <dikyvinus@gmail.com>`; existing files keep their copyrights.
@@ -342,8 +345,8 @@ This series follows them:
   tools were used to test the fix?"  Every patch carries an
   `AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)` trailer and every
   cover letter (and single-patch message) carries the disclosure paragraph
-  describing the tool, the mechanical/metadata portions it edited, and that
-  no hardware testing was performed by it.  `scripts/series-lint` fails if the
+  describing the tool, the code and mechanical/metadata portions it wrote
+  or edited, and that no hardware testing was performed by it.  `scripts/series-lint` fails if the
   trailer is missing.
 
 ## Vendor-derived files for provenance review
@@ -396,9 +399,9 @@ provenance statement in the patch message:
 
 ## Pre-send checklist
 
-- [ ] Series applies to `BASE` and the final DTS matches `dts/`.
+- [x] Series applies to `BASE` and the final DTS matches `dts/`.
 - [ ] Every patch builds on its own.
-- [ ] `checkpatch --strict`, `dt_binding_check` and `dtbs_check` pass on this
+- [x] `checkpatch --strict`, `dt_binding_check` and `dtbs_check` pass on this
       base.
 - [x] `scripts/series-lint` passes.
 - [ ] bq25890 unwind paths are not runtime-tested: the probe-unwind and

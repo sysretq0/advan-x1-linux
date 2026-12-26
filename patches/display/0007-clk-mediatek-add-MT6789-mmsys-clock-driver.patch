@@ -1,7 +1,7 @@
 From 61f8d7703c3bd1df40e4acd5d28d24a9076a8b04 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 07/37] clk: mediatek: add MT6789 mmsys clock driver
+Subject: [PATCH 07/33] clk: mediatek: add MT6789 mmsys clock driver
 
 Add the clock gates of the MT6789 multi-media subsystem. They are
 split in two banks fed by the DISP and DSI_OCC top clocks: MM0 at

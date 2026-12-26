@@ -1,20 +1,27 @@
-From 7c831b88b78642708f8835b10ce7b31f4de24109 Mon Sep 17 00:00:00 2001
+From d9c32dc0e71c49ef6cb110be6f4a7c8af08e3fb7 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 29/37] drm/panel: add Chipone ICNL9922C panel driver
+Subject: [PATCH 26/33] drm/panel: add Chipone ICNL9922C panel driver
 
 Add the Chipone ICNL9922C MIPI-DSI panel driver with its TPS65132
 bias regulators, reset and power sequencing, DSC configuration and
 backlight support.  Keep the MMIO helpers and quirk constants explicit
-instead of hard-coding raw register values.
+instead of hard-coding raw register values, and send the panel's
+0xac 0x0a 0x00 exit command before Display Off in unprepare so the
+controller leaves video mode cleanly before the DSI link is torn down.
+
+Without the exit command the following display-off, sleep-in and
+re-init sequence can be dropped during suspend/resume and the panel
+stays uninitialized.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/panel/Kconfig                   |  12 +
- drivers/gpu/drm/panel/Makefile                  |   1 +
- drivers/gpu/drm/panel/panel-chipone-icnl9922c.c | 582 ++++++++++++++++++++++++
- 3 files changed, 595 insertions(+)
+ drivers/gpu/drm/panel/Kconfig                 |  12 +
+ drivers/gpu/drm/panel/Makefile                |   1 +
+ .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 584 ++++++++++++++++++
+ 3 files changed, 597 insertions(+)
+ create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
 
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
 index 40d186d41..6792e5088 100644
@@ -53,10 +60,10 @@ index 964d7c889..fdc302684 100644
  obj-$(CONFIG_DRM_PANEL_LVDS) += panel-lvds.o
 diff --git a/drivers/gpu/drm/panel/panel-chipone-icnl9922c.c b/drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
 new file mode 100644
-index 000000000..2ed5d502d
+index 000000000..e01afbf80
 --- /dev/null
 +++ b/drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
-@@ -0,0 +1,582 @@
+@@ -0,0 +1,584 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Chipone ICNL9922C MIPI-DSI panel driver
@@ -494,6 +501,8 @@ index 000000000..2ed5d502d
 +	struct icnl9922c_panel *ctx = to_icnl9922c_panel(panel);
 +	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
 +
++	/* Exit command: leave video mode cleanly before Display Off. */
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xac, 0x0a, 0x00);
 +	mipi_dsi_dcs_set_display_off_multi(&dsi_ctx);
 +	mipi_dsi_msleep(&dsi_ctx, 20);
 +	mipi_dsi_dcs_enter_sleep_mode_multi(&dsi_ctx);
@@ -639,7 +648,6 @@ index 000000000..2ed5d502d
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("Chipone ICNL9922C MIPI-DSI panel driver");
 +MODULE_LICENSE("GPL");
-
 -- 
 2.47.3
 

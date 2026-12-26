@@ -1,7 +1,7 @@
 # Open work
 
 Snapshot: 2026-12-26, `rework/phase3-quirks`, base `a79543c10b20`.
-`series-lint` passes: 22 series, 129 patches, 37 of them display.
+`series-lint` passes: 22 series, 125 patches, 33 of them display.
 
 Tags: **[tree]** checked in the patches; **[docs]** carried over from older
 docs, not rechecked; **[report]** board result reported, not rerun here.
@@ -16,16 +16,17 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 
 ## Before sending the display series
 
-- [ ] Fold PHY `0026`-`0028` into `0025`. `0027` adds `pll_handover` and
-      `0028` removes it again. [tree]
-- [ ] Fold panel `0030` into `0029`. [tree]
-- [ ] Fix the cover letter: I2C and PWM driver patches no longer exist. [tree]
-- [ ] Fix the AI disclosure in the cover letter and `submission.md`: check that
+- [x] Fold PHY `0026`-`0028` into `0025`; the folded patch is now `0025`,
+      and the applied tree is unchanged. [tree]
+- [x] Fold panel `0030` into `0029`; the folded patch is now `0026`. [tree]
+- [x] Fix the cover letter: I2C and PWM driver patches no longer exist. [tree]
+- [x] Fix the AI disclosure in the cover letter and `submission.md`: check that
       "metadata/mechanical" also covers the code the tool wrote. [tree]
-- [ ] Build every patch on its own (`bisect-build`). Its default ref is still
-      `v7.4-rc6`; change it first. [tree]
+- [ ] Build every patch on its own (`bisect-build`); the default ref is now
+      `BASE`. Fails at `arm64-dts/0013` and `0022`: each introduces DTS lines
+      for a node/property completed only by the following patch. [tree]
 - [ ] Add verified `Fixes:` tags to the prep fixes `0001`-`0005`. [tree]
-- [ ] Rerun `checkpatch --strict`, `dt_binding_check`, `dtbs_check` on the new
+- [x] Rerun `checkpatch --strict`, `dt_binding_check`, `dtbs_check` on the new
       base. [docs]
 
 ## Display code debt
@@ -35,17 +36,17 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 - [ ] `0008`/`0009`: drop unused OVL_2L/WDMA routes, check mask widths, move
       SODI/EMI restore out of the route table. [tree]
 - [ ] `0011`: set `mutex_mod1_reg`. No effect expected today (IDs < 32). [tree]
-- [ ] `0031`: split generic DSC/DSI support from MT6789 match data. [tree]
+- [ ] `0027`: split generic DSC/DSI support from MT6789 match data. [tree]
 - [ ] Panel: replace `ldo18-gpios` with a regulator supply. [tree]
-- [ ] `0036` (TPS65132): split the fixes, drop the probe `dev_info`, revisit
+- [ ] `0032` (TPS65132): split the fixes, drop the probe `dev_info`, revisit
       the unconditional delay. [tree]
 - [ ] More fallback compatibles, if the registers match: dither (`mt8183`),
       postmask (`mt8192`), DSC (`mt8195`). [tree]
 - [ ] `0005`: check whether `hw_uninit()` needs the matching change. [docs]
 - [ ] `0023`: consider `drm_dsc_pps_payload_pack()` for the PPS words. [tree]
-- [ ] `0032`: check for overlap with mainline's forced command mode and for
+- [ ] `0028`: check for overlap with mainline's forced command mode and for
       unbalanced error paths. [docs]
-- [ ] `0033`/`0034`: separate generic multi-link SMI support from MT6789
+- [ ] `0029`/`0030`: separate generic multi-link SMI support from MT6789
       data. [docs]
 - [ ] Long-packet CMDQ sizing: revisit only if long panel commands fail. [docs]
 
