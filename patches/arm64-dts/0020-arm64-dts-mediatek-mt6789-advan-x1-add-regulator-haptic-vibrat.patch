@@ -17,8 +17,8 @@ index 6fe62c7fb..805957f5a 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -106,6 +106,13 @@ backlight_lcd: backlight-lcd {
- 		num-interpolated-steps = <254>;
- 		default-brightness-level = <200>;
+ 		num-interpolated-steps = <16>;
+ 		default-brightness-level = <80>;
  	};
 +	vibrator {
 +		compatible = "regulator-haptic";
