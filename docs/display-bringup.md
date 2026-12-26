@@ -1,5 +1,15 @@
 # Advan X1 (MT6789) mainline display bring-up
 
+## Known issue — bring-up only
+
+> Bring-up only: if bl2_ext initialises the display, a forced reset can
+> leave it broken on the next boot. Not reproduced without bl2_ext
+> display init.
+
+Recorded as a known issue for the bring-up; do not fix it in the display
+series.  See [`display-mainline-rework.md`](display-mainline-rework.md)
+for the rework list.
+
 ## Current status (mainline-next, 41-patch display series)
 
 On `mainline-next` display support is a 41-patch series in `patches/display/`:
