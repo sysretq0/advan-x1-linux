@@ -14,7 +14,7 @@ pmdomain/0003-pmdomain-mediatek-add-MT6789-power-domains.patch
 pmdomain/0004-pmdomain-mediatek-add-MT6789-MFG-domain-supplies-and-bus-prote.patch
 pmdomain/0005-pmdomain-mediatek-add-MT6789-DISP-bus-protection.patch
 pmdomain/0006-soc-mediatek-regulator-coupler-add-MT6789-support.patch
-pwrap/0001-soc-mediatek-pwrap-skip-watchdog-source-and-init-on-arbiter-So.patch
+pwrap/0001-soc-mediatek-pwrap-skip-watchdog-source-and-init-on-sparse-wr.patch
 pwrap/0002-dt-bindings-soc-mediatek-pwrap-add-MT6789-compatible.patch
 pwrap/0003-soc-mediatek-pwrap-add-MT6789-support.patch
 pwrap/0004-soc-mediatek-pwrap-add-MT6366-PMIC-support.patch

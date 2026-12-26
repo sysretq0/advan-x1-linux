@@ -76,7 +76,7 @@ index bdc0f909a..03a2087d8 100644
 +	.int1_en_all = 0,
 +	.spi_w = PWRAP_MAN_CMD_SPI_WRITE,
 +	.wdt_src = PWRAP_WDT_SRC_MASK_ALL,
-+	.caps = PWRAP_CAP_ARB,
++	.caps = PWRAP_CAP_ARB | PWRAP_CAP_SPARSE,
 +	.init_reg_clock = pwrap_common_init_reg_clock,
 +	.init_soc_specific = NULL,
 +};
