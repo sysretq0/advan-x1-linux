@@ -9,7 +9,7 @@ same mmsys block as the other MediaTek SoCs.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml         | 1 +
+ Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml | 1 +
  1 file changed, 1 insertion(+)
 
 diff --git a/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml b/Documentation/devicetree/bindings/arm/mediatek/mediatek,mmsys.yaml
@@ -24,6 +24,7 @@ index 3f4262e93..c8d268b92 100644
                - mediatek,mt6795-mmsys
                - mediatek,mt6797-mmsys
                - mediatek,mt8167-mmsys
+
 -- 
 2.47.3
 

@@ -51,6 +51,7 @@ index 516a80ed9..35b8a8f93 100644
  	}
  
  	ret = mtk_i2c_parse_dt(pdev->dev.of_node, i2c);
+
 -- 
 2.47.3
 

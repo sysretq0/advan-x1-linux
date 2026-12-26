@@ -12,15 +12,15 @@ buffer through the display IOMMU.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/display/mediatek/mediatek,aal.yaml    | 1 +
- .../devicetree/bindings/display/mediatek/mediatek,ccorr.yaml  | 1 +
- .../devicetree/bindings/display/mediatek/mediatek,color.yaml  | 1 +
- .../devicetree/bindings/display/mediatek/mediatek,dither.yaml | 1 +
- .../devicetree/bindings/display/mediatek/mediatek,dsc.yaml    | 1 +
- .../devicetree/bindings/display/mediatek/mediatek,gamma.yaml  | 1 +
- .../devicetree/bindings/display/mediatek/mediatek,ovl.yaml    | 1 +
- .../bindings/display/mediatek/mediatek,postmask.yaml          | 4 ++++
- .../devicetree/bindings/display/mediatek/mediatek,rdma.yaml   | 1 +
+ Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml  | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,ccorr.yaml          | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,color.yaml          | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,dither.yaml         | 1 +
+ Documentation/devicetree/bindings/display/mediatek/mediatek,dsc.yaml  | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,gamma.yaml          | 1 +
+ Documentation/devicetree/bindings/display/mediatek/mediatek,ovl.yaml  | 1 +
+ .../devicetree/bindings/display/mediatek/mediatek,postmask.yaml       | 4 ++++
+ Documentation/devicetree/bindings/display/mediatek/mediatek,rdma.yaml | 1 +
  9 files changed, 12 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,aal.yaml
@@ -141,6 +141,7 @@ index d914c0664..ca7a66693 100644
            - mediatek,mt8173-disp-rdma
            - mediatek,mt8183-disp-rdma
            - mediatek,mt8195-disp-rdma
+
 -- 
 2.47.3
 

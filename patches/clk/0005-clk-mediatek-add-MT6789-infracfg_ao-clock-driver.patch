@@ -21,12 +21,11 @@ AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Makefile                 |   3 +-
- drivers/clk/mediatek/clk-mt6789-infracfg_ao.c | 279 ++++++++++++++++++
+ drivers/clk/mediatek/clk-mt6789-infracfg_ao.c | 279 ++++++++++++++++++++++++++
  2 files changed, 281 insertions(+), 1 deletion(-)
- create mode 100644 drivers/clk/mediatek/clk-mt6789-infracfg_ao.c
 
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
-index d68364378..b2318b962 100644
+index 01a5405a4..cdf1c037e 100644
 --- a/drivers/clk/mediatek/Makefile
 +++ b/drivers/clk/mediatek/Makefile
 @@ -24,7 +24,8 @@ obj-$(CONFIG_COMMON_CLK_MT6779_VENCSYS) += clk-mt6779-venc.o
@@ -324,6 +323,7 @@ index 000000000..02bc61212
 +
 +MODULE_DESCRIPTION("MediaTek MT6789 infracfg_ao clocks driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

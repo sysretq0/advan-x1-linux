@@ -8,7 +8,7 @@ Document the MT6789 DSI host.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/display/mediatek/mediatek,dsi.yaml       | 1 +
+ Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml | 1 +
  1 file changed, 1 insertion(+)
 
 diff --git a/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml b/Documentation/devicetree/bindings/display/mediatek/mediatek,dsi.yaml
@@ -23,6 +23,7 @@ index 27ffbccc2..ad2342d96 100644
            - mediatek,mt7623-dsi
            - mediatek,mt8167-dsi
            - mediatek,mt8173-dsi
+
 -- 
 2.47.3
 

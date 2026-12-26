@@ -13,10 +13,9 @@ kernel's genpd summary.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../power/mediatek,power-controller.yaml      |  2 ++
- .../dt-bindings/power/mediatek,mt6789-power.h | 23 +++++++++++++++++++
+ .../bindings/power/mediatek,power-controller.yaml  |  2 ++
+ include/dt-bindings/power/mediatek,mt6789-power.h  | 23 ++++++++++++++++++++++
  2 files changed, 25 insertions(+)
- create mode 100644 include/dt-bindings/power/mediatek,mt6789-power.h
 
 diff --git a/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml b/Documentation/devicetree/bindings/power/mediatek,power-controller.yaml
 index d03e4a925..1a518702a 100644
@@ -67,6 +66,7 @@ index 000000000..369080576
 +#define MT6789_POWER_DOMAIN_NR				15
 +
 +#endif /* _DT_BINDINGS_POWER_MEDIATEK_MT6789_POWER_H */
+
 -- 
 2.47.3
 

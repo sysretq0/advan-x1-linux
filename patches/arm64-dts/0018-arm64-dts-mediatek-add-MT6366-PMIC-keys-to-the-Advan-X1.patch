@@ -9,12 +9,12 @@ wakeup) and volume-up (KEY_VOLUMEUP) keys on the Advan X1 board.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts      | 18 ++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi       |  1 +
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 18 ++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         |  1 +
  2 files changed, 19 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 3b5d8bb3d..945dbc4b3 100644
+index e46c5da22..25ab6d1ab 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -5,6 +5,7 @@
@@ -61,7 +61,7 @@ index 3b5d8bb3d..945dbc4b3 100644
  	status = "okay";
  	clock-frequency = <400000>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 85bd76441..89ee7e13e 100644
+index 40c687961..c72f86e3d 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -435,6 +435,7 @@ auxadc: adc@11001000 {
@@ -72,6 +72,7 @@ index 85bd76441..89ee7e13e 100644
  		spi0: spi@1100a000 {
  			compatible = "mediatek,mt6789-spi", "mediatek,mt6765-spi";
  			#address-cells = <1>;
+
 -- 
 2.47.3
 

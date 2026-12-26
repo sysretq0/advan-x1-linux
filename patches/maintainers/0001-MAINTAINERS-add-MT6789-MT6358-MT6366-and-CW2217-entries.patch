@@ -26,10 +26,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 43 insertions(+)
 
 diff --git a/MAINTAINERS b/MAINTAINERS
-index 108f16c46..ad2d96a59 100644
+index f5e41ccac..3425956e1 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
-@@ -3248,6 +3248,25 @@ N:	mtk
+@@ -3291,6 +3291,25 @@ N:	mtk
  N:	mt[2678]
  K:	mediatek
  
@@ -55,7 +55,7 @@ index 108f16c46..ad2d96a59 100644
  ARM/Mediatek USB3 PHY DRIVER
  M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
  L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)
-@@ -6169,6 +6188,13 @@ S:	Maintained
+@@ -6235,6 +6254,13 @@ S:	Maintained
  F:	Documentation/devicetree/bindings/power/supply/cw2015_battery.yaml
  F:	drivers/power/supply/cw2015_battery.c
  
@@ -69,7 +69,7 @@ index 108f16c46..ad2d96a59 100644
  CEPH COMMON CODE (LIBCEPH)
  M:	Ilya Dryomov <idryomov@gmail.com>
  M:	Alex Markuze <amarkuze@redhat.com>
-@@ -17152,6 +17178,22 @@ M:	Roman Vivchar <rva333@protonmail.com>
+@@ -17304,6 +17330,22 @@ M:	Roman Vivchar <rva333@protonmail.com>
  S:	Maintained
  F:	drivers/nvmem/mt6323-efuse.c
  
@@ -92,7 +92,7 @@ index 108f16c46..ad2d96a59 100644
  MEDIATEK MT6735 CLOCK & RESET DRIVERS
  M:	Yassine Oudjana <y.oudjana@protonmail.com>
  L:	linux-clk@vger.kernel.org
-@@ -22139,6 +22181,7 @@ L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
+@@ -22420,6 +22462,7 @@ L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
  S:	Maintained
  F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt65xx-pinctrl.yaml
  F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt6779-pinctrl.yaml
@@ -100,7 +100,8 @@ index 108f16c46..ad2d96a59 100644
  F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt7622-pinctrl.yaml
  F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt8183-pinctrl.yaml
  F:	drivers/pinctrl/mediatek/
+
 -- 
 2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: a79543c10b2022bbe6bc557a4c2f945f3b959e9e

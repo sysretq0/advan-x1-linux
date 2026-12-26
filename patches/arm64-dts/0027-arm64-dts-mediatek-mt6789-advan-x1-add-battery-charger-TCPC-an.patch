@@ -11,12 +11,12 @@ on the mainline bq25890, rt1711h/tcpci and cw2217 drivers.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 122 ++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      |  28 ++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 122 +++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         |  28 ++++++
  2 files changed, 150 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 36564e5c3..9792781d1 100644
+index 2d30e29c4..e6044b82e 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -13,6 +13,7 @@
@@ -170,7 +170,7 @@ index 36564e5c3..9792781d1 100644
  	status = "okay";
  	clock-frequency = <400000>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 1349b3421..1b7d203f8 100644
+index d4a88fe0d..8c734b27c 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -534,6 +534,34 @@ disp_pwm0: pwm@1100e000 {
@@ -208,6 +208,7 @@ index 1349b3421..1b7d203f8 100644
  		i2c6: i2c@1101a000 {
  			compatible = "mediatek,mt6789-i2c";
  			reg = <0 0x1101a000 0 0x1000>,
+
 -- 
 2.47.3
 

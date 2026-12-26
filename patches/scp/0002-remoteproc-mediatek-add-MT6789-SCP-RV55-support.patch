@@ -11,11 +11,10 @@ controls the SRAM power and core reset registers directly.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/remoteproc/Kconfig        |   9 +
+ drivers/remoteproc/Kconfig        |   9 ++
  drivers/remoteproc/Makefile       |   1 +
- drivers/remoteproc/mtk_scp_rv55.c | 301 ++++++++++++++++++++++++++++++
+ drivers/remoteproc/mtk_scp_rv55.c | 301 ++++++++++++++++++++++++++++++++++++++
  3 files changed, 311 insertions(+)
- create mode 100644 drivers/remoteproc/mtk_scp_rv55.c
 
 diff --git a/drivers/remoteproc/Kconfig b/drivers/remoteproc/Kconfig
 index 70dec8c3f..4aeea5e00 100644
@@ -356,6 +355,7 @@ index 000000000..60bffde20
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 SCP RV55 remoteproc driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

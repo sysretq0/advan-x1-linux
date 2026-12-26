@@ -23,6 +23,7 @@ index ecd5783f0..897a82d06 100644
        - const: mediatek,mt7622-i2c
        - const: mediatek,mt7981-i2c
        - const: mediatek,mt7986-i2c
+
 -- 
 2.47.3
 

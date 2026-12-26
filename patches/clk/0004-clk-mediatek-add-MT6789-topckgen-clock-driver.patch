@@ -25,12 +25,11 @@ AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Makefile              |    3 +-
- drivers/clk/mediatek/clk-mt6789-topckgen.c | 1368 ++++++++++++++++++++
+ drivers/clk/mediatek/clk-mt6789-topckgen.c | 1368 ++++++++++++++++++++++++++++
  2 files changed, 1370 insertions(+), 1 deletion(-)
- create mode 100644 drivers/clk/mediatek/clk-mt6789-topckgen.c
 
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
-index 96007a0f6..d68364378 100644
+index a180f8979..01a5405a4 100644
 --- a/drivers/clk/mediatek/Makefile
 +++ b/drivers/clk/mediatek/Makefile
 @@ -23,7 +23,8 @@ obj-$(CONFIG_COMMON_CLK_MT6779_VDECSYS) += clk-mt6779-vdec.o
@@ -1417,6 +1416,7 @@ index 000000000..56bc8a3ae
 +
 +MODULE_DESCRIPTION("MediaTek MT6789 top clock generators driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

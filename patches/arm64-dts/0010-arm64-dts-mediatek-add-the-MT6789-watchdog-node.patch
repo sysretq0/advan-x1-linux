@@ -31,6 +31,7 @@ index de4410834..2ce363c2a 100644
  		pio: pinctrl@10005000 {
  			compatible = "mediatek,mt6789-pinctrl";
  			reg = <0 0x10005000 0 0x1000>,
+
 -- 
 2.47.3
 

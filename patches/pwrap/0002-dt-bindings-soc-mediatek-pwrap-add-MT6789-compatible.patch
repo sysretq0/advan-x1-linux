@@ -14,22 +14,22 @@ alongside the existing sys/tmr names.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/soc/mediatek/mediatek,pwrap.yaml | 22 +++++++++++++++----
+ .../bindings/soc/mediatek/mediatek,pwrap.yaml      | 22 ++++++++++++++++++----
  1 file changed, 18 insertions(+), 4 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
-index 79b755858..983f94f4e 100644
+index 6546eed21..cfb24ae5e 100644
 --- a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
 +++ b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
-@@ -33,6 +33,7 @@ properties:
-               - mediatek,mt2701-pwrap
+@@ -34,6 +34,7 @@ properties:
+               - mediatek,mt6572-pwrap
                - mediatek,mt6765-pwrap
                - mediatek,mt6779-pwrap
 +              - mediatek,mt6789-pwrap
                - mediatek,mt6795-pwrap
                - mediatek,mt6797-pwrap
                - mediatek,mt6873-pwrap
-@@ -76,16 +77,16 @@ properties:
+@@ -77,16 +78,16 @@ properties:
      items:
        - description: SPI bus clock
        - description: Main module clock
@@ -50,7 +50,7 @@ index 79b755858..983f94f4e 100644
  
    resets:
      minItems: 1
-@@ -120,6 +121,19 @@ dependentRequired:
+@@ -121,6 +122,19 @@ dependentRequired:
    resets: [reset-names]
  
  allOf:
@@ -70,6 +70,7 @@ index 79b755858..983f94f4e 100644
    - if:
        properties:
          compatible:
+
 -- 
 2.47.3
 

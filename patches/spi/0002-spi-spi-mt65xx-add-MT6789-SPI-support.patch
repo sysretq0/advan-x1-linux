@@ -13,7 +13,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 17 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/spi/spi-mt65xx.c b/drivers/spi/spi-mt65xx.c
-index 8b4deef91..533afd6cd 100644
+index 850b3f8a9..6b5c1a50d 100644
 --- a/drivers/spi/spi-mt65xx.c
 +++ b/drivers/spi/spi-mt65xx.c
 @@ -115,6 +115,7 @@
@@ -70,6 +70,7 @@ index 8b4deef91..533afd6cd 100644
  	if (mdata->dev_comp->ipm_design)
  		host->mode_bits |= SPI_LOOP | SPI_RX_DUAL | SPI_TX_DUAL |
  				   SPI_RX_QUAD | SPI_TX_QUAD;
+
 -- 
 2.47.3
 

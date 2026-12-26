@@ -9,9 +9,8 @@ including its optional shared-panel link and firmware file name.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../touchscreen/chipone,icnl9922c-ts.yaml     | 72 +++++++++++++++++++
+ .../input/touchscreen/chipone,icnl9922c-ts.yaml    | 72 ++++++++++++++++++++++
  1 file changed, 72 insertions(+)
- create mode 100644 Documentation/devicetree/bindings/input/touchscreen/chipone,icnl9922c-ts.yaml
 
 diff --git a/Documentation/devicetree/bindings/input/touchscreen/chipone,icnl9922c-ts.yaml b/Documentation/devicetree/bindings/input/touchscreen/chipone,icnl9922c-ts.yaml
 new file mode 100644
@@ -91,6 +90,7 @@ index 000000000..aeaa79758
 +            firmware-name = "chipone/icnl9922c.bin";
 +        };
 +    };
+
 -- 
 2.47.3
 

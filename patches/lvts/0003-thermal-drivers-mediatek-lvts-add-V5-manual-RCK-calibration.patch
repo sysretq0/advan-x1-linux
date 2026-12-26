@@ -17,14 +17,14 @@ mt6789_efuse_to_cal_data() and device_read_count_rc_n_v5()).
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/thermal/mediatek/lvts_thermal.c | 115 ++++++++++++++++++++++++
+ drivers/thermal/mediatek/lvts_thermal.c | 115 ++++++++++++++++++++++++++++++++
  1 file changed, 115 insertions(+)
 
 diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
-index e8c5c597d..7ace02361 100644
+index 577f884f3..1dd258602 100644
 --- a/drivers/thermal/mediatek/lvts_thermal.c
 +++ b/drivers/thermal/mediatek/lvts_thermal.c
-@@ -57,6 +57,7 @@
+@@ -59,6 +59,7 @@
  #define LVTS_IMMD1(__base)		(__base + 0x00A4)
  #define LVTS_IMMD2(__base)		(__base + 0x00A8)
  #define LVTS_IMMD3(__base)		(__base + 0x00AC)
@@ -32,7 +32,7 @@ index e8c5c597d..7ace02361 100644
  #define LVTS_PROTCTL(__base)	(__base + 0x00C0)
  #define LVTS_PROTTA(__base)		(__base + 0x00C4)
  #define LVTS_PROTTB(__base)		(__base + 0x00C8)
-@@ -108,6 +109,20 @@
+@@ -110,6 +111,20 @@
  #define LVTS_NUM_CAL_OFFSETS_MT7988	3
  #define LVTS_NUM_CAL_OFFSETS_MT8196	2
  
@@ -53,7 +53,7 @@ index e8c5c597d..7ace02361 100644
  static int golden_temp = LVTS_GOLDEN_TEMP_DEFAULT;
  static int golden_temp_offset;
  
-@@ -125,6 +140,7 @@ struct lvts_sensor_data {
+@@ -127,6 +142,7 @@ struct lvts_sensor_data {
  struct lvts_ctrl_data {
  	struct lvts_sensor_data lvts_sensor[LVTS_SENSOR_MAX];
  	u8 valid_sensor_mask;
@@ -61,7 +61,7 @@ index e8c5c597d..7ace02361 100644
  	int offset;
  	enum lvts_msr_mode mode;
  };
-@@ -177,6 +193,7 @@ struct lvts_ctrl {
+@@ -179,6 +195,7 @@ struct lvts_ctrl {
  	struct lvts_sensor sensors[LVTS_SENSOR_MAX];
  	const struct lvts_data *lvts_data;
  	u32 calibration[LVTS_SENSOR_MAX];
@@ -69,7 +69,7 @@ index e8c5c597d..7ace02361 100644
  	u8 valid_sensor_mask;
  	int mode;
  	void __iomem *base;
-@@ -865,6 +882,21 @@ static int lvts_calibration_init(struct device *dev, struct lvts_ctrl *lvts_ctrl
+@@ -928,6 +945,21 @@ static int lvts_calibration_init(struct device *dev, struct lvts_ctrl *lvts_ctrl
  		}
  	}
  
@@ -91,7 +91,7 @@ index e8c5c597d..7ace02361 100644
  	return 0;
  }
  
-@@ -1144,6 +1176,86 @@ static int lvts_ctrl_initialize(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+@@ -1208,6 +1240,86 @@ static int lvts_ctrl_initialize(struct device *dev, struct lvts_ctrl *lvts_ctrl)
  	return 0;
  }
  
@@ -178,7 +178,7 @@ index e8c5c597d..7ace02361 100644
  static int lvts_ctrl_calibrate(struct device *dev, struct lvts_ctrl *lvts_ctrl)
  {
  	int i;
-@@ -1154,6 +1266,9 @@ static int lvts_ctrl_calibrate(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+@@ -1218,6 +1330,9 @@ static int lvts_ctrl_calibrate(struct device *dev, struct lvts_ctrl *lvts_ctrl)
  		LVTS_EDATA03(lvts_ctrl->base)
  	};
  
@@ -188,6 +188,7 @@ index e8c5c597d..7ace02361 100644
  	/*
  	 * LVTS_EDATA0X : Efuse calibration reference value for sensor X
  	 *
+
 -- 
 2.47.3
 

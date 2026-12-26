@@ -16,7 +16,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 26 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 805957f5a..f0a411b57 100644
+index 3e78964f7..b2ee2f72a 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -113,6 +113,7 @@ vibrator {
@@ -48,7 +48,7 @@ index 805957f5a..f0a411b57 100644
  			compatible = "mediatek,mt6366-keys", "mediatek,mt6358-keys";
  			mediatek,long-press-mode = <1>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index cbc359dea..87dcdda83 100644
+index 52585ba78..dae513f5d 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -450,6 +450,18 @@ efuse: efuse@11c10000 {
@@ -70,6 +70,7 @@ index cbc359dea..87dcdda83 100644
  		};
  
  		spi0: spi@1100a000 {
+
 -- 
 2.47.3
 

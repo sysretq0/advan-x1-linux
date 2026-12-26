@@ -20,9 +20,9 @@ on:
   workflow_dispatch:
     inputs:
       linux_ref:
-        description: 'Upstream Linux ref (tag, branch, commit)'
-        required: true
-        default: 'v7.4-rc6'
+        description: 'Upstream Linux ref (tag, branch, commit); empty uses BASE'
+        required: false
+        default: ''
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -32,7 +32,7 @@ permissions:
   contents: read
 
 env:
-  LINUX_REF: ${{ inputs.linux_ref || 'v7.4-rc6' }}
+  LINUX_REF: ${{ inputs.linux_ref || '' }}
   KSRC: ${{ github.workspace }}/linux
 
 jobs:
@@ -67,8 +67,13 @@ jobs:
       - name: Shallow clone kernel
         timeout-minutes: 10
         run: |
-          git clone --depth 1 --single-branch --branch "$LINUX_REF" \
-            https://github.com/torvalds/linux.git "$KSRC"
+          if [ -z "$LINUX_REF" ]; then
+            LINUX_REF=$(tr -d '\r\n' < "$GITHUB_WORKSPACE/BASE")
+          fi
+          git init -q "$KSRC"
+          git -C "$KSRC" remote add origin https://github.com/torvalds/linux.git
+          git -C "$KSRC" fetch --depth 1 origin "$LINUX_REF"
+          git -C "$KSRC" checkout -q FETCH_HEAD
 
       - name: Apply series
         timeout-minutes: 5

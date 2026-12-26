@@ -13,7 +13,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 1 insertion(+)
 
 diff --git a/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml b/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
-index 3bf3eb1f8..88369e56b 100644
+index 1dd52db72..5212e2f22 100644
 --- a/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
 +++ b/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
 @@ -27,6 +27,7 @@ properties:
@@ -24,6 +24,7 @@ index 3bf3eb1f8..88369e56b 100644
                - mediatek,mt8186-spi
                - mediatek,mt8192-spi
                - mediatek,mt8195-spi
+
 -- 
 2.47.3
 

@@ -9,7 +9,7 @@ MT6789 compatible with an MT6765 fallback.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml   | 4 ++++
+ Documentation/devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml | 4 ++++
  1 file changed, 4 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml b/Documentation/devicetree/bindings/iio/adc/mediatek,mt2701-auxadc.yaml
@@ -27,6 +27,7 @@ index 750e1e837..33d29c195 100644
        - items:
            - enum:
                - mediatek,mt7623-auxadc
+
 -- 
 2.47.3
 

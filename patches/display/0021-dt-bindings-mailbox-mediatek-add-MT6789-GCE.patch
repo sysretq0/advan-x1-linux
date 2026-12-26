@@ -10,18 +10,17 @@ GCE header of the downstream driver.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../mailbox/mediatek,gce-mailbox.yaml         |   1 +
- include/dt-bindings/gce/mt6789-gce.h          | 121 ++++++++++++++++++
+ .../bindings/mailbox/mediatek,gce-mailbox.yaml     |   1 +
+ include/dt-bindings/gce/mt6789-gce.h               | 121 +++++++++++++++++++++
  2 files changed, 122 insertions(+)
- create mode 100644 include/dt-bindings/gce/mt6789-gce.h
 
 diff --git a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
-index 587126d03..1aab35660 100644
+index d6e93010b..6092fa17b 100644
 --- a/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
 +++ b/Documentation/devicetree/bindings/mailbox/mediatek,gce-mailbox.yaml
-@@ -19,6 +19,7 @@ properties:
-     oneOf:
+@@ -20,6 +20,7 @@ properties:
        - enum:
+           - mediatek,mt6572-gce
            - mediatek,mt6779-gce
 +          - mediatek,mt6789-gce
            - mediatek,mt8173-gce
@@ -29,7 +28,7 @@ index 587126d03..1aab35660 100644
            - mediatek,mt8186-gce
 diff --git a/include/dt-bindings/gce/mt6789-gce.h b/include/dt-bindings/gce/mt6789-gce.h
 new file mode 100644
-index 000000000..0e71ea180
+index 000000000..71d320052
 --- /dev/null
 +++ b/include/dt-bindings/gce/mt6789-gce.h
 @@ -0,0 +1,121 @@
@@ -154,6 +153,7 @@ index 000000000..0e71ea180
 +#define CMDQ_EVENT_DISP_BUF_UNDERRUN_ENG_EVENT_1	459
 +
 +#endif
+
 -- 
 2.47.3
 

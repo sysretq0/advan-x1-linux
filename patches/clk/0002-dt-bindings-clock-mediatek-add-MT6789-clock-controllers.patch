@@ -13,11 +13,9 @@ so it can expose a reset provider in addition to the clock provider.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/clock/mediatek,mt6789-clock.yaml | 52 +++++++++++++
- .../clock/mediatek,mt6789-sys-clock.yaml      | 75 +++++++++++++++++++
+ .../bindings/clock/mediatek,mt6789-clock.yaml      | 52 +++++++++++++++
+ .../bindings/clock/mediatek,mt6789-sys-clock.yaml  | 75 ++++++++++++++++++++++
  2 files changed, 127 insertions(+)
- create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml
- create mode 100644 Documentation/devicetree/bindings/clock/mediatek,mt6789-sys-clock.yaml
 
 diff --git a/Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml b/Documentation/devicetree/bindings/clock/mediatek,mt6789-clock.yaml
 new file mode 100644
@@ -158,6 +156,7 @@ index 000000000..4f6bad1ab
 +        reg = <0x1000c000 0x1000>;
 +        #clock-cells = <1>;
 +    };
+
 -- 
 2.47.3
 

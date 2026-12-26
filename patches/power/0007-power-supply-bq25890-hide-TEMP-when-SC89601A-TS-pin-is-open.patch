@@ -1,7 +1,7 @@
 From 70a0b9f1779ad9907152ff538362286e67a58a94 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 14:20:00 +0000
-Subject: [PATCH 07/12] power: supply: bq25890: hide TEMP when SC89601A TS pin is open
+Subject: [PATCH 07/11] power: supply: bq25890: hide TEMP when SC89601A TS pin is open
 
 Add a default-off per-chip quirk that selects an explicit property list
 without POWER_SUPPLY_PROP_TEMP when the TS pin is unconnected or pulled
@@ -12,7 +12,7 @@ not depend on property array ordering.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/power/supply/bq25890_charger.c | 27 ++++++++++++++++++++++++++
+ drivers/power/supply/bq25890_charger.c | 27 +++++++++++++++++++++++++++
  1 file changed, 27 insertions(+)
 
 diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
@@ -74,6 +74,7 @@ index 398448943..68e614cd8 100644
  	psy_cfg.supplied_to = bq25890_charger_supplied_to;
  	psy_cfg.num_supplicants = ARRAY_SIZE(bq25890_charger_supplied_to);
  
+
 -- 
 2.47.3
 

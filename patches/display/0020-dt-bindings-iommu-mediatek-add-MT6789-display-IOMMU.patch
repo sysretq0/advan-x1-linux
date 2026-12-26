@@ -11,10 +11,9 @@ WDMA ports.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/iommu/mediatek,iommu.yaml        |  1 +
- include/dt-bindings/memory/mt6789-larb-port.h | 34 +++++++++++++++++++
+ .../devicetree/bindings/iommu/mediatek,iommu.yaml  |  1 +
+ include/dt-bindings/memory/mt6789-larb-port.h      | 34 ++++++++++++++++++++++
  2 files changed, 35 insertions(+)
- create mode 100644 include/dt-bindings/memory/mt6789-larb-port.h
 
 diff --git a/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml b/Documentation/devicetree/bindings/iommu/mediatek,iommu.yaml
 index cbda221a4..642a28e52 100644
@@ -68,6 +67,7 @@ index 000000000..c387d81ff
 +#define M4U_PORT_L1_DISP_FAKE1			MTK_M4U_ID(1, 4)
 +
 +#endif /* _DT_BINDINGS_MEMORY_MT6789_LARB_PORT_H_ */
+
 -- 
 2.47.3
 

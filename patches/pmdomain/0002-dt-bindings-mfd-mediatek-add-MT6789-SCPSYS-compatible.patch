@@ -9,7 +9,7 @@ SCPSYS register block for the MT6789 power domains.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml          | 1 +
+ Documentation/devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml | 1 +
  1 file changed, 1 insertion(+)
 
 diff --git a/Documentation/devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml b/Documentation/devicetree/bindings/mfd/mediatek,mt8195-scpsys.yaml
@@ -24,6 +24,7 @@ index 9f073d0c2..3f080cdba 100644
            - mediatek,mt6795-scpsys
            - mediatek,mt6893-scpsys
            - mediatek,mt8167-scpsys
+
 -- 
 2.47.3
 

@@ -10,12 +10,12 @@ the CPUs as thermal cooling devices.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 32 +++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 23 +++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 32 ++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 23 +++++++++++++++++
  2 files changed, 55 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index ca7452886..36564e5c3 100644
+index 4a6a05e92..2d30e29c4 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -933,6 +933,38 @@ key-volume-up {
@@ -58,7 +58,7 @@ index ca7452886..36564e5c3 100644
  	mali-supply = <&mt6366_vgpu_reg>;
  	status = "okay";
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 3268bf6d8..1349b3421 100644
+index 198cd7504..d4a88fe0d 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -32,6 +32,8 @@ cpu0: cpu@0 {
@@ -147,6 +147,7 @@ index 3268bf6d8..1349b3421 100644
  		gic: interrupt-controller@c000000 {
  			compatible = "arm,gic-v3";
  			#interrupt-cells = <4>;
+
 -- 
 2.47.3
 

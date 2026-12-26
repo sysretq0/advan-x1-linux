@@ -16,14 +16,13 @@ belongs to a bus that has no devices on this board.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/clk/mediatek/Kconfig                  | 10 ++
- drivers/clk/mediatek/Makefile                 |  1 +
- .../clk/mediatek/clk-mt6789-imp_iic_wrap.c    | 99 +++++++++++++++++++
+ drivers/clk/mediatek/Kconfig                   | 10 +++
+ drivers/clk/mediatek/Makefile                  |  1 +
+ drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c | 99 ++++++++++++++++++++++++++
  3 files changed, 110 insertions(+)
- create mode 100644 drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
 
 diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
-index a2b98c01a..b419200d3 100644
+index 2f2cc0f58..94ae9484e 100644
 --- a/drivers/clk/mediatek/Kconfig
 +++ b/drivers/clk/mediatek/Kconfig
 @@ -314,6 +314,16 @@ config COMMON_CLK_MT6789
@@ -44,7 +43,7 @@ index a2b98c01a..b419200d3 100644
  	tristate "Clock driver for MediaTek MT6795"
  	depends on ARCH_MEDIATEK || COMPILE_TEST
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
-index b2318b962..d432dcadf 100644
+index cdf1c037e..a08af92bd 100644
 --- a/drivers/clk/mediatek/Makefile
 +++ b/drivers/clk/mediatek/Makefile
 @@ -26,6 +26,7 @@ obj-$(CONFIG_COMMON_CLK_MT6779_AUDSYS) += clk-mt6779-aud.o
@@ -160,6 +159,7 @@ index 000000000..15c7e0d9a
 +
 +MODULE_DESCRIPTION("MediaTek MT6789 IMP I2C wrapper clock driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

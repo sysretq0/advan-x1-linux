@@ -43,6 +43,7 @@ index a3aea8a39..a992bc197 100644
 +	pinctrl-0 = <&uart0_pins>;
 +};
 +
+
 -- 
 2.47.3
 

@@ -22,8 +22,8 @@ the MT6358 one that the upstream driver supports.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 197 ++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      |  12 ++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 197 +++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         |  12 ++
  2 files changed, 209 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
@@ -265,6 +265,7 @@ index 30c69dcb2..d9a747be9 100644
  		pio: pinctrl@10005000 {
  			compatible = "mediatek,mt6789-pinctrl";
  			reg = <0 0x10005000 0 0x1000>,
+
 -- 
 2.47.3
 

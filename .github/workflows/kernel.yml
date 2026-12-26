@@ -30,9 +30,9 @@ on:
   workflow_dispatch:
     inputs:
       linux_ref:
-        description: 'Upstream Linux ref (tag, branch, commit)'
-        required: true
-        default: 'v7.4-rc6'
+        description: 'Upstream Linux ref (tag, branch, commit); empty uses BASE'
+        required: false
+        default: ''
       compression:
         description: 'FIT kernel compression'
         type: choice
@@ -160,7 +160,7 @@ jobs:
       - name: Prepare kernel tree
         timeout-minutes: 10
         env:
-          LINUX_REF: ${{ inputs.linux_ref || 'v7.4-rc6' }}
+          LINUX_REF: ${{ inputs.linux_ref || '' }}
         run: ./build/prepare-kernel.sh
 
       - name: Build kernel and board DTB

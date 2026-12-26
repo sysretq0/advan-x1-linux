@@ -20,7 +20,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 24 insertions(+)
 
 diff --git a/drivers/soc/mediatek/mtk-pmic-wrap.c b/drivers/soc/mediatek/mtk-pmic-wrap.c
-index 3f70dc8dd..cd5255143 100644
+index 03a2087d8..6afbb7201 100644
 --- a/drivers/soc/mediatek/mtk-pmic-wrap.c
 +++ b/drivers/soc/mediatek/mtk-pmic-wrap.c
 @@ -299,6 +299,21 @@ static const u32 mt6359_regs[] = {
@@ -53,7 +53,7 @@ index 3f70dc8dd..cd5255143 100644
  	PMIC_MT6380,
  	PMIC_MT6397,
  };
-@@ -2247,6 +2263,13 @@ static const struct pwrap_slv_type pmic_mt6359 = {
+@@ -2254,6 +2270,13 @@ static const struct pwrap_slv_type pmic_mt6359 = {
  	.caps = PWRAP_SLV_CAP_DUALIO,
  };
  
@@ -67,7 +67,7 @@ index 3f70dc8dd..cd5255143 100644
  static const struct pwrap_slv_type pmic_mt6380 = {
  	.dew_regs = NULL,
  	.type = PMIC_MT6380,
-@@ -2269,6 +2292,7 @@ static const struct of_device_id of_slave_match_tbl[] = {
+@@ -2276,6 +2299,7 @@ static const struct of_device_id of_slave_match_tbl[] = {
  	{ .compatible = "mediatek,mt6357", .data = &pmic_mt6357 },
  	{ .compatible = "mediatek,mt6358", .data = &pmic_mt6358 },
  	{ .compatible = "mediatek,mt6359", .data = &pmic_mt6359 },
@@ -75,6 +75,7 @@ index 3f70dc8dd..cd5255143 100644
  
  	/* The MT6380 PMIC only implements a regulator, so we bind it
  	 * directly instead of using a MFD.
+
 -- 
 2.47.3
 

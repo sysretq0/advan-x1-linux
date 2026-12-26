@@ -11,15 +11,12 @@ sensors.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/iio/common/Kconfig                    |    1 +
- drivers/iio/common/Makefile                   |    1 +
- drivers/iio/common/mtk_scp_sensorhub/Kconfig  |   13 +
- drivers/iio/common/mtk_scp_sensorhub/Makefile |    2 +
- .../mtk_scp_sensorhub/mtk_scp_sensorhub.c     | 1100 +++++++++++++++++
+ drivers/iio/common/Kconfig                         |    1 +
+ drivers/iio/common/Makefile                        |    1 +
+ drivers/iio/common/mtk_scp_sensorhub/Kconfig       |   13 +
+ drivers/iio/common/mtk_scp_sensorhub/Makefile      |    2 +
+ .../common/mtk_scp_sensorhub/mtk_scp_sensorhub.c   | 1100 ++++++++++++++++++++
  5 files changed, 1117 insertions(+)
- create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Kconfig
- create mode 100644 drivers/iio/common/mtk_scp_sensorhub/Makefile
- create mode 100644 drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c
 
 diff --git a/drivers/iio/common/Kconfig b/drivers/iio/common/Kconfig
 index 1ccb5ccf3..73ea55309 100644
@@ -1178,6 +1175,7 @@ index 000000000..95c65ec64
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6789 SCP RV55 sensorhub IIO driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

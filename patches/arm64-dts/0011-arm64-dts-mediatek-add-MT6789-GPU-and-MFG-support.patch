@@ -11,8 +11,8 @@ the Advan X1.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 37 ++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 71 +++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 37 ++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 71 ++++++++++++++++++++++++
  2 files changed, 108 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
@@ -179,6 +179,7 @@ index 2ce363c2a..c3c64c4dc 100644
  		uart0: serial@11002000 {
  			compatible = "mediatek,mt6577-uart";
  			reg = <0 0x11002000 0 0x1000>;
+
 -- 
 2.47.3
 

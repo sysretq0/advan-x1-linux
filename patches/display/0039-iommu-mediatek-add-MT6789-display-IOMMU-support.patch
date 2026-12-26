@@ -16,7 +16,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 30 insertions(+)
 
 diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
-index 4330fdfbd..2d91cf6df 100644
+index 4236d3190..616ac11aa 100644
 --- a/drivers/iommu/mtk_iommu.c
 +++ b/drivers/iommu/mtk_iommu.c
 @@ -377,6 +377,14 @@ static const struct mtk_iommu_iova_region mt8192_multi_dom[MT8192_MULTI_REGION_N
@@ -34,7 +34,7 @@ index 4330fdfbd..2d91cf6df 100644
  /* If 2 M4U share a domain(use the same hwlist), Put the corresponding info in first data.*/
  static struct mtk_iommu_data *mtk_iommu_get_frst_data(struct list_head *hwlist)
  {
-@@ -1681,6 +1689,27 @@ static const unsigned int mt8186_larb_region_msk[MT8192_MULTI_REGION_NR_MAX][MTK
+@@ -1683,6 +1691,27 @@ static const unsigned int mt8186_larb_region_msk[MT8192_MULTI_REGION_NR_MAX][MTK
  	[5] = {[14] = ~0},			/* larb14 */
  };
  
@@ -62,7 +62,7 @@ index 4330fdfbd..2d91cf6df 100644
  static const struct mtk_iommu_plat_data mt8186_data_mm = {
  	.m4u_plat       = M4U_MT8186,
  	.flags          = HAS_BCLK | HAS_SUB_COMM_2BITS | OUT_ORDER_WR_EN |
-@@ -1914,6 +1943,7 @@ static const struct of_device_id mtk_iommu_of_ids[] = {
+@@ -1916,6 +1945,7 @@ static const struct of_device_id mtk_iommu_of_ids[] = {
  	{ .compatible = "mediatek,mt8167-m4u", .data = &mt8167_data},
  	{ .compatible = "mediatek,mt8173-m4u", .data = &mt8173_data},
  	{ .compatible = "mediatek,mt8183-m4u", .data = &mt8183_data},
@@ -70,6 +70,7 @@ index 4330fdfbd..2d91cf6df 100644
  	{ .compatible = "mediatek,mt8186-iommu-mm",    .data = &mt8186_data_mm}, /* mm: m4u */
  	{ .compatible = "mediatek,mt8188-iommu-infra", .data = &mt8188_data_infra},
  	{ .compatible = "mediatek,mt8188-iommu-vdo",   .data = &mt8188_data_vdo},
+
 -- 
 2.47.3
 

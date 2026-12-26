@@ -26,7 +26,7 @@ register before the I2C slave is awake and fails permanently with
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/regulator/tps65132-regulator.c | 45 ++++++++++++++++++++++++++
+ drivers/regulator/tps65132-regulator.c | 45 ++++++++++++++++++++++++++++++++++
  1 file changed, 45 insertions(+)
 
 diff --git a/drivers/regulator/tps65132-regulator.c b/drivers/regulator/tps65132-regulator.c

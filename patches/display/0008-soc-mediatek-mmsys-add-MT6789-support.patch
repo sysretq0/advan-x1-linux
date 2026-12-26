@@ -18,10 +18,9 @@ their blocks through the mmsys reset controller.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/soc/mediatek/mt6789-mmsys.h | 158 ++++++++++++++++++++++++++++
- drivers/soc/mediatek/mtk-mmsys.c    |  10 ++
+ drivers/soc/mediatek/mt6789-mmsys.h | 158 ++++++++++++++++++++++++++++++++++++
+ drivers/soc/mediatek/mtk-mmsys.c    |  10 +++
  2 files changed, 168 insertions(+)
- create mode 100644 drivers/soc/mediatek/mt6789-mmsys.h
 
 diff --git a/drivers/soc/mediatek/mt6789-mmsys.h b/drivers/soc/mediatek/mt6789-mmsys.h
 new file mode 100644
@@ -222,6 +221,7 @@ index bfcd93830..0c53d4a84 100644
  	{ .compatible = "mediatek,mt8186-mmsys", .data = &mt8186_mmsys_driver_data },
  	{ .compatible = "mediatek,mt8188-vdosys0", .data = &mt8188_vdosys0_driver_data },
  	{ .compatible = "mediatek,mt8188-vdosys1", .data = &mt8188_vdosys1_driver_data },
+
 -- 
 2.47.3
 

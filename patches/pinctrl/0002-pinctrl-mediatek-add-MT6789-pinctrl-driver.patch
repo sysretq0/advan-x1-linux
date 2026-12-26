@@ -26,14 +26,12 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/pinctrl/mediatek/Kconfig              |   10 +
  drivers/pinctrl/mediatek/Makefile             |    1 +
- drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1391 +++++++++++
- drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h | 2101 +++++++++++++++++
+ drivers/pinctrl/mediatek/pinctrl-mt6789.c     | 1391 ++++++++++++++++
+ drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h | 2101 +++++++++++++++++++++++++
  4 files changed, 3503 insertions(+)
- create mode 100644 drivers/pinctrl/mediatek/pinctrl-mt6789.c
- create mode 100644 drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
 
 diff --git a/drivers/pinctrl/mediatek/Kconfig b/drivers/pinctrl/mediatek/Kconfig
-index 912d782fb..e1880d1f5 100644
+index cfc7cde42..99edaafeb 100644
 --- a/drivers/pinctrl/mediatek/Kconfig
 +++ b/drivers/pinctrl/mediatek/Kconfig
 @@ -159,6 +159,16 @@ config PINCTRL_MT6779
@@ -54,7 +52,7 @@ index 912d782fb..e1880d1f5 100644
  	tristate "MediaTek MT6795 pin control"
  	depends on OF
 diff --git a/drivers/pinctrl/mediatek/Makefile b/drivers/pinctrl/mediatek/Makefile
-index 998286635..5f96295db 100644
+index cd36a59db..7e923122f 100644
 --- a/drivers/pinctrl/mediatek/Makefile
 +++ b/drivers/pinctrl/mediatek/Makefile
 @@ -21,6 +21,7 @@ obj-$(CONFIG_PINCTRL_MT8127)		+= pinctrl-mt8127.o
@@ -67,7 +65,7 @@ index 998286635..5f96295db 100644
  obj-$(CONFIG_PINCTRL_MT6858)		+= pinctrl-mt6858.o
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mt6789.c b/drivers/pinctrl/mediatek/pinctrl-mt6789.c
 new file mode 100644
-index 000000000..5abe36940
+index 000000000..c6104a521
 --- /dev/null
 +++ b/drivers/pinctrl/mediatek/pinctrl-mt6789.c
 @@ -0,0 +1,1391 @@
@@ -1464,7 +1462,7 @@ index 000000000..5abe36940
 +MODULE_LICENSE("GPL");
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h b/drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
 new file mode 100644
-index 000000000..76edb5a28
+index 000000000..5cb1daf69
 --- /dev/null
 +++ b/drivers/pinctrl/mediatek/pinctrl-mtk-mt6789.h
 @@ -0,0 +1,2101 @@
@@ -3569,6 +3567,7 @@ index 000000000..76edb5a28
 +};
 +
 +#endif /* __PINCTRL_MTK_MT6789_H */
+
 -- 
 2.47.3
 

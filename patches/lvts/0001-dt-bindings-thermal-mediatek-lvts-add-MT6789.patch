@@ -9,8 +9,8 @@ LVTS sensor IDs.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/thermal/mediatek,lvts-thermal.yaml    |  2 ++
- .../dt-bindings/thermal/mediatek,lvts-thermal.h    | 14 ++++++++++++++
+ .../devicetree/bindings/thermal/mediatek,lvts-thermal.yaml |  2 ++
+ include/dt-bindings/thermal/mediatek,lvts-thermal.h        | 14 ++++++++++++++
  2 files changed, 16 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml b/Documentation/devicetree/bindings/thermal/mediatek,lvts-thermal.yaml
@@ -56,6 +56,7 @@ index 350f98178..ff24d679e 100644
 +#define MT6789_MD		12
 +
  #endif /* __MEDIATEK_LVTS_DT_H */
+
 -- 
 2.47.3
 

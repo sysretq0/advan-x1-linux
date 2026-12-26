@@ -24,18 +24,19 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 1 insertion(+)
 
 diff --git a/Documentation/devicetree/bindings/watchdog/mediatek,mtk-wdt.yaml b/Documentation/devicetree/bindings/watchdog/mediatek,mtk-wdt.yaml
-index f9b725592..b317d089b 100644
+index 55e687b4a..cd7ed505b 100644
 --- a/Documentation/devicetree/bindings/watchdog/mediatek,mtk-wdt.yaml
 +++ b/Documentation/devicetree/bindings/watchdog/mediatek,mtk-wdt.yaml
-@@ -37,6 +37,7 @@ properties:
+@@ -42,6 +42,7 @@ properties:
                - mediatek,mt2701-wdt
                - mediatek,mt6572-wdt
                - mediatek,mt6582-wdt
 +              - mediatek,mt6789-wdt
-               - mediatek,mt6797-wdt
                - mediatek,mt7622-wdt
                - mediatek,mt7623-wdt
+               - mediatek,mt7629-wdt
+
 -- 
 2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: a79543c10b2022bbe6bc557a4c2f945f3b959e9e

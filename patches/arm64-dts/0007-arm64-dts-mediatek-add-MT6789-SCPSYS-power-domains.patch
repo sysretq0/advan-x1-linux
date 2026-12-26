@@ -16,7 +16,7 @@ data are added with the consumers that need them.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789.dtsi | 92 ++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 92 ++++++++++++++++++++++++++++++++
  1 file changed, 92 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
@@ -129,6 +129,7 @@ index adc5a3107..30c69dcb2 100644
  		uart0: serial@11002000 {
  			compatible = "mediatek,mt6577-uart";
  			reg = <0 0x11002000 0 0x1000>;
+
 -- 
 2.47.3
 

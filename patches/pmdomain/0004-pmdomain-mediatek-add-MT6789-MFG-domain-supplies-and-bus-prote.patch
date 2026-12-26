@@ -10,7 +10,7 @@ protection bits that MFG1 must assert around power transitions.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/pmdomain/mediatek/mt6789-pm-domains.h | 48 ++++++++++++++++++-
+ drivers/pmdomain/mediatek/mt6789-pm-domains.h | 48 +++++++++++++++++++++++++--
  1 file changed, 46 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/pmdomain/mediatek/mt6789-pm-domains.h b/drivers/pmdomain/mediatek/mt6789-pm-domains.h
@@ -96,6 +96,7 @@ index 526547aea..d56f407d2 100644
  };
  
  #endif /* __SOC_MEDIATEK_MT6789_PM_DOMAINS_H */
+
 -- 
 2.47.3
 

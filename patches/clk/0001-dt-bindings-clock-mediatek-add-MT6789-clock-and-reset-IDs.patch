@@ -11,11 +11,9 @@ and LVTS reset lines.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- include/dt-bindings/clock/mt6789-clk.h    | 425 ++++++++++++++++++++++
- include/dt-bindings/reset/mt6789-resets.h |  15 +
+ include/dt-bindings/clock/mt6789-clk.h    | 425 ++++++++++++++++++++++++++++++
+ include/dt-bindings/reset/mt6789-resets.h |  15 ++
  2 files changed, 440 insertions(+)
- create mode 100644 include/dt-bindings/clock/mt6789-clk.h
- create mode 100644 include/dt-bindings/reset/mt6789-resets.h
 
 diff --git a/include/dt-bindings/clock/mt6789-clk.h b/include/dt-bindings/clock/mt6789-clk.h
 new file mode 100644
@@ -469,6 +467,7 @@ index 000000000..3b81eecee
 +#define MT6789_INFRA_UFS_AES_SWRST		3
 +
 +#endif /* _DT_BINDINGS_RESET_CONTROLLER_MT6789 */
+
 -- 
 2.47.3
 

@@ -14,7 +14,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 23 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 389c26f80..69ffea0c1 100644
+index 7ef5db244..8383e8ae6 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -344,6 +344,15 @@ pins {
@@ -42,7 +42,7 @@ index 389c26f80..69ffea0c1 100644
  	vcc-supply = <&mt6366_vemc_reg>;
  	status = "okay";
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 922b80072..23f301c9c 100644
+index 227c9acbf..5e3656a5e 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -427,6 +427,19 @@ mfgcfg: clock-controller@13fbf000 {
@@ -65,6 +65,7 @@ index 922b80072..23f301c9c 100644
  		uart0: serial@11002000 {
  			compatible = "mediatek,mt6577-uart";
  			reg = <0 0x11002000 0 0x1000>;
+
 -- 
 2.47.3
 
