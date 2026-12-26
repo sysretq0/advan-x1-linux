@@ -7,7 +7,12 @@
 > display init.
 
 Recorded as a known issue for the bring-up; do not fix it in the display
-series.  See [`display-mainline-rework.md`](display-mainline-rework.md)
+series.  Mainline `12a1df6c091` (`drm/mediatek: dsi: Force command mode in
+mtk_dsi_poweron()`) handles a bootloader handing over DSI still in video
+mode and mentions the same `failed to switch cmd mode` / `-62` errors seen
+in earlier tests, so this may already be fixed upstream.  Rerun the
+`sysrq` test after rebasing onto mainline; until then keep it as a known
+issue.  See [`display-mainline-rework.md`](display-mainline-rework.md)
 for the rework list.
 
 ## Current status (mainline-next, 41-patch display series)
