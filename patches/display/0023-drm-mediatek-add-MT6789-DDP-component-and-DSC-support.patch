@@ -54,7 +54,7 @@ index 04d13bbab..ecdb2d1f7 100644
 +
  		/*
  		 * The head component has no predecessor, so it must use
- 		 * its internal background colour; later components take
+ 		 * its internal background colour; only the second component
 diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
 index 282614507..c412e4c7a 100644
 --- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
