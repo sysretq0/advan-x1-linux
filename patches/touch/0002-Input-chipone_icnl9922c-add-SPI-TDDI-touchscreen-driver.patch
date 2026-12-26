@@ -15,16 +15,16 @@ Motorola ICNL9922C touchscreen driver by Miao Defang.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/input/touchscreen/Kconfig             |  12 +
+ drivers/input/touchscreen/Kconfig             |  14 +
  drivers/input/touchscreen/Makefile            |   1 +
  drivers/input/touchscreen/chipone_icnl9922c.c | 795 ++++++++++++++++++++++++++
- 3 files changed, 808 insertions(+)
+ 3 files changed, 810 insertions(+)
 
 diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
 index 9b9ae8ac3..e429a8f18 100644
 --- a/drivers/input/touchscreen/Kconfig
 +++ b/drivers/input/touchscreen/Kconfig
-@@ -210,6 +210,18 @@ config TOUCHSCREEN_CHIPONE_ICN8505
+@@ -210,6 +210,20 @@ config TOUCHSCREEN_CHIPONE_ICN8505
  	  To compile this driver as a module, choose M here: the
  	  module will be called chipone_icn8505.
  
@@ -32,6 +32,8 @@ index 9b9ae8ac3..e429a8f18 100644
 +	tristate "Chipone ICNL9922C SPI TDDI touchscreen controller"
 +	depends on SPI_MASTER
 +	depends on OF
++	# We call into panel code so if DRM=m, this can't be 'y'
++	depends on DRM if DRM
 +	select CRC32
 +	help
 +	  Say Y here if you have a Chipone ICNL9922C based SPI TDDI
