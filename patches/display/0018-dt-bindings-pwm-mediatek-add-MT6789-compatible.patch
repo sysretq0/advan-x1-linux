@@ -3,7 +3,7 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:39 +0700
 Subject: [PATCH 18/34] dt-bindings: pwm: mediatek: add MT6789 compatible
 
-Document the MT6789 display PWM.
+Document the MT6789 display PWM as falling back to the mt8183 data.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
