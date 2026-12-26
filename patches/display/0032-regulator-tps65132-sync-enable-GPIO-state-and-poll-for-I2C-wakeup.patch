@@ -1,8 +1,8 @@
-From af2fc3ee5bb3ac262c9b3aa0c5a1522d66e3646c Mon Sep 17 00:00:00 2001
+From 7cf56271558aeb0bf809379cf137b9ae83f50c71 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:41:05 +0000
-Subject: [PATCH 32/33] regulator: tps65132: sync enable GPIO state and poll for I2C
- wakeup
+Subject: [PATCH 32/33] regulator: tps65132: sync enable GPIO state and poll
+ for I2C wakeup
 
 The TI TPS65132 (and pin-compatible LCD bias regulators) powers down
 its I2C interface whenever both ENP and ENN enable GPIOs are low.  If
@@ -26,11 +26,11 @@ register before the I2C slave is awake and fails permanently with
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/regulator/tps65132-regulator.c | 45 ++++++++++++++++++++++++++++++++++
- 1 file changed, 45 insertions(+)
+ drivers/regulator/tps65132-regulator.c | 40 ++++++++++++++++++++++++++
+ 1 file changed, 40 insertions(+)
 
 diff --git a/drivers/regulator/tps65132-regulator.c b/drivers/regulator/tps65132-regulator.c
-index 42388a170..3852e6b95 100644
+index 42388a170..a0403cae5 100644
 --- a/drivers/regulator/tps65132-regulator.c
 +++ b/drivers/regulator/tps65132-regulator.c
 @@ -22,6 +22,7 @@
@@ -41,7 +41,7 @@ index 42388a170..3852e6b95 100644
  #include <linux/regmap.h>
  #include <linux/regulator/driver.h>
  #include <linux/regulator/machine.h>
-@@ -148,6 +149,43 @@ static int tps65132_of_parse_cb(struct device_node *np,
+@@ -148,6 +149,38 @@ static int tps65132_of_parse_cb(struct device_node *np,
  		return 0;
  	}
  
@@ -65,13 +65,8 @@ index 42388a170..3852e6b95 100644
 +
 +		for (tries = 0; tries < 5; tries++) {
 +			ret = regmap_read(config->regmap, TPS65132_REG_VPOS, &val);
-+			if (ret == 0) {
-+				if (tries > 0)
-+					dev_info(tps->dev,
-+						 "I2C ready after %d retries (vpos=0x%02x)\n",
-+						 tries, val);
++			if (ret == 0)
 +				break;
-+			}
 +			if (ret != -ENXIO && ret != -ETIMEDOUT)
 +				break;
 +			usleep_range(10000, 12000);
@@ -85,7 +80,7 @@ index 42388a170..3852e6b95 100644
  	rpdata->act_dis_gpiod = devm_fwnode_gpiod_get(tps->dev,
  						      of_fwnode_handle(np),
  						      "active-discharge",
-@@ -244,6 +282,13 @@ static int tps65132_probe(struct i2c_client *client)
+@@ -244,6 +277,13 @@ static int tps65132_probe(struct i2c_client *client)
  	i2c_set_clientdata(client, tps);
  	tps->dev = dev;
  
@@ -99,6 +94,6 @@ index 42388a170..3852e6b95 100644
  	for (id = 0; id < TPS65132_MAX_REGULATORS; ++id) {
  		config.regmap = rmap;
  		config.dev = dev;
-
 -- 
-2.43.0
+2.47.3
+
