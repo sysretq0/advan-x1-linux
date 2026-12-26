@@ -317,9 +317,8 @@ store. Use `--smtp-server` to test against a local MTA instead.
 - Kernel and DTB CI build passed after the rebase.
 - `checkpatch --strict` (with the CI ignores), `dt_binding_check` and
   `dtbs_check` pass on this base; `mt6789-advan-x1.dtb` is clean.
-- Per-patch build (`bisect-build`) fails at `arm64-dts/0013` and
-  `arm64-dts/0022`: each intermediate DTS is syntactically invalid until the
-  next patch adds the node or property it references.
+- Per-patch build (`bisect-build`, defaulting to `BASE`) passes for all 125
+  patches.
 
 Authoring: `From:` and `Signed-off-by:` are
 `Diky Vinus <dikyvinus@gmail.com>`; existing files keep their copyrights.
@@ -400,7 +399,7 @@ provenance statement in the patch message:
 ## Pre-send checklist
 
 - [x] Series applies to `BASE` and the final DTS matches `dts/`.
-- [ ] Every patch builds on its own.
+- [x] Every patch builds on its own.
 - [x] `checkpatch --strict`, `dt_binding_check` and `dtbs_check` pass on this
       base.
 - [x] `scripts/series-lint` passes.
