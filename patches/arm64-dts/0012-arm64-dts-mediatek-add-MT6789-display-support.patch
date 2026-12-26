@@ -1,4 +1,4 @@
-From 459475cf215675c963424f3c59af28f61f4dd1cc Mon Sep 17 00:00:00 2001
+From d477a1b35b59ca50a3ee0df87f58ca0a8dd5fb84 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
 Subject: [PATCH 12/27] arm64: dts: mediatek: add MT6789 display support
@@ -10,10 +10,10 @@ The SoC tree gets the mmsys, display mutex, SMI and IOMMU, GCE mailbox,
 MIPI-TX PHY, DSI host, PWM backlight, I2C6, and the DDP pipeline blocks
 (OVL, RDMA, COLOR, CCORR, AAL, GAMMA, POSTMASK, DITHER and DSC) with OF
 graph ports connecting the pipeline to DSI0.  The PWM, I2C6, OVL, COLOR,
-CCORR, AAL and GAMMA nodes pair their MT6789 compatible with the matching
-upstream fallback compatible.  The board describes the
-ICNL9922C panel on DSI0, its TPS65132 bias regulators and the LCD
-backlight, and links the pipeline to the panel.
+CCORR, AAL, GAMMA, DITHER, DSC and POSTMASK nodes pair their MT6789
+compatible with the matching upstream fallback compatible.  The board
+describes the ICNL9922C panel on DSI0, its TPS65132 bias regulators and
+the LCD backlight, and links the pipeline to the panel.
 
 The SMI common links to both 2x1 sub-commons and the sub-commons take
 the optional gals1 clock, matching the MT6789 display topology.  Both
@@ -28,9 +28,9 @@ port 1.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 129 +++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 417 +++++++++++++++++++++++
- 2 files changed, 546 insertions(+)
+ .../boot/dts/mediatek/mt6789-advan-x1.dts     | 129 ++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 420 ++++++++++++++++++
+ 2 files changed, 549 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 index b20ed8806..7ef5db244 100644
@@ -184,7 +184,7 @@ index b20ed8806..7ef5db244 100644
 +};
 +
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index c3c64c4dc..01bc31028 100644
+index c3c64c4dc..e09a927b8 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -4,8 +4,11 @@
@@ -287,7 +287,7 @@ index c3c64c4dc..01bc31028 100644
  		ufs: ufs@11270000 {
  			compatible = "mediatek,mt6789-ufshci", "mediatek,mt8183-ufshci";
  			reg = <0 0x11270000 0 0x2300>;
-@@ -440,5 +510,352 @@ imp_iic_wrap_n: clock-controller@11f01000 {
+@@ -440,5 +510,355 @@ imp_iic_wrap_n: clock-controller@11f01000 {
  			reg = <0 0x11f01000 0 0x1000>;
  			#clock-cells = <1>;
  		};
@@ -520,7 +520,8 @@ index c3c64c4dc..01bc31028 100644
 +		};
 +
 +		postmask0: postmask@1400e000 {
-+			compatible = "mediatek,mt6789-disp-postmask";
++			compatible = "mediatek,mt6789-disp-postmask",
++				     "mediatek,mt8192-disp-postmask";
 +			reg = <0 0x1400e000 0 0x1000>;
 +			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xe000 0x1000>;
 +			clocks = <&mmsys CLK_MM_DISP_POSTMASK0>;
@@ -544,7 +545,8 @@ index c3c64c4dc..01bc31028 100644
 +		};
 +
 +		dither0: dither@1400f000 {
-+			compatible = "mediatek,mt6789-disp-dither";
++			compatible = "mediatek,mt6789-disp-dither",
++				     "mediatek,mt8183-disp-dither";
 +			reg = <0 0x1400f000 0 0x1000>;
 +			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xf000 0x1000>;
 +			clocks = <&mmsys CLK_MM_DISP_DITHER0>;
@@ -567,7 +569,8 @@ index c3c64c4dc..01bc31028 100644
 +		};
 +
 +		dsc0: dsc@14012000 {
-+			compatible = "mediatek,mt6789-disp-dsc";
++			compatible = "mediatek,mt6789-disp-dsc",
++				     "mediatek,mt8195-disp-dsc";
 +			reg = <0 0x14012000 0 0x1000>;
 +			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x12000 0x1000>;
 +			clocks = <&mmsys CLK_MM_DISP_DSC_WRAP0>;
@@ -640,6 +643,6 @@ index c3c64c4dc..01bc31028 100644
 +		};
  	};
  };
-
 -- 
-2.43.0
+2.47.3
+

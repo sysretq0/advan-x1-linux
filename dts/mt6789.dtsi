@@ -853,7 +853,8 @@
 		};
 
 		postmask0: postmask@1400e000 {
-			compatible = "mediatek,mt6789-disp-postmask";
+			compatible = "mediatek,mt6789-disp-postmask",
+				     "mediatek,mt8192-disp-postmask";
 			reg = <0 0x1400e000 0 0x1000>;
 			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xe000 0x1000>;
 			clocks = <&mmsys CLK_MM_DISP_POSTMASK0>;
@@ -877,7 +878,8 @@
 		};
 
 		dither0: dither@1400f000 {
-			compatible = "mediatek,mt6789-disp-dither";
+			compatible = "mediatek,mt6789-disp-dither",
+				     "mediatek,mt8183-disp-dither";
 			reg = <0 0x1400f000 0 0x1000>;
 			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0xf000 0x1000>;
 			clocks = <&mmsys CLK_MM_DISP_DITHER0>;
@@ -900,7 +902,8 @@
 		};
 
 		dsc0: dsc@14012000 {
-			compatible = "mediatek,mt6789-disp-dsc";
+			compatible = "mediatek,mt6789-disp-dsc",
+				     "mediatek,mt8195-disp-dsc";
 			reg = <0 0x14012000 0 0x1000>;
 			mediatek,gce-client-reg = <&gce SUBSYS_1400XXXX 0x12000 0x1000>;
 			clocks = <&mmsys CLK_MM_DISP_DSC_WRAP0>;
