@@ -1,7 +1,7 @@
 From 3f99c1d9c9e26d5ab0e1d5c5b4b4f2c2d1e0a999 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 26 Dec 2026 06:15:00 +0000
-Subject: [PATCH 26/36] phy: mediatek: mipi-dsi: clean up MT6789 PHY
+Subject: [PATCH 26/37] phy: mediatek: mipi-dsi: clean up MT6789 PHY
 
 Name the MT6789 MIPI-TX PLL and lane configuration values and drop
 the bring-up register dumps from the PLL prepare path. No functional

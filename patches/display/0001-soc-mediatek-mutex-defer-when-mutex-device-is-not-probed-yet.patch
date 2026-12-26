@@ -1,7 +1,7 @@
 From 4318d4e8b00ca6a747162674a9c74ec50912b9ef Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 18 Dec 2026 12:00:00 +0000
-Subject: [PATCH 01/36] soc: mediatek: mutex: defer when mutex device is not probed yet
+Subject: [PATCH 01/37] soc: mediatek: mutex: defer when mutex device is not probed yet
 
 mtk_mutex_get() dereferences dev_get_drvdata(dev) without checking if
 the disp-mutex platform device has finished probing. When the display

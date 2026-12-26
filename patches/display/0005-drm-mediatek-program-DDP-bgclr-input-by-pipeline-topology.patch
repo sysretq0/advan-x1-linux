@@ -1,7 +1,7 @@
 From e6d71f0c5a03b0800228205ed2709b81cc5b76da Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:32:59 +0000
-Subject: [PATCH 05/36] drm/mediatek: program DDP bgclr input by pipeline topology
+Subject: [PATCH 05/37] drm/mediatek: program DDP bgclr input by pipeline topology
 
 mtk_crtc_ddp_hw_init() only enables the external background-colour
 input on the second DDP component and leaves the head component's
