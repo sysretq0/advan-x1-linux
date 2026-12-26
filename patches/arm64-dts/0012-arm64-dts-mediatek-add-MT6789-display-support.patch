@@ -18,12 +18,6 @@ the optional gals1 clock, matching the MT6789 display topology.  Both
 TPS65132 bias rails are marked regulator-boot-on so the regulator can
 wake its I2C interface and assert its enable GPIOs at probe.
 
-The board pinmux keeps the TPS65132 enable GPIOs in a dedicated
-lcd-bias-default-pins state driven high, separate from the panel reset
-pins, and gives I2C6 the strong pull-up used by the working setup.
-DISP_PWM takes its source clock from topckgen and its gate from
-infracfg_ao in the order the PWM driver expects.
-
 The DDP input/output ports and the OVL0 -> RDMA0 -> COLOR0 -> CCORR0 ->
 AAL0 -> GAMMA0 -> POSTMASK0 -> DITHER0 -> DSC0 -> DSI0 path follow the
 MT8188/MT8195 layout.  The DSI input is port 0 and the panel output is
@@ -32,11 +26,11 @@ port 1.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
-arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 131 +++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 423 +++++++++++++++++++++++
- 2 files changed, 554 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 129 +++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 417 +++++++++++++++++++++++
+ 2 files changed, 546 insertions(+)
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index b20ed8806..abbb46b88 100644
+index b20ed8806..7ef5db244 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -4,6 +4,7 @@
@@ -55,14 +49,14 @@ index b20ed8806..abbb46b88 100644
 +	backlight_lcd: backlight-lcd {
 +		compatible = "pwm-backlight";
 +		pwms = <&disp_pwm0 0 39385>;
-+		brightness-levels = <0 1024 2048 4096 8192 16384 32768 65535>;
-+		num-interpolated-steps = <16>;
-+		default-brightness-level = <80>;
++		brightness-levels = <0 1023>;
++		num-interpolated-steps = <254>;
++		default-brightness-level = <200>;
 +	};
  };
  
  &pwrap {
-@@ -346,3 +355,125 @@ &ufs {
+@@ -346,3 +355,123 @@ &ufs {
  	vcc-supply = <&mt6366_vemc_reg>;
  	status = "okay";
  };
@@ -78,8 +72,6 @@ index b20ed8806..abbb46b88 100644
 +	lcd_bias: regulator@3e {
 +		compatible = "ti,tps65132";
 +		reg = <0x3e>;
-+		pinctrl-names = "default";
-+		pinctrl-0 = <&lcd_bias_pins>;
 +
 +		outp: outp {
 +			regulator-name = "lcd_bias_outp";
@@ -189,7 +181,7 @@ index b20ed8806..abbb46b88 100644
 +};
 +
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index c3c64c4dc..08602008f 100644
+index c3c64c4dc..172e69756 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -4,8 +4,11 @@
@@ -219,7 +211,7 @@ index c3c64c4dc..08602008f 100644
  		pwrap: pwrap@10026000 {
  			compatible = "mediatek,mt6789-pwrap";
  			reg = <0 0x10026000 0 0x1000>;
-@@ -272,6 +283,36 @@ pio: pinctrl@10005000 {
+@@ -272,6 +283,30 @@ pio: pinctrl@10005000 {
  			gpio-ranges = <&pio 0 0 188>;
  			interrupt-controller;
  			#interrupt-cells = <2>;
@@ -228,7 +220,7 @@ index c3c64c4dc..08602008f 100644
 +				pins-bus {
 +					pinmux = <PINMUX_GPIO142__FUNC_SCL6>,
 +						 <PINMUX_GPIO143__FUNC_SDA6>;
-+					bias-pull-up = <MTK_PULL_SET_RSEL_011>;
++					bias-pull-up;
 +					input-enable;
 +				};
 +			};
@@ -242,21 +234,15 @@ index c3c64c4dc..08602008f 100644
 +			panel_pins: panel-pins {
 +				pins-panel {
 +					pinmux = <PINMUX_GPIO85__FUNC_GPIO85>,
++						 <PINMUX_GPIO108__FUNC_GPIO108>,
++						 <PINMUX_GPIO109__FUNC_GPIO109>,
 +						 <PINMUX_GPIO150__FUNC_GPIO150>;
-+				};
-+			};
-+
-+			lcd_bias_pins: lcd-bias-default-pins {
-+				pins-bias {
-+					pinmux = <PINMUX_GPIO108__FUNC_GPIO108>,
-+						 <PINMUX_GPIO109__FUNC_GPIO109>;
-+					output-high;
 +				};
 +			};
  		};
  
  		scpsys: syscon@10006000 {
-@@ -400,6 +441,41 @@ uart0: serial@11002000 {
+@@ -400,6 +435,41 @@ uart0: serial@11002000 {
  			clock-names = "baud", "bus";
  		};
  
@@ -298,7 +284,7 @@ index c3c64c4dc..08602008f 100644
  		ufs: ufs@11270000 {
  			compatible = "mediatek,mt6789-ufshci", "mediatek,mt8183-ufshci";
  			reg = <0 0x11270000 0 0x2300>;
-@@ -440,5 +516,352 @@ imp_iic_wrap_n: clock-controller@11f01000 {
+@@ -440,5 +510,352 @@ imp_iic_wrap_n: clock-controller@11f01000 {
  			reg = <0 0x11f01000 0 0x1000>;
  			#clock-cells = <1>;
  		};
@@ -651,3 +637,5 @@ index c3c64c4dc..08602008f 100644
 +		};
  	};
  };
+-- 
+2.43.0

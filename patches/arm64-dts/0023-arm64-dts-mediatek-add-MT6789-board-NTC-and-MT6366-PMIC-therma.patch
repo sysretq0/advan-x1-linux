@@ -27,8 +27,8 @@ index f0a411b57..a1499ced6 100644
  #include <dt-bindings/interrupt-controller/irq.h>
  #include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
 @@ -106,6 +107,7 @@ backlight_lcd: backlight-lcd {
- 		num-interpolated-steps = <16>;
- 		default-brightness-level = <80>;
+ 		num-interpolated-steps = <254>;
+ 		default-brightness-level = <200>;
  	};
 +
  	vibrator {
