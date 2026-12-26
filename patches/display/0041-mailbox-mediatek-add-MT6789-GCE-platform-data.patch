@@ -14,10 +14,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 8 insertions(+)
 
 diff --git a/drivers/mailbox/mtk-cmdq-mailbox.c b/drivers/mailbox/mtk-cmdq-mailbox.c
-index 405d2918d..07da02c91 100644
+index f1eb88636..6671b619b 100644
 --- a/drivers/mailbox/mtk-cmdq-mailbox.c
 +++ b/drivers/mailbox/mtk-cmdq-mailbox.c
-@@ -799,6 +799,13 @@ static const struct gce_plat gce_plat_mt6779 = {
+@@ -809,6 +809,13 @@ static const struct gce_plat gce_plat_mt6779 = {
  	.gce_num = 1
  };
  
@@ -31,14 +31,15 @@ index 405d2918d..07da02c91 100644
  static const struct gce_plat gce_plat_mt8173 = {
  	.thread_nr = 16,
  	.shift = 0,
-@@ -854,6 +861,7 @@ static const struct gce_plat gce_plat_mt8196 = {
- 
+@@ -865,6 +872,7 @@ static const struct gce_plat gce_plat_mt8196 = {
  static const struct of_device_id cmdq_of_ids[] = {
+ 	{.compatible = "mediatek,mt6572-gce", .data = (void *)&gce_plat_mt6572},
  	{.compatible = "mediatek,mt6779-gce", .data = (void *)&gce_plat_mt6779},
 +	{.compatible = "mediatek,mt6789-gce", .data = (void *)&gce_plat_mt6789},
  	{.compatible = "mediatek,mt8173-gce", .data = (void *)&gce_plat_mt8173},
  	{.compatible = "mediatek,mt8183-gce", .data = (void *)&gce_plat_mt8183},
  	{.compatible = "mediatek,mt8186-gce", .data = (void *)&gce_plat_mt8186},
+
 -- 
 2.47.3
 

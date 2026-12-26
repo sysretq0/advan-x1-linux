@@ -9,12 +9,12 @@ Advan X1 with the sensorhub bus pinmux and mount matrix.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 23 +++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 15 ++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 23 +++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 15 +++++++++++++++
  2 files changed, 38 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index e1ee49a94..b7f8bc1fc 100644
+index db9abc26b..4c061d59d 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -377,6 +377,21 @@ pins-reset {
@@ -39,7 +39,7 @@ index e1ee49a94..b7f8bc1fc 100644
  };
  
  &uart0 {
-@@ -533,3 +548,11 @@ &scp {
+@@ -535,3 +550,11 @@ &scp {
  	status = "okay";
  };
  
@@ -52,10 +52,10 @@ index e1ee49a94..b7f8bc1fc 100644
 +	status = "okay";
 +};
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index f88bb0bcb..eca5833dd 100644
+index 8d205c640..98359fbc6 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -887,5 +887,20 @@ scp: scp@10500000 {
+@@ -888,5 +888,20 @@ scp: scp@10500000 {
  			status = "disabled";
  		};
  
@@ -76,6 +76,7 @@ index f88bb0bcb..eca5833dd 100644
 +		};
  	};
  };
+
 -- 
 2.47.3
 

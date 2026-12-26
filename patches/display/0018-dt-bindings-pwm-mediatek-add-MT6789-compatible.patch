@@ -23,6 +23,7 @@ index 68ef30414..9222895db 100644
            - mediatek,mt8173-disp-pwm
            - mediatek,mt8183-disp-pwm
        - items:
+
 -- 
 2.47.3
 

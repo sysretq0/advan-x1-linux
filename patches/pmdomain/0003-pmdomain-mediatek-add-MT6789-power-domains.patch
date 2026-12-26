@@ -24,10 +24,9 @@ those domains is added.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/pmdomain/mediatek/mt6789-pm-domains.h | 168 ++++++++++++++++++
+ drivers/pmdomain/mediatek/mt6789-pm-domains.h | 168 ++++++++++++++++++++++++++
  drivers/pmdomain/mediatek/mtk-pm-domains.c    |   5 +
  2 files changed, 173 insertions(+)
- create mode 100644 drivers/pmdomain/mediatek/mt6789-pm-domains.h
 
 diff --git a/drivers/pmdomain/mediatek/mt6789-pm-domains.h b/drivers/pmdomain/mediatek/mt6789-pm-domains.h
 new file mode 100644
@@ -226,6 +225,7 @@ index 6ec77ed0d..d943961e2 100644
  	{
  		.compatible = "mediatek,mt6795-power-controller",
  		.data = &mt6795_scpsys_data,
+
 -- 
 2.47.3
 

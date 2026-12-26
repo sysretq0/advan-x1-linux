@@ -18,11 +18,10 @@ mt6366_pmic_tz_data and mt6366_get_cali_data()).
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/thermal/mediatek/Kconfig          |   9 +
+ drivers/thermal/mediatek/Kconfig          |   9 ++
  drivers/thermal/mediatek/Makefile         |   1 +
- drivers/thermal/mediatek/mt6366_thermal.c | 253 ++++++++++++++++++++++
+ drivers/thermal/mediatek/mt6366_thermal.c | 253 ++++++++++++++++++++++++++++++
  3 files changed, 263 insertions(+)
- create mode 100644 drivers/thermal/mediatek/mt6366_thermal.c
 
 diff --git a/drivers/thermal/mediatek/Kconfig b/drivers/thermal/mediatek/Kconfig
 index d82c86d9b..8100e0381 100644
@@ -309,6 +308,7 @@ index 000000000..223153962
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6366 PMIC thermal sensor driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

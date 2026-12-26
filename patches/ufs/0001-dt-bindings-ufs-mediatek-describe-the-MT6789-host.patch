@@ -33,7 +33,7 @@ the tool.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/ufs/mediatek,ufs.yaml | 110 ++++++++++++++----
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml      | 110 ++++++++++++++++-----
  1 file changed, 86 insertions(+), 24 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
@@ -196,7 +196,8 @@ index 15c347f5e..f328c3c84 100644
 +            vcc-supply = <&vemc>;
          };
      };
+
 -- 
 2.47.3
 
-base-commit: 292ac9b693fa0ccb541abb54c60a8507507ce364
+base-commit: a79543c10b2022bbe6bc557a4c2f945f3b959e9e

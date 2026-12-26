@@ -11,11 +11,11 @@ zones.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 181 ++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 181 +++++++++++++++++++++++
  1 file changed, 181 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index f0a411b57..a1499ced6 100644
+index b2ee2f72a..ca36bf5ab 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -5,6 +5,7 @@
@@ -228,6 +228,7 @@ index f0a411b57..a1499ced6 100644
  		keys {
  			compatible = "mediatek,mt6366-keys", "mediatek,mt6358-keys";
  			mediatek,long-press-mode = <1>;
+
 -- 
 2.47.3
 

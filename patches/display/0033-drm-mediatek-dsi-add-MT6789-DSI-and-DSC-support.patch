@@ -28,8 +28,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  drivers/gpu/drm/mediatek/Kconfig        |   1 +
  drivers/gpu/drm/mediatek/mtk_ddp_comp.c |   1 +
  drivers/gpu/drm/mediatek/mtk_disp_drv.h |   1 +
- drivers/gpu/drm/mediatek/mtk_dsi.c      | 191 +++++++++++++++++++++++++-------
- 4 files changed, 154 insertions(+), 40 deletions(-)
+ drivers/gpu/drm/mediatek/mtk_dsi.c      | 184 +++++++++++++++++++++++++-------
+ 4 files changed, 147 insertions(+), 40 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/Kconfig b/drivers/gpu/drm/mediatek/Kconfig
 index ad8c8b823..6b6eb9407 100644
@@ -68,7 +68,7 @@ index 679d413bf..51f92be0c 100644
  
  int mtk_gamma_clk_enable(struct device *dev);
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index 299a42c34..d1d489cff 100644
+index dae603566..f2dc8475a 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -3,6 +3,7 @@
@@ -241,8 +241,7 @@ index 299a42c34..d1d489cff 100644
 +		       FIELD_PREP(DSI_WIDTH, width),
 +		       dsi->regs + DSI_SIZE_CON);
 +	}
- 
--	if (dsi->driver_data->support_per_frame_lp)
++
 +	if (dsi->dsc) {
 +		u32 hsa_byte, hbp_byte, hfp_byte;
 +		u32 buf_bpp = dsi->format == MIPI_DSI_FMT_RGB565 ? 2 : 3;
@@ -262,7 +261,8 @@ index 299a42c34..d1d489cff 100644
 +					 buf_bpp - 10, 4);
 +		}
 +		hfp_byte = ALIGN(vm->hfront_porch * buf_bpp - 12, 4);
-+
+ 
+-	if (dsi->driver_data->support_per_frame_lp)
 +		writel(hsa_byte, dsi->regs + DSI_HSA_WC);
 +		writel(hbp_byte, dsi->regs + DSI_HBP_WC);
 +		writel(hfp_byte, dsi->regs + DSI_HFP_WC);
@@ -340,21 +340,7 @@ index 299a42c34..d1d489cff 100644
  	ret = clk_set_rate(dsi->hs_clk, dsi->data_rate);
  	if (ret < 0) {
  		dev_err(dev, "Failed to set data rate: %d\n", ret);
-@@ -740,6 +823,13 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
- 		       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
- 
- 	mtk_dsi_reset_engine(dsi);
-+	/*
-+	 * mtk_dsi_reset_engine() leaves DSI_MODE_CTRL alone, so a video mode
-+	 * left there by a bootloader that handed the panel over still running
-+	 * would make the first command wait for a VM_DONE that never arrives.
-+	 * mtk_dsi_set_mode() programs the real mode when the stream starts.
-+	 */
-+	mtk_dsi_set_cmd_mode(dsi);
- 	mtk_dsi_phy_timconfig(dsi);
- 
- 	mtk_dsi_ps_control(dsi, true);
-@@ -830,6 +920,7 @@ static void mtk_dsi_bridge_mode_set(struct drm_bridge *bridge,
+@@ -839,6 +922,7 @@ static void mtk_dsi_bridge_mode_set(struct drm_bridge *bridge,
  	struct mtk_dsi *dsi = bridge_to_dsi(bridge);
  
  	drm_display_mode_to_videomode(adjusted, &dsi->vm);
@@ -362,7 +348,7 @@ index 299a42c34..d1d489cff 100644
  }
  
  static void mtk_dsi_bridge_atomic_disable(struct drm_bridge *bridge,
-@@ -887,7 +978,8 @@ mtk_dsi_bridge_mode_valid(struct drm_bridge *bridge,
+@@ -896,7 +980,8 @@ mtk_dsi_bridge_mode_valid(struct drm_bridge *bridge,
  	if (bpp < 0)
  		return MODE_ERROR;
  
@@ -372,7 +358,7 @@ index 299a42c34..d1d489cff 100644
  		return MODE_CLOCK_HIGH;
  
  	return MODE_OK;
-@@ -920,6 +1012,13 @@ void mtk_dsi_ddp_stop(struct device *dev)
+@@ -929,6 +1014,13 @@ void mtk_dsi_ddp_stop(struct device *dev)
  	mtk_dsi_poweroff(dsi);
  }
  
@@ -386,7 +372,7 @@ index 299a42c34..d1d489cff 100644
  static const struct drm_encoder_funcs mtk_dsi_encoder_funcs = {
  	.destroy = drm_encoder_cleanup,
  };
-@@ -1005,6 +1104,8 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
+@@ -1014,6 +1106,8 @@ static int mtk_dsi_host_attach(struct mipi_dsi_host *host,
  	dsi->lanes = device->lanes;
  	dsi->format = device->format;
  	dsi->mode_flags = device->mode_flags;
@@ -395,7 +381,7 @@ index 299a42c34..d1d489cff 100644
  	dsi->next_bridge = devm_drm_of_get_bridge(dev, dev->of_node, 1, 0);
  	if (IS_ERR(dsi->next_bridge)) {
  		ret = PTR_ERR(dsi->next_bridge);
-@@ -1294,6 +1395,15 @@ static const struct mtk_dsi_driver_data mt2701_dsi_driver_data = {
+@@ -1303,6 +1397,15 @@ static const struct mtk_dsi_driver_data mt2701_dsi_driver_data = {
  	.reg_shadow_dbg_off = 0x190
  };
  
@@ -411,7 +397,7 @@ index 299a42c34..d1d489cff 100644
  static const struct mtk_dsi_driver_data mt8183_dsi_driver_data = {
  	.reg_cmdq_off = 0x200,
  	.reg_vm_cmd_off = 0x130,
-@@ -1322,6 +1432,7 @@ static const struct mtk_dsi_driver_data mt8188_dsi_driver_data = {
+@@ -1331,6 +1434,7 @@ static const struct mtk_dsi_driver_data mt8188_dsi_driver_data = {
  
  static const struct of_device_id mtk_dsi_of_match[] = {
  	{ .compatible = "mediatek,mt2701-dsi", .data = &mt2701_dsi_driver_data },

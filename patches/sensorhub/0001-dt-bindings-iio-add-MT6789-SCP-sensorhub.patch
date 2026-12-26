@@ -9,9 +9,8 @@ shared memory region.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../iio/mediatek,mt6789-scp-sensorhub.yaml    | 80 +++++++++++++++++++
+ .../iio/mediatek,mt6789-scp-sensorhub.yaml         | 80 ++++++++++++++++++++++
  1 file changed, 80 insertions(+)
- create mode 100644 Documentation/devicetree/bindings/iio/mediatek,mt6789-scp-sensorhub.yaml
 
 diff --git a/Documentation/devicetree/bindings/iio/mediatek,mt6789-scp-sensorhub.yaml b/Documentation/devicetree/bindings/iio/mediatek,mt6789-scp-sensorhub.yaml
 new file mode 100644
@@ -99,6 +98,7 @@ index 000000000..a163ca324
 +        memory-region = <&scp_share_mem>;
 +        mediatek,infracfg = <&infracfg_ao>;
 +    };
+
 -- 
 2.47.3
 

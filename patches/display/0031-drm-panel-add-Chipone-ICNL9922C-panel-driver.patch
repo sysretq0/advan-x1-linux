@@ -11,17 +11,16 @@ instead of hard-coding raw register values.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/panel/Kconfig                 |  12 +
- drivers/gpu/drm/panel/Makefile                |   1 +
- .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 582 ++++++++++++++++++
+ drivers/gpu/drm/panel/Kconfig                   |  12 +
+ drivers/gpu/drm/panel/Makefile                  |   1 +
+ drivers/gpu/drm/panel/panel-chipone-icnl9922c.c | 582 ++++++++++++++++++++++++
  3 files changed, 595 insertions(+)
- create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
 
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
-index 7a520b4d6..9f90876ef 100644
+index 40d186d41..6792e5088 100644
 --- a/drivers/gpu/drm/panel/Kconfig
 +++ b/drivers/gpu/drm/panel/Kconfig
-@@ -127,6 +127,18 @@ config DRM_PANEL_CHIPONE_ICNA35XX
+@@ -142,6 +142,18 @@ config DRM_PANEL_CHIPONE_ICNA35XX
  	  around the Chipone ICNA3512 and ICNA3520 display controllers,
  	  such as some Tianma panels used in AYN Odin2 Portal and Thor.
  
@@ -41,10 +40,10 @@ index 7a520b4d6..9f90876ef 100644
  	tristate "CHIPWEALTH CH13726A-based DSI panel"
  	depends on OF
 diff --git a/drivers/gpu/drm/panel/Makefile b/drivers/gpu/drm/panel/Makefile
-index da5175909..dc56bf2cd 100644
+index 964d7c889..fdc302684 100644
 --- a/drivers/gpu/drm/panel/Makefile
 +++ b/drivers/gpu/drm/panel/Makefile
-@@ -11,6 +11,7 @@ obj-$(CONFIG_DRM_PANEL_BOE_TH101MB31UIG002_28A) += panel-boe-th101mb31ig002-28a.
+@@ -12,6 +12,7 @@ obj-$(CONFIG_DRM_PANEL_BOE_TH101MB31UIG002_28A) += panel-boe-th101mb31ig002-28a.
  obj-$(CONFIG_DRM_PANEL_BOE_TV101WUM_LL2) += panel-boe-tv101wum-ll2.o
  obj-$(CONFIG_DRM_PANEL_BOE_TV101WUM_NL6) += panel-boe-tv101wum-nl6.o
  obj-$(CONFIG_DRM_PANEL_CHIPONE_ICNA35XX) += panel-chipone-icna35xx.o
@@ -640,6 +639,7 @@ index 000000000..2ed5d502d
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("Chipone ICNL9922C MIPI-DSI panel driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

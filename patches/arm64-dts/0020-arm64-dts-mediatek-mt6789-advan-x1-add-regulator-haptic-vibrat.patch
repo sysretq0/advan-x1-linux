@@ -13,7 +13,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 14 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 6fe62c7fb..805957f5a 100644
+index 63e186742..3e78964f7 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -106,6 +106,13 @@ backlight_lcd: backlight-lcd {
@@ -44,6 +44,7 @@ index 6fe62c7fb..805957f5a 100644
  			mt6366_vemc_reg: vemc {
  				regulator-name = "vemc";
  				regulator-min-microvolt = <2900000>;
+
 -- 
 2.47.3
 

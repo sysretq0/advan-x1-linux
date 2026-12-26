@@ -1,7 +1,7 @@
 From 69ce66d108d69fb0e018044767d9314a0ee76dc3 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:00:00 +0000
-Subject: [PATCH 01/12] dt-bindings: vendor-prefixes: add Southchip
+Subject: [PATCH 01/11] dt-bindings: vendor-prefixes: add Southchip
 
 Add the Southchip vendor prefix used by the SC89601A battery charger.
 
@@ -12,10 +12,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 2 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/vendor-prefixes.yaml b/Documentation/devicetree/bindings/vendor-prefixes.yaml
-index 0b2af5091..62a934cce 100644
+index 6dd6f08e1..706931f2a 100644
 --- a/Documentation/devicetree/bindings/vendor-prefixes.yaml
 +++ b/Documentation/devicetree/bindings/vendor-prefixes.yaml
-@@ -1619,6 +1619,8 @@ patternProperties:
+@@ -1639,6 +1639,8 @@ patternProperties:
      description: Sophos Ltd.
    "^sourceparts,.*":
      description: Source Parts Inc.
@@ -24,6 +24,7 @@ index 0b2af5091..62a934cce 100644
    "^spacemit,.*":
      description: SpacemiT (Hangzhou) Technology Co. Ltd
    "^spansion,.*":
+
 -- 
 2.47.3
 

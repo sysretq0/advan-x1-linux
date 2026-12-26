@@ -11,10 +11,9 @@ described with a fixed-layout nvmem-layout for its calibration cells.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/mfd/mediatek,mt6397.yaml         | 20 ++++----
- .../bindings/nvmem/mediatek,mt6358-efuse.yaml | 48 +++++++++++++++++++
+ .../devicetree/bindings/mfd/mediatek,mt6397.yaml   | 20 ++++-----
+ .../bindings/nvmem/mediatek,mt6358-efuse.yaml      | 48 ++++++++++++++++++++++
  2 files changed, 58 insertions(+), 10 deletions(-)
- create mode 100644 Documentation/devicetree/bindings/nvmem/mediatek,mt6358-efuse.yaml
 
 diff --git a/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml b/Documentation/devicetree/bindings/mfd/mediatek,mt6397.yaml
 index 055625362..22787a045 100644
@@ -105,6 +104,7 @@ index 000000000..5847e869d
 +        };
 +    };
 +...
+
 -- 
 2.47.3
 

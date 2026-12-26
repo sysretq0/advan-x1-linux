@@ -17,7 +17,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 6 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/arm/mediatek.yaml b/Documentation/devicetree/bindings/arm/mediatek.yaml
-index 180e6e494..f471c6a06 100644
+index 26f096587..bea9c8d88 100644
 --- a/Documentation/devicetree/bindings/arm/mediatek.yaml
 +++ b/Documentation/devicetree/bindings/arm/mediatek.yaml
 @@ -62,6 +62,10 @@ properties:
@@ -32,11 +32,11 @@ index 180e6e494..f471c6a06 100644
            - enum:
                - mediatek,mt6795-evb
 diff --git a/Documentation/devicetree/bindings/vendor-prefixes.yaml b/Documentation/devicetree/bindings/vendor-prefixes.yaml
-index 5471a06f9..0b2af5091 100644
+index 706931f2a..cdf0eadf1 100644
 --- a/Documentation/devicetree/bindings/vendor-prefixes.yaml
 +++ b/Documentation/devicetree/bindings/vendor-prefixes.yaml
-@@ -70,6 +70,8 @@ patternProperties:
-     description: ADI Engineering, Inc.
+@@ -74,6 +74,8 @@ patternProperties:
+     description: ADLINK Technology Inc.
    "^admatec,.*":
      description: admatec GmbH
 +  "^advan,.*":
@@ -44,6 +44,7 @@ index 5471a06f9..0b2af5091 100644
    "^advantech,.*":
      description: Advantech Corporation
    "^aeroflexgaisler,.*":
+
 -- 
 2.47.3
 

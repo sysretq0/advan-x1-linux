@@ -21,10 +21,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 15 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
-index a171cd7e0..b405b4f01 100644
+index b2bceab41..8ad97d18e 100644
 --- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
 +++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
-@@ -627,8 +627,10 @@ static int mtk_drm_bind(struct device *dev)
+@@ -633,8 +633,10 @@ static int mtk_drm_bind(struct device *dev)
  	int ret, i;
  
  	pdev = of_find_device_by_node(private->mutex_node);
@@ -37,7 +37,7 @@ index a171cd7e0..b405b4f01 100644
  			private->mutex_node);
  		return -EPROBE_DEFER;
  	}
-@@ -1138,10 +1140,21 @@ static int mtk_drm_probe(struct platform_device *pdev)
+@@ -1146,10 +1148,21 @@ static int mtk_drm_probe(struct platform_device *pdev)
  		}
  
  		if (comp_type == MTK_DISP_MUTEX) {
@@ -59,6 +59,7 @@ index a171cd7e0..b405b4f01 100644
  				private->mutex_node = of_node_get(node);
  				dev_dbg(dev, "get mutex for mmsys %d", private->data->mmsys_id);
  			}
+
 -- 
 2.47.3
 

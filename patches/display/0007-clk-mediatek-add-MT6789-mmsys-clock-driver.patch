@@ -18,12 +18,11 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Kconfig         | 10 ++++
  drivers/clk/mediatek/Makefile        |  1 +
- drivers/clk/mediatek/clk-mt6789-mm.c | 89 ++++++++++++++++++++++++++++
+ drivers/clk/mediatek/clk-mt6789-mm.c | 89 ++++++++++++++++++++++++++++++++++++
  3 files changed, 100 insertions(+)
- create mode 100644 drivers/clk/mediatek/clk-mt6789-mm.c
 
 diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
-index 4241c301b..9c715fa71 100644
+index 7da958294..ef7cfe90d 100644
 --- a/drivers/clk/mediatek/Kconfig
 +++ b/drivers/clk/mediatek/Kconfig
 @@ -334,6 +334,16 @@ config COMMON_CLK_MT6789_IMP_IIC_WRAP
@@ -44,7 +43,7 @@ index 4241c301b..9c715fa71 100644
  	tristate "Clock driver for MediaTek MT6795"
  	depends on ARCH_MEDIATEK || COMPILE_TEST
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
-index 3e69b5b41..00b1745b9 100644
+index 1cb83aa69..9ccdf4bbf 100644
 --- a/drivers/clk/mediatek/Makefile
 +++ b/drivers/clk/mediatek/Makefile
 @@ -28,6 +28,7 @@ obj-$(CONFIG_COMMON_CLK_MT6789) += clk-mt6789-apmixedsys.o \
@@ -150,6 +149,7 @@ index 000000000..a87ee90c4
 +
 +MODULE_DESCRIPTION("MediaTek MT6789 MultiMedia clocks driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

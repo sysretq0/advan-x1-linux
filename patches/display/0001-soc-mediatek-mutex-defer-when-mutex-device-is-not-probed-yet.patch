@@ -32,6 +32,7 @@ index 6d4e475cb..fb64312db 100644
  	for (i = 0; i < MTK_MUTEX_MAX_HANDLES; i++)
  		if (!mtx->mutex[i].claimed) {
  			mtx->mutex[i].claimed = true;
+
 -- 
 2.47.3
 

@@ -1,7 +1,7 @@
 From 66c3811ad20d2245d11395ba740a0c3f5525250c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 14:10:00 +0000
-Subject: [PATCH 05/12] power: supply: bq25890: disable DPDM/BC1.2 detection on SC89601A
+Subject: [PATCH 05/11] power: supply: bq25890: disable DPDM/BC1.2 detection on SC89601A
 
 Add a default-off per-chip quirk that clears ICO_EN, HVDCP_EN, MAXC_EN,
 FORCE_DPM and AUTO_DPDM_EN.  The charger shares USB D+/D- with the SoC
@@ -47,6 +47,7 @@ index e2d9fabb9..cbee46f95 100644
  	if (bq->chip_data->force_absolute_vindpm) {
  		ret = bq25890_set_absolute_vindpm(bq, 0);
  		if (ret < 0) {
+
 -- 
 2.47.3
 

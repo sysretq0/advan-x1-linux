@@ -17,12 +17,11 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/clk/mediatek/Kconfig             |  10 ++
  drivers/clk/mediatek/Makefile            |   1 +
- drivers/clk/mediatek/clk-mt6789-mfgcfg.c | 180 +++++++++++++++++++++++
+ drivers/clk/mediatek/clk-mt6789-mfgcfg.c | 180 +++++++++++++++++++++++++++++++
  3 files changed, 191 insertions(+)
- create mode 100644 drivers/clk/mediatek/clk-mt6789-mfgcfg.c
 
 diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
-index b419200d3..4241c301b 100644
+index 94ae9484e..7da958294 100644
 --- a/drivers/clk/mediatek/Kconfig
 +++ b/drivers/clk/mediatek/Kconfig
 @@ -314,6 +314,16 @@ config COMMON_CLK_MT6789
@@ -43,7 +42,7 @@ index b419200d3..4241c301b 100644
  	tristate "Clock driver for MediaTek MT6789 imp_iic_wrap"
  	depends on COMMON_CLK_MT6789
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
-index d432dcadf..3e69b5b41 100644
+index a08af92bd..1cb83aa69 100644
 --- a/drivers/clk/mediatek/Makefile
 +++ b/drivers/clk/mediatek/Makefile
 @@ -26,6 +26,7 @@ obj-$(CONFIG_COMMON_CLK_MT6779_AUDSYS) += clk-mt6779-aud.o
@@ -240,6 +239,7 @@ index 000000000..fd6865fca
 +
 +MODULE_DESCRIPTION("MediaTek MT6789 GPU MFGCFG clock driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

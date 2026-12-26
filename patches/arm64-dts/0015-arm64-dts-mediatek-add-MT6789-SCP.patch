@@ -12,6 +12,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 15 +++++++++++++++
  arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 17 +++++++++++++++++
  2 files changed, 32 insertions(+)
+
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 index 0083fbe7a..db9abc26b 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
@@ -50,7 +51,7 @@ index 0083fbe7a..db9abc26b 100644
 +};
 +
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 1043300f2..fb89f5289 100644
+index 2837c5403..8d205c640 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -871,5 +871,22 @@ smi_sub_common_u1: smi@1401c000 {
@@ -76,5 +77,6 @@ index 1043300f2..fb89f5289 100644
 +
  	};
  };
+
 -- 
 2.43.0

@@ -26,6 +26,7 @@ index 1109e3d9a..7dee80baf 100644
  	    !of_machine_is_compatible("mediatek,mt8186") &&
  	    !of_machine_is_compatible("mediatek,mt8188") &&
  	    !of_machine_is_compatible("mediatek,mt8189") &&
+
 -- 
 2.47.3
 

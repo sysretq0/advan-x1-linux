@@ -15,7 +15,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 17 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 945dbc4b3..6fe62c7fb 100644
+index 25ab6d1ab..63e186742 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -456,6 +456,14 @@ &auxadc {
@@ -34,7 +34,7 @@ index 945dbc4b3..6fe62c7fb 100644
  	status = "okay";
  	clock-frequency = <400000>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 89ee7e13e..68ceee031 100644
+index c72f86e3d..6902841be 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -265,6 +265,15 @@ watchdog: watchdog@10007000 {
@@ -53,6 +53,7 @@ index 89ee7e13e..68ceee031 100644
  		pio: pinctrl@10005000 {
  			compatible = "mediatek,mt6789-pinctrl";
  			reg = <0 0x10005000 0 0x1000>,
+
 -- 
 2.47.3
 

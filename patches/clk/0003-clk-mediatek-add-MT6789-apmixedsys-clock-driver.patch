@@ -15,14 +15,13 @@ described; cpufreq owns their rates.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/clk/mediatek/Kconfig                 |  11 +
+ drivers/clk/mediatek/Kconfig                 |  11 ++
  drivers/clk/mediatek/Makefile                |   1 +
- drivers/clk/mediatek/clk-mt6789-apmixedsys.c | 252 +++++++++++++++++++
+ drivers/clk/mediatek/clk-mt6789-apmixedsys.c | 252 +++++++++++++++++++++++++++
  3 files changed, 264 insertions(+)
- create mode 100644 drivers/clk/mediatek/clk-mt6789-apmixedsys.c
 
 diff --git a/drivers/clk/mediatek/Kconfig b/drivers/clk/mediatek/Kconfig
-index ba1ca9c90..a2b98c01a 100644
+index def289c1d..2f2cc0f58 100644
 --- a/drivers/clk/mediatek/Kconfig
 +++ b/drivers/clk/mediatek/Kconfig
 @@ -303,6 +303,17 @@ config COMMON_CLK_MT6779_AUDSYS
@@ -44,7 +43,7 @@ index ba1ca9c90..a2b98c01a 100644
  	tristate "Clock driver for MediaTek MT6795"
  	depends on ARCH_MEDIATEK || COMPILE_TEST
 diff --git a/drivers/clk/mediatek/Makefile b/drivers/clk/mediatek/Makefile
-index 892a54eeb..96007a0f6 100644
+index a0bba466b..a180f8979 100644
 --- a/drivers/clk/mediatek/Makefile
 +++ b/drivers/clk/mediatek/Makefile
 @@ -23,6 +23,7 @@ obj-$(CONFIG_COMMON_CLK_MT6779_VDECSYS) += clk-mt6779-vdec.o
@@ -313,6 +312,7 @@ index 000000000..b1b0717fc
 +
 +MODULE_DESCRIPTION("MediaTek MT6789 apmixedsys clocks driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

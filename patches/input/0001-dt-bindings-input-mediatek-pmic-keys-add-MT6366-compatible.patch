@@ -9,7 +9,7 @@ Document the MT6366 compatible with an MT6358 fallback.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/input/mediatek,pmic-keys.yaml         | 4 ++++
+ Documentation/devicetree/bindings/input/mediatek,pmic-keys.yaml | 4 ++++
  1 file changed, 4 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/input/mediatek,pmic-keys.yaml b/Documentation/devicetree/bindings/input/mediatek,pmic-keys.yaml
@@ -27,6 +27,7 @@ index 140a862ec..4f7a76314 100644
  
    power-off-time-sec: true
  
+
 -- 
 2.47.3
 

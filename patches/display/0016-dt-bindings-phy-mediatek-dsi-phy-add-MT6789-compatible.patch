@@ -23,6 +23,7 @@ index 9df1dbe12..093f9a656 100644
        - const: mediatek,mt8173-mipi-tx
        - const: mediatek,mt8183-mipi-tx
        - const: mediatek,mt8196-mipi-tx
+
 -- 
 2.47.3
 

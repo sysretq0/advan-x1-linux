@@ -10,12 +10,12 @@ wiring, panel link and firmware name.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 35 +++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      |  1 +
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 35 ++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         |  1 +
  2 files changed, 36 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 69ffea0c1..1204acdda 100644
+index 8383e8ae6..0083fbe7a 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -344,6 +344,7 @@ pins {
@@ -76,7 +76,7 @@ index 69ffea0c1..1204acdda 100644
  	vcc-supply = <&mt6366_vemc_reg>;
  	status = "okay";
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 23f301c9c..067ca259b 100644
+index 5e3656a5e..2837c5403 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -440,6 +440,7 @@ spi0: spi@1100a000 {
@@ -87,6 +87,7 @@ index 23f301c9c..067ca259b 100644
  		uart0: serial@11002000 {
  			compatible = "mediatek,mt6577-uart";
  			reg = <0 0x11002000 0 0x1000>;
+
 -- 
 2.47.3
 

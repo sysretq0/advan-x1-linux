@@ -11,7 +11,7 @@ skip the regulator enable/disable calls when it is absent.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/leds/flash/leds-sgm3140.c | 59 +++++++++++++++++++------------
+ drivers/leds/flash/leds-sgm3140.c | 59 ++++++++++++++++++++++++---------------
  1 file changed, 36 insertions(+), 23 deletions(-)
 
 diff --git a/drivers/leds/flash/leds-sgm3140.c b/drivers/leds/flash/leds-sgm3140.c
@@ -129,6 +129,7 @@ index 107d02c31..fe0f5d5f4 100644
  	{ .compatible = "ocs,ocp8110" },
  	{ .compatible = "richtek,rt5033-led" },
  	{ .compatible = "sgmicro,sgm3140" },
+
 -- 
 2.47.3
 

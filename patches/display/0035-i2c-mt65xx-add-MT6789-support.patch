@@ -18,7 +18,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 14 insertions(+)
 
 diff --git a/drivers/i2c/busses/i2c-mt65xx.c b/drivers/i2c/busses/i2c-mt65xx.c
-index b5ebf1a22..d89f0f7d0 100644
+index 35b8a8f93..f2d916cfe 100644
 --- a/drivers/i2c/busses/i2c-mt65xx.c
 +++ b/drivers/i2c/busses/i2c-mt65xx.c
 @@ -523,10 +523,24 @@ static const struct mtk_i2c_compatible mt8192_compat = {

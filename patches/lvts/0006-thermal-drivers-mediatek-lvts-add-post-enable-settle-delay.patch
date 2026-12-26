@@ -14,10 +14,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 5 insertions(+)
 
 diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
-index bfd4491e9..3406edf4b 100644
+index c5ed21da4..d60122656 100644
 --- a/drivers/thermal/mediatek/lvts_thermal.c
 +++ b/drivers/thermal/mediatek/lvts_thermal.c
-@@ -183,6 +183,7 @@ struct lvts_data {
+@@ -185,6 +185,7 @@ struct lvts_data {
  	unsigned int def_calibration;
  	u32 calscale;
  	u16 msr_offset;
@@ -25,7 +25,7 @@ index bfd4491e9..3406edf4b 100644
  	bool skip_zero_msr;
  	/* Program LVTS STAGE3 hardware reboot (MT6789) */
  	bool hw_reboot;
-@@ -1543,6 +1544,10 @@ static int lvts_ctrl_start(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+@@ -1607,6 +1608,10 @@ static int lvts_ctrl_start(struct device *dev, struct lvts_ctrl *lvts_ctrl)
  		writel(sensor_map | BIT(9), LVTS_MONCTL0(lvts_ctrl->base));
  	}
  
@@ -36,6 +36,7 @@ index bfd4491e9..3406edf4b 100644
  	return 0;
  }
  
+
 -- 
 2.47.3
 

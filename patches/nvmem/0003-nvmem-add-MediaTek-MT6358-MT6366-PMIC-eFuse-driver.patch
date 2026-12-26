@@ -12,11 +12,10 @@ AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/mfd/mt6397-core.c    |   3 +
- drivers/nvmem/Kconfig        |  11 ++
+ drivers/nvmem/Kconfig        |  11 +++
  drivers/nvmem/Makefile       |   2 +
- drivers/nvmem/mt6358-efuse.c | 192 +++++++++++++++++++++++++++++++++++
+ drivers/nvmem/mt6358-efuse.c | 192 +++++++++++++++++++++++++++++++++++++++++++
  4 files changed, 208 insertions(+)
- create mode 100644 drivers/nvmem/mt6358-efuse.c
 
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
 index 16dbcc783..e12732042 100644
@@ -260,6 +259,7 @@ index 000000000..ed8a8f224
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("MediaTek MT6358/MT6366 PMIC eFuse NVMEM driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

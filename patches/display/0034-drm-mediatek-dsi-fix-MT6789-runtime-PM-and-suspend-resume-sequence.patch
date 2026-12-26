@@ -18,11 +18,11 @@ suspend/resume does not wait for a VM_DONE that will never arrive.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_dsi.c | 39 ++++++++++++++++++++++++------
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 39 +++++++++++++++++++++++++++++++-------
  1 file changed, 32 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
-index d1d489cff..85270e20d 100644
+index f2dc8475a..2387b610f 100644
 --- a/drivers/gpu/drm/mediatek/mtk_dsi.c
 +++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
 @@ -13,6 +13,7 @@
@@ -91,7 +91,7 @@ index d1d489cff..85270e20d 100644
  
  	ret = clk_prepare_enable(dsi->engine_clk);
  	if (ret < 0) {
-@@ -842,6 +856,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+@@ -844,6 +858,8 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
  	clk_disable_unprepare(dsi->engine_clk);
  err_phy_power_off:
  	phy_power_off(dsi->phy);
@@ -100,7 +100,7 @@ index d1d489cff..85270e20d 100644
  err_refcount:
  	dsi->refcount--;
  	return ret;
-@@ -864,7 +880,8 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+@@ -866,7 +882,8 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
  	 */
  	mtk_dsi_stop(dsi);
  
@@ -110,7 +110,7 @@ index d1d489cff..85270e20d 100644
  	mtk_dsi_reset_engine(dsi);
  	mtk_dsi_lane0_ulp_mode_enter(dsi);
  	mtk_dsi_clk_ulp_mode_enter(dsi);
-@@ -877,6 +894,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+@@ -879,6 +896,7 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
  	clk_disable_unprepare(dsi->digital_clk);
  
  	phy_power_off(dsi->phy);
@@ -118,7 +118,7 @@ index d1d489cff..85270e20d 100644
  
  	dsi->lanes_ready = false;
  }
-@@ -1224,6 +1242,7 @@ static ssize_t mtk_dsi_host_send_cmd(struct mtk_dsi *dsi,
+@@ -1226,6 +1244,7 @@ static ssize_t mtk_dsi_host_send_cmd(struct mtk_dsi *dsi,
  {
  	mtk_dsi_wait_for_idle(dsi);
  	mtk_dsi_irq_data_clear(dsi, flag);
@@ -126,7 +126,7 @@ index d1d489cff..85270e20d 100644
  	mtk_dsi_cmdq(dsi, msg);
  	mtk_dsi_start(dsi);
  
-@@ -1372,6 +1391,12 @@ static int mtk_dsi_probe(struct platform_device *pdev)
+@@ -1374,6 +1393,12 @@ static int mtk_dsi_probe(struct platform_device *pdev)
  	dsi->bridge.of_node = dev->of_node;
  	dsi->bridge.type = DRM_MODE_CONNECTOR_DSI;
  

@@ -15,12 +15,11 @@ docs/display-bringup.md).
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/phy/mediatek/Makefile                 |   1 +
- .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 210 +++++++++++++++++++
- drivers/phy/mediatek/phy-mtk-mipi-dsi.c       |   1 +
- drivers/phy/mediatek/phy-mtk-mipi-dsi.h       |   1 +
- 4 files changed, 234 insertions(+)
- create mode 100644 drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
+ drivers/phy/mediatek/Makefile                  |   1 +
+ drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c | 210 +++++++++++++++++++++++++
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.c        |   1 +
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.h        |   1 +
+ 4 files changed, 213 insertions(+)
 
 diff --git a/drivers/phy/mediatek/Makefile b/drivers/phy/mediatek/Makefile
 index 7e984c7cf..6f4c23ff9 100644
@@ -34,7 +33,7 @@ index 7e984c7cf..6f4c23ff9 100644
  obj-$(CONFIG_PHY_MTK_MIPI_DSI)		+= phy-mtk-mipi-dsi-drv.o
 diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 new file mode 100644
-index 000000000..665a9d964
+index 000000000..f10fafd14
 --- /dev/null
 +++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 @@ -0,0 +1,210 @@

@@ -21,7 +21,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 10 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
-index e3d471701..4330fdfbd 100644
+index 0e039593e..4236d3190 100644
 --- a/drivers/iommu/mtk_iommu.c
 +++ b/drivers/iommu/mtk_iommu.c
 @@ -195,6 +195,7 @@ struct mtk_iommu_suspend_reg {
@@ -32,7 +32,7 @@ index e3d471701..4330fdfbd 100644
  };
  
  struct mtk_iommu_plat_data {
-@@ -1491,6 +1492,7 @@ static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)
+@@ -1493,6 +1494,7 @@ static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)
  	struct mtk_iommu_data *data = dev_get_drvdata(dev);
  	struct mtk_iommu_suspend_reg *reg = &data->reg;
  	void __iomem *base;
@@ -40,7 +40,7 @@ index e3d471701..4330fdfbd 100644
  	int i = 0;
  
  	base = data->bank[i].base;
-@@ -1506,7 +1508,10 @@ static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)
+@@ -1508,7 +1510,10 @@ static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)
  		reg->int_control[i] = readl_relaxed(base + REG_MMU_INT_CONTROL0);
  		reg->int_main_control[i] = readl_relaxed(base + REG_MMU_INT_MAIN_CONTROL);
  		reg->ivrp_paddr[i] = readl_relaxed(base + REG_MMU_IVRP_PADDR);
@@ -51,7 +51,7 @@ index e3d471701..4330fdfbd 100644
  	clk_disable_unprepare(data->bclk);
  	return 0;
  }
-@@ -1526,10 +1531,12 @@ static int __maybe_unused mtk_iommu_runtime_resume(struct device *dev)
+@@ -1528,10 +1533,12 @@ static int __maybe_unused mtk_iommu_runtime_resume(struct device *dev)
  	}
  
  	/*
@@ -67,6 +67,7 @@ index e3d471701..4330fdfbd 100644
  		return 0;
  
  	base = data->bank[i].base;
+
 -- 
 2.47.3
 

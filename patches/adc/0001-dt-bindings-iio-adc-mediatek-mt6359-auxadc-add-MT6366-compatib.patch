@@ -9,7 +9,7 @@ Document the MT6366 compatible with an MT6358 fallback.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/iio/adc/mediatek,mt6359-auxadc.yaml   | 4 ++++
+ Documentation/devicetree/bindings/iio/adc/mediatek,mt6359-auxadc.yaml | 4 ++++
  1 file changed, 4 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/iio/adc/mediatek,mt6359-auxadc.yaml b/Documentation/devicetree/bindings/iio/adc/mediatek,mt6359-auxadc.yaml
@@ -27,6 +27,7 @@ index c2f7387e4..e2597e423 100644
  
    "#io-channel-cells":
      const: 1
+
 -- 
 2.47.3
 
