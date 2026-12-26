@@ -26,7 +26,7 @@ index a1499ced6..dcf0954f0 100644
  #include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
  #include "mt6789.dtsi"
 @@ -108,6 +109,20 @@ backlight_lcd: backlight-lcd {
- 		default-brightness-level = <200>;
+ 		default-brightness-level = <80>;
  	};
  
 +	led-controller {
