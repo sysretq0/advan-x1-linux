@@ -1,0 +1,26 @@
+diff --git a/drivers/memory/mtk-smi.c b/drivers/memory/mtk-smi.c
+index 8230c9f56..9000f2ffe 100644
+--- a/drivers/memory/mtk-smi.c
++++ b/drivers/memory/mtk-smi.c
+@@ -954,13 +954,6 @@ static struct platform_driver mtk_smi_larb_driver = {
+ 	}
+ };
+ 
+-static const struct mtk_smi_reg_pair mtk_smi_sub_common_mt6789_init[SMI_COMMON_INIT_REGS_NR] = {
+-	{SMI_L1LEN, 0xa},
+-	{SMI_PREULTRA_MASK1, 0x2105},
+-	{SMI_DCM, 0x4f1},
+-	{SMI_DUMMY, 0x1},
+-};
+-
+ static const struct mtk_smi_reg_pair mtk_smi_common_mt6795_init[SMI_COMMON_INIT_REGS_NR] = {
+ 	{SMI_L1_ARB, 0x1b},
+ 	{SMI_M4U_TH, 0xce810c85},
+@@ -1010,7 +1003,6 @@ static const struct mtk_smi_common_plat mtk_smi_common_mt6789 = {
+ static const struct mtk_smi_common_plat mtk_smi_sub_common_mt6789 = {
+ 	.type     = MTK_SMI_GEN2_SUB_COMM,
+ 	.has_gals = true,
+-	.init     = mtk_smi_sub_common_mt6789_init,
+ };
+ 
+ static const struct mtk_smi_common_plat mtk_smi_common_mt6795 = {

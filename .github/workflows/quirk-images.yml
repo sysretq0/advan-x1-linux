@@ -1,0 +1,308 @@
+name: quirk-images
+
+on:
+  workflow_dispatch:
+    inputs:
+      revert_q01:
+        description: 'Revert Q01: DDP head background-colour input'
+        type: boolean
+        default: false
+      revert_q09:
+        description: 'Revert Q09: remaining DSI command-mode/INTSTA quirks'
+        type: boolean
+        default: false
+      revert_q10:
+        description: 'Revert Q10: PHY locked-PLL/busy-wait (not present on this branch; fails if selected)'
+        type: boolean
+        default: false
+      revert_q11:
+        description: 'Revert Q11: IOMMU saved-state restore'
+        type: boolean
+        default: false
+      revert_q12:
+        description: 'Revert Q12: SMI sub-common init table restore'
+        type: boolean
+        default: false
+      revert_q13:
+        description: 'Revert Q13: I2C vbus-supply probe guard'
+        type: boolean
+        default: false
+      revert_q14:
+        description: 'Revert Q14: panel reset/power timing delays'
+        type: boolean
+        default: false
+
+concurrency:
+  group: quirk-images-${{ github.ref }}-${{ inputs.revert_q01 }}-${{ inputs.revert_q09 }}-${{ inputs.revert_q10 }}-${{ inputs.revert_q11 }}-${{ inputs.revert_q12 }}-${{ inputs.revert_q13 }}-${{ inputs.revert_q14 }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  CLANG_VERSION: r639965
+  TOOLCHAIN_ROOT: ${{ github.workspace }}/toolchain
+  KSRC: ${{ github.workspace }}/linux
+  OUT: ${{ github.workspace }}/out
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure swap and APT dependencies
+        timeout-minutes: 5
+        run: |
+          sudo fallocate -l 4G /swapfile 2>/dev/null || true
+          sudo chmod 600 /swapfile 2>/dev/null || true
+          sudo mkswap /swapfile 2>/dev/null || true
+          sudo swapon /swapfile 2>/dev/null || true
+
+          echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
+          sudo apt-get -o Acquire::Retries="3" update -qq
+          sudo apt-get -o Acquire::Retries="3" install -y --no-install-recommends \
+            device-tree-compiler libelf-dev kmod ccache \
+            gcc-aarch64-linux-gnu libc6-dev-arm64-cross u-boot-tools
+
+      # ---- fail-fast initramfs dependency (same cache as kernel.yml) ----
+      - name: Restore static BusyBox cache
+        id: busybox-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: out/busybox-install
+          key: busybox-1.38.0-arm64-static-${{ runner.os }}
+
+      - name: Build static BusyBox (cache miss only)
+        if: ${{ steps.busybox-cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 10
+        run: BUSYBOX_ONLY=1 JOBS="$(nproc)" ./build/build-initramfs.sh
+
+      - name: Save static BusyBox cache
+        if: ${{ steps.busybox-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: out/busybox-install
+          key: busybox-1.38.0-arm64-static-${{ runner.os }}
+
+      # ---- slim AOSP Clang (Clang 24.0.1, r639965), same cache as kernel.yml ----
+      - name: Restore slim AOSP Clang cache
+        id: clang-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
+      - name: Setup AOSP Clang (kernel-slim)
+        timeout-minutes: 10
+        run: |
+          CLANG_DIR="$(PRUNE_FOR_KERNEL=1 ./scripts/setup-google-clang.sh)"
+          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
+          echo "CLANG_DIR=$CLANG_DIR" >> "$GITHUB_ENV"
+          "$CLANG_DIR/bin/clang" --version | head -n 2
+
+      - name: Save slim AOSP Clang cache
+        if: ${{ steps.clang-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: toolchain/clang-${{ env.CLANG_VERSION }}
+          key: aosp-clang-${{ env.CLANG_VERSION }}-kernel-slim-${{ runner.os }}
+
+      # ---- ccache: reuse the existing kernel.yml caches first -----------
+      - name: Restore ccache
+        id: ccache-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-quirk-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-kernel-${{ runner.os }}-main-
+            ccache-kernel-${{ runner.os }}-
+
+      - name: Configure ccache
+        run: |
+          mkdir -p ~/.cache/ccache
+          ccache --set-config=max_size=1.0G
+          ccache --set-config=compression=true
+          ccache --set-config=compression_level=6
+          ccache --set-config=base_dir="$GITHUB_WORKSPACE"
+          ccache --set-config=compiler_check="%compiler% --version"
+          ccache --set-config=sloppiness=time_macros,include_file_mtime,file_macro
+          ccache -z
+          ccache -s
+
+      - name: Record requested reverts, LOCALVERSION and artifact name
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.revert_q10 }}" = "true" ]; then
+            echo "::error::revert_q10 cannot be expressed on this branch: Q10 is not present (PHY handover dropped, PLL programming is sleepable)"
+            exit 1
+          fi
+          SELECTED=()
+          [ "${{ inputs.revert_q01 }}" = "true" ] && SELECTED+=(q01)
+          [ "${{ inputs.revert_q09 }}" = "true" ] && SELECTED+=(q09)
+          [ "${{ inputs.revert_q11 }}" = "true" ] && SELECTED+=(q11)
+          [ "${{ inputs.revert_q12 }}" = "true" ] && SELECTED+=(q12)
+          [ "${{ inputs.revert_q13 }}" = "true" ] && SELECTED+=(q13)
+          [ "${{ inputs.revert_q14 }}" = "true" ] && SELECTED+=(q14)
+
+          if [ "${#SELECTED[@]}" -gt 0 ]; then
+            SUFFIX=$(IFS=-; echo "${SELECTED[*]}")
+            TAG="reverts-${SUFFIX}"
+            LOCALVERSION="-$(IFS=; echo "${SELECTED[*]}")"
+          else
+            TAG="control"
+            LOCALVERSION="-ctl"
+          fi
+          BASE_REF=$(tr -d '\r\n' < "$GITHUB_WORKSPACE/BASE")
+          [ -n "$BASE_REF" ] || { echo "::error::BASE is empty"; exit 1; }
+
+          echo "BASE_REF=$BASE_REF" >> "$GITHUB_ENV"
+          echo "LOCALVERSION=$LOCALVERSION" >> "$GITHUB_ENV"
+          echo "REVERT_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=advan-x1-boot-quirks-${TAG}-${GITHUB_SHA}" >> "$GITHUB_ENV"
+          {
+            echo "reverts_selected=${SELECTED[*]:-none}"
+            echo "localversion=$LOCALVERSION"
+            echo "base_ref=$BASE_REF"
+            echo "series_commit=${GITHUB_SHA}"
+            echo "series_ref=${GITHUB_REF_NAME}"
+            echo "workflow_run=${GITHUB_RUN_ID}"
+          } > "$GITHUB_WORKSPACE/quirk-info.txt"
+
+      - name: Prepare kernel tree
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          LINUX_REF="$BASE_REF" ./build/prepare-kernel.sh
+
+      - name: Apply selected quirks (revert patches)
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          declare -A PATCH=(
+            [q01]=tests/quirk-reverts/Q01-ddp-head-bgclr.patch
+            [q09]=tests/quirk-reverts/Q09-dsi-programming-quirks.patch
+            [q11]=tests/quirk-reverts/Q11-iommu-saved-restore.patch
+            [q12]=tests/quirk-reverts/Q12-smi-init-table.patch
+            [q13]=tests/quirk-reverts/Q13-i2c-vbus-probe.patch
+            [q14]=tests/quirk-reverts/Q14-panel-reset-delays.patch
+          )
+
+          SELECTED=()
+          [ "${{ inputs.revert_q01 }}" = "true" ] && SELECTED+=(q01)
+          [ "${{ inputs.revert_q09 }}" = "true" ] && SELECTED+=(q09)
+          [ "${{ inputs.revert_q11 }}" = "true" ] && SELECTED+=(q11)
+          [ "${{ inputs.revert_q12 }}" = "true" ] && SELECTED+=(q12)
+          [ "${{ inputs.revert_q13 }}" = "true" ] && SELECTED+=(q13)
+          [ "${{ inputs.revert_q14 }}" = "true" ] && SELECTED+=(q14)
+
+          {
+            echo "reverts_applied:"
+            if [ "${#SELECTED[@]}" -eq 0 ]; then
+              echo "  - none (control)"
+            fi
+            for q in "${SELECTED[@]}"; do
+              patch="$GITHUB_WORKSPACE/${PATCH[$q]}"
+              if [ ! -f "$patch" ]; then
+                echo "::error::revert_${q} selected but ${PATCH[$q]} does not exist on this branch"
+                exit 1
+              fi
+              if ! git -C "$KSRC" apply --check --whitespace=nowarn "$patch"; then
+                echo "::error::revert_${q} patch does not apply: ${PATCH[$q]}"
+                exit 1
+              fi
+              git -C "$KSRC" apply --whitespace=nowarn "$patch"
+              echo "  - ${q}: ${PATCH[$q]}"
+              echo "reverted_${q}=yes"
+            done
+          } | tee -a "$GITHUB_WORKSPACE/quirk-info.txt"
+          git -C "$KSRC" diff --stat
+
+      - name: Build kernel and board DTB
+        id: compile-kernel
+        timeout-minutes: 75
+        env:
+          KBUILD_BUILD_TIMESTAMP: ""
+          KBUILD_BUILD_USER: builder
+          KBUILD_BUILD_HOST: github-actions
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
+        run: |
+          export CCACHE=1
+          JOBS="$(nproc)" ./build/build-kernel.sh
+
+      - name: Build initramfs
+        timeout-minutes: 15
+        env:
+          KBUILD_BUILD_TIMESTAMP: ""
+          KBUILD_BUILD_USER: builder
+          KBUILD_BUILD_HOST: github-actions
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: "true"
+        run: |
+          K="$KSRC" WORK="$KSRC" NO_O=1 JOBS="$(nproc)" ./build/build-initramfs.sh
+
+      - name: Pack FIT bundle
+        timeout-minutes: 5
+        env:
+          COMPRESSION: gzip
+        run: ./build/build-boot.sh
+
+      # ---- cache maintenance ---------------------------------------------
+      - name: Save ccache
+        if: ${{ (success() || failure()) && steps.compile-kernel.outcome == 'success' && steps.ccache-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
+
+      - name: Prune stale ccache entries (keep 2 newest quirk images per branch)
+        if: ${{ (success() || failure()) && steps.compile-kernel.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREFIX="ccache-quirk-${{ runner.os }}-${{ github.ref_name }}-"
+          IDS=$(gh api "repos/${{ github.repository }}/actions/caches?per_page=100&key=${PREFIX}&sort=last_accessed_at&direction=desc" \
+            --jq '.actions_caches[2:][].id' 2>/dev/null || true)
+          for id in $IDS; do
+            echo "Pruning cache id=$id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" 2>/dev/null || true
+          done
+
+      - name: ccache statistics
+        if: ${{ always() }}
+        run: |
+          echo "### ccache" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ccache -s >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Copy quirk metadata into output
+        run: |
+          {
+            echo "artifact_name=${ARTIFACT_NAME}"
+            echo "uname_r=$(cat "$KSRC/include/config/kernel.release" 2>/dev/null || true)"
+            echo "boot_image_sha256sums:"
+            cat "$OUT/uboot/sha256sums.txt"
+          } >> "$GITHUB_WORKSPACE/quirk-info.txt"
+          cp "$GITHUB_WORKSPACE/quirk-info.txt" "$OUT/quirk-info.txt"
+
+      - name: Upload quirk boot artifact
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: |
+            out/uboot/space1/
+            out/uboot/boot-manifest.json
+            out/uboot/sha256sums.txt
+            out/quirk-info.txt
+          if-no-files-found: error
+          retention-days: 14
