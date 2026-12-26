@@ -14,8 +14,8 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  drivers/mfd/mt6397-core.c    |   3 +
  drivers/nvmem/Kconfig        |  11 +++
  drivers/nvmem/Makefile       |   2 +
- drivers/nvmem/mt6358-efuse.c | 192 +++++++++++++++++++++++++++++++++++++++++++
- 4 files changed, 208 insertions(+)
+ drivers/nvmem/mt6358-efuse.c | 200 +++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 216 insertions(+)
 
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
 index 16dbcc783..e12732042 100644
@@ -66,7 +66,7 @@ new file mode 100644
 index 000000000..ed8a8f224
 --- /dev/null
 +++ b/drivers/nvmem/mt6358-efuse.c
-@@ -0,0 +1,192 @@
+@@ -0,0 +1,200 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * MediaTek MT6358/MT6366 PMIC OTP eFuse NVMEM driver.
@@ -124,6 +124,9 @@ index 000000000..ed8a8f224
 +	u8 *out = buf;
 +	int ret;
 +
++	if (!bytes)
++		return 0;
++
 +	guard(mutex)(&efuse->lock);
 +
 +	ret = regmap_write(efuse->regmap,
@@ -142,10 +145,13 @@ index 000000000..ed8a8f224
 +	if (ret)
 +		goto out_disable;
 +
-+	for (; offset < end; offset += MT6358_EFUSE_WORD_SIZE) {
++	while (offset < end) {
++		unsigned int row = offset & ~(MT6358_EFUSE_WORD_SIZE - 1);
 +		unsigned int val = 0;
++		u8 word[MT6358_EFUSE_WORD_SIZE];
++		unsigned int i;
 +
-+		ret = regmap_write(efuse->regmap, MT6358_OTP_CON0, offset);
++		ret = regmap_write(efuse->regmap, MT6358_OTP_CON0, row);
 +		if (ret)
 +			goto out_disable;
 +
@@ -164,8 +170,7 @@ index 000000000..ed8a8f224
 +					       MT6358_EFUSE_POLL_DELAY_US,
 +					       MT6358_EFUSE_POLL_TIMEOUT_US);
 +		if (ret) {
-+			dev_err(efuse->dev, "eFuse busy timeout at 0x%x\n",
-+				offset);
++			dev_err(efuse->dev, "eFuse busy timeout at 0x%x\n", row);
 +			goto out_disable;
 +		}
 +
@@ -175,8 +180,11 @@ index 000000000..ed8a8f224
 +		if (ret)
 +			goto out_disable;
 +
-+		put_unaligned_le16((u16)val, out);
-+		out += sizeof(u16);
++		put_unaligned_le16((u16)val, word);
++		for (i = offset - row; i < sizeof(word) && offset < end; i++) {
++			*out++ = word[i];
++			offset++;
++		}
 +	}
 +
 +out_disable:
