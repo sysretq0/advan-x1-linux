@@ -1,11 +1,12 @@
 From 728e023f0d8424ce6fd6f9c0e7ad923406cbbc0b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/05] pmdomain: mediatek: add MT6789 power domains
+Subject: [PATCH 00/06] pmdomain: mediatek: add MT6789 power domains
 
 Add the MT6789 SCPSYS power-domain bindings and driver, the MFG domain
-supplies and the MT6789 regulator coupler support, and describe the
-SCPSYS power domains in the SoC device tree.
+supplies, the DISP bus protection configuration, and the MT6789 regulator
+coupler support, and describe the SCPSYS power domains in the SoC device
+tree.
 
 The DTS changes for this series are in the arm64-dts series
 (wave 2).
@@ -23,11 +24,12 @@ the tool.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 
-Diky Vinus (5):
+Diky Vinus (6):
   dt-bindings: power: mediatek: add MT6789 power domain IDs
   dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
   pmdomain: mediatek: add MT6789 power domains
   pmdomain: mediatek: add MT6789 MFG domain supplies and bus protection
+  pmdomain: mediatek: add MT6789 DISP bus protection
   soc: mediatek: regulator-coupler: add MT6789 support
 
  .../bindings/mfd/mediatek,mt8195-scpsys.yaml       |   1 +
