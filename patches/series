@@ -19,7 +19,7 @@ pwrap/0002-dt-bindings-soc-mediatek-pwrap-add-MT6789-compatible.patch
 pwrap/0003-soc-mediatek-pwrap-add-MT6789-support.patch
 pwrap/0004-soc-mediatek-pwrap-add-MT6366-PMIC-support.patch
 ufs/0001-dt-bindings-ufs-mediatek-describe-the-MT6789-host.patch
-usb/0001-dt-bindings-usb-phy-mediatek-add-MT6789-compatibles.patch
+usb/0001-dt-bindings-usb-phy-mediatek-add-MT6789-USB-support.patch
 watchdog/0001-dt-bindings-watchdog-mediatek-add-MT6789-compatible.patch
 gpu/0001-dt-bindings-gpu-arm-mali-bifrost-add-MT6789-compatible.patch
 gpu/0002-drm-panfrost-add-MT6789-Mali-G57-MC2-compatible.patch
@@ -123,4 +123,4 @@ arm64-dts/0024-arm64-dts-mediatek-mt6789-advan-x1-add-AW3641E-LED-flash-torch.pa
 arm64-dts/0025-arm64-dts-mediatek-add-MT6789-LVTS-and-thermal-zones.patch
 arm64-dts/0026-arm64-dts-mediatek-add-MT6789-CPU-DVFS.patch
 arm64-dts/0027-arm64-dts-mediatek-mt6789-advan-x1-add-battery-charger-TCPC-an.patch
-arm64-dts/0028-arm64-dts-mediatek-add-MT6789-USB-peripheral-support.patch
+arm64-dts/0028-arm64-dts-mediatek-add-MT6789-USB-OTG-support.patch

@@ -634,7 +634,7 @@
 				 <&apmixedsys CLK_APMIXED_USBPLL>;
 			clock-names = "main", "mcu", "univpll";
 			phys = <&u2port0 PHY_TYPE_USB2>;
-			dr_mode = "peripheral";
+			dr_mode = "otg";
 			status = "disabled";
 		};
 

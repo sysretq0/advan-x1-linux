@@ -1,12 +1,17 @@
 From 4d5c1f0b2a7e9d6c8b3a1f0e2d4c6b8a9e0f1d2c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 27 Dec 2026 00:00:00 +0000
-Subject: [PATCH] dt-bindings: usb: phy: mediatek: add MT6789 compatibles
+Subject: [PATCH] dt-bindings: usb: phy: mediatek: add MT6789 USB support
 
 Document the MT6789 MUSB glue and USB2 T-PHY compatibles.  The vendor
 DTB describes the USB2 controller as "mediatek,mt6789-usb20" and the
 T-PHY as "mediatek,generic-tphy-v2"; use the mainline naming scheme for
 the new compatibles while keeping the generic T-PHY fallback.
+
+Also allow the MUSB controller to describe its role-switch data path
+with an OF graph port, matching the MTU3 binding and the vendor DTB
+endpoint graph, and relax the connector-only dependency so a Type-C
+connector on the TCPC can point at the MUSB port.
 
 The existing MUSB glue matches "mediatek,mtk-musb" and the T-PHY driver
 matches "mediatek,generic-tphy-v2", so no driver changes are needed.
@@ -17,9 +22,9 @@ hardware testing was performed.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/phy/mediatek,tphy.yaml                | 1 +
- .../bindings/usb/mediatek,musb.yaml                | 1 +
- 2 files changed, 2 insertions(+)
+ .../bindings/phy/mediatek,tphy.yaml                |  1 +
+ .../bindings/usb/mediatek,musb.yaml                | 10 +++++++++-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
 
 diff --git a/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml b/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml
 index 8b240cfd5..d2894b8e5 100644
@@ -34,7 +39,7 @@ index 8b240cfd5..d2894b8e5 100644
                - mediatek,mt7629-tphy
                - mediatek,mt7981-tphy
 diff --git a/Documentation/devicetree/bindings/usb/mediatek,musb.yaml b/Documentation/devicetree/bindings/usb/mediatek,musb.yaml
-index a39d38db7..8ac573ff5 100644
+index a39d38db7..5f1fbf0b4 100644
 --- a/Documentation/devicetree/bindings/usb/mediatek,musb.yaml
 +++ b/Documentation/devicetree/bindings/usb/mediatek,musb.yaml
 @@ -19,6 +19,7 @@ properties:
@@ -45,6 +50,24 @@ index a39d38db7..8ac573ff5 100644
            - mediatek,mt7623-musb
        - const: mediatek,mtk-musb
  
+@@ -67,9 +68,16 @@ properties:
+     description: Connector for dual role switch
+     type: object
+ 
++  port:
++    description:
++      Any connector to the data bus of this controller should be modelled
++      using the OF graph bindings specified, if the "usb-role-switch"
++      property is used. See graph.txt
++    $ref: /schemas/graph.yaml#/properties/port
++
+ dependencies:
+-  usb-role-switch: [ connector ]
+   connector: [ usb-role-switch ]
++  port: [ usb-role-switch ]
+ 
+ required:
+   - compatible
 -- 
 2.47.3
 

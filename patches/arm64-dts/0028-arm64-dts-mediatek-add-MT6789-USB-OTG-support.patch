@@ -1,32 +1,38 @@
 From 6e2f7a1c3b4d5e6f708192a3b4c5d6e7f8091a2b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 27 Dec 2026 00:00:00 +0000
-Subject: [PATCH 28/28] arm64: dts: mediatek: add MT6789 USB peripheral support
+Subject: [PATCH 28/28] arm64: dts: mediatek: add MT6789 USB OTG support
 
 Add the MT6789 USB2 MUSB controller and its USB2 T-PHY, and enable them
-on the Advan X1 in peripheral mode only.
+on the Advan X1 in OTG mode.
 
 The register bases, GIC interrupt 128, the three MUSB clocks and the
 PHY reference clock match the vendor DTB.  The PHY tuning values
 (eye-vrt 4, eye-term 4, discth 7) also come from the vendor DTB.
 
-No VBUS output, role switch or Type-C connector is wired to the
-controller.  The vendor T-PHY properties rev4, rx_sqth and
-nvmem-cell-masks are not carried because the mainline T-PHY schema and
-driver do not support them.  The MUSB and T-PHY drivers are mainline;
-the new compatibles are documented in usb/0001.
+Set dr_mode = "otg", add usb-role-switch and connect the controller port
+to the USB-C connector endpoint on the RT1711H TCPC.  No VBUS supply is
+attached to the MUSB node: the TCPC vbus-supply points at the charger's
+usb-otg-vbus regulator and only enables it when sourcing.
+
+The 728554e T-PHY force-VBUS/session workaround is not carried; the
+mainline T-PHY already drives VBUSVALID/AVALID and IDDIG when changing
+mode.  The vendor T-PHY properties rev4, rx_sqth and nvmem-cell-masks
+are not carried because the mainline T-PHY schema and driver do not
+support them.  The MUSB and T-PHY drivers are mainline; the binding is
+in usb/0001.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts |  9 +++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 33 +++++++++++++++++++++++++++++++++
- 2 files changed, 42 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 15 +++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 33 +++++++++
+ 2 files changed, 48 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -1036,6 +1036,15 @@
+@@ -1036,6 +1036,21 @@
  	status = "okay";
  };
  
@@ -35,8 +41,14 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
 +};
 +
 +&usb0 {
-+	dr_mode = "peripheral";
++	usb-role-switch;
 +	status = "okay";
++
++	port {
++		usb0_ep: endpoint {
++			remote-endpoint = <&usb_c_ep>;
++		};
++	};
 +};
 +
  &disp_pwm0 {
@@ -67,7 +79,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
 +				 <&apmixedsys CLK_APMIXED_USBPLL>;
 +			clock-names = "main", "mcu", "univpll";
 +			phys = <&u2port0 PHY_TYPE_USB2>;
-+			dr_mode = "peripheral";
++			dr_mode = "otg";
 +			status = "disabled";
 +		};
 +

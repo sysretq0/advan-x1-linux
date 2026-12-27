@@ -1041,8 +1041,14 @@
 };
 
 &usb0 {
-	dr_mode = "peripheral";
+	usb-role-switch;
 	status = "okay";
+
+	port {
+		usb0_ep: endpoint {
+			remote-endpoint = <&usb_c_ep>;
+		};
+	};
 };
 
 &disp_pwm0 {
@@ -1117,6 +1123,12 @@
 			sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)
 				     PDO_FIXED(9000, 2000, PDO_FIXED_USB_COMM)>;
 			op-sink-microwatt = <18000000>;
+
+			port {
+				usb_c_ep: endpoint {
+					remote-endpoint = <&usb0_ep>;
+				};
+			};
 		};
 	};
 

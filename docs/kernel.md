@@ -20,7 +20,7 @@ listed in [`TODO.md`](TODO.md).
 | pmdomain | 0001-0006 | MT6789 power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
 | pwrap | 0001-0004 | arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC bindings/drivers |
 | ufs | 0001 | MT6789 UFS host binding (DTS is in arm64-dts) |
-| usb | 0001 | MT6789 MUSB and USB2 T-PHY compatibles (DTS is in arm64-dts) |
+| usb | 0001 | MT6789 MUSB and USB2 T-PHY compatibles and MUSB role-switch port (DTS is in arm64-dts) |
 | watchdog | 0001 | MTK watchdog MT6789 compatible (DTS is in arm64-dts) |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | display | 0001-0033 | MT6789 display pipeline: prep fixes, bindings, mmsys/mutex, mmsys clk driver, DRM/KMS DDP/DSC components, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
@@ -79,8 +79,10 @@ complete their consumers in the DT:
   with VPROC11/VPROC12 supplies for the two clusters (DTS in
   `arm64-dts/0026`).
 - MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0020`).
-- MT6789 USB2 peripheral mode via mainline MUSB (`mediatek,mtk-musb`) and
-  T-PHY (`mediatek,generic-tphy-v2`) with DTS in `arm64-dts/0028`.
+- MT6789 USB2 OTG role switching through the mainline MUSB glue, generic
+  T-PHY v2 and the RT1711H TCPC/TCPM; VBUS is supplied by the charger's
+  `usb-otg-vbus` regulator and only enabled by the TCPC when sourcing
+  (DTS in `arm64-dts/0027-0028`).
 - Charging, USB-C PD and battery gauging through the mainline `bq25890`
   driver (SC89601A compatible), `rt1711h`/TCPM and the CW2217 fuel gauge
   (DTS in `arm64-dts/0027`).

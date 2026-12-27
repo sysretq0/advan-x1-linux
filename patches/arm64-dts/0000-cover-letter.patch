@@ -57,14 +57,14 @@ Diky Vinus (28):
   arm64: dts: mediatek: add MT6789 LVTS and thermal zones
   arm64: dts: mediatek: add MT6789 CPU DVFS
   arm64: dts: mediatek: mt6789-advan-x1: add charger and fuel gauge
-  arm64: dts: mediatek: add MT6789 USB peripheral support
+  arm64: dts: mediatek: add MT6789 USB OTG support
 
  .../devicetree/bindings/arm/mediatek.yaml          |    4 +
  .../devicetree/bindings/vendor-prefixes.yaml       |    2 +
  arch/arm64/boot/dts/mediatek/Makefile              |    1 +
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 1333 ++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 1345 ++++++++++++++++++++
  arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 1059 +++++++++++++++
- 5 files changed, 2399 insertions(+)
+ 5 files changed, 2411 insertions(+)
 
 -- 
 2.47.3
