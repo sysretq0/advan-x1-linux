@@ -1,7 +1,7 @@
 From 1abc0b55562d53d695407366f06e75fcb9fc854b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 23/28] arm64: dts: mediatek: add MT6789 board NTC and MT6366
+Subject: [PATCH 23/29] arm64: dts: mediatek: add MT6789 board NTC and MT6366
  PMIC thermal sensors
 
 Wire board NTC channels 0 and 1 to generic-adc-thermal sensors and

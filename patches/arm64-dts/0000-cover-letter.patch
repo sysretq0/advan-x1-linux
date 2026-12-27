@@ -1,7 +1,7 @@
 From 41068eac21b35b58255b3fe40f3d43b19de605a6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/28] arm64: dts: mediatek: add MT6789 and Advan X1 device trees
+Subject: [PATCH 00/29] arm64: dts: mediatek: add MT6789 and Advan X1 device trees
 
 Add the MT6789 SoC and Advan X1 board device trees and all MT6789
 peripheral device-tree changes.  This is the wave-2 device-tree series:
@@ -27,7 +27,7 @@ the tool.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 
-Diky Vinus (28):
+Diky Vinus (29):
   dt-bindings: arm: mediatek: add the Advan X1
   arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
   arm64: dts: mediatek: add MT6789 imp_iic_wrap clock controller nodes
@@ -58,13 +58,14 @@ Diky Vinus (28):
   arm64: dts: mediatek: add MT6789 CPU DVFS
   arm64: dts: mediatek: mt6789-advan-x1: add charger and fuel gauge
   arm64: dts: mediatek: add MT6789 USB OTG support
+  arm64: dts: mediatek: add MT6789 CPU idle states
 
  .../devicetree/bindings/arm/mediatek.yaml          |    4 +
  .../devicetree/bindings/vendor-prefixes.yaml       |    2 +
  arch/arm64/boot/dts/mediatek/Makefile              |    1 +
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 1361 ++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 1059 +++++++++++++++
- 5 files changed, 2427 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 1169 ++++++++++++++++++++
+ 5 files changed, 2537 insertions(+)
 
 -- 
 2.47.3

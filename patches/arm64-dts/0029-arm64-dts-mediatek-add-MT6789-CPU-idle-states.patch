@@ -1,0 +1,202 @@
+From 7a1b2c3d4e5f60718293a4b5c6d7e8f901234567 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 27 Dec 2026 00:00:00 +0000
+Subject: [PATCH 29/29] arm64: dts: mediatek: add MT6789 CPU idle states
+
+Add the nine PSCI CPU idle states described by the Advan X1 vendor_boot
+DTB and wire them into the CPU nodes with the mainline arm,idle-state
+binding.
+
+The vendor DTB lists seven states per CPU: cpuoff_l, clusteroff_l,
+mcusysoff, system_mem, system_pll, system_bus and s2idle for the six
+Cortex-A55 CPUs, and cpuoff_b, clusteroff_b plus the five shared states
+for the two Cortex-A76 CPUs.  Entry/exit latencies, min-residency and
+arm,psci-suspend-param are copied verbatim from that DTB.  State node
+names use the cpu-/cluster- prefixes required by the mainline binding;
+entry-method is "psci" instead of the vendor DTB's legacy "arm,psci".
+The PSCI node already matches the vendor DTB (arm,psci-1.0, smc).
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 110 ++++++++++++++++
+ 1 file changed, 110 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -32,6 +32,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x000>;
+ 			enable-method = "psci";
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -42,6 +45,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x100>;
+ 			enable-method = "psci";
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -52,6 +58,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x200>;
+ 			enable-method = "psci";
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -62,6 +71,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x300>;
+ 			enable-method = "psci";
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -72,6 +84,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x400>;
+ 			enable-method = "psci";
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -82,6 +97,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x500>;
+ 			enable-method = "psci";
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -92,6 +110,9 @@
+ 			compatible = "arm,cortex-a76";
+ 			reg = <0x600>;
+ 			enable-method = "psci";
++			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <1024>;
+ 			performance-domains = <&performance 1>;
+ 			#cooling-cells = <2>;
+@@ -102,6 +123,9 @@
+ 			compatible = "arm,cortex-a76";
+ 			reg = <0x700>;
+ 			enable-method = "psci";
++			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <1024>;
+ 			performance-domains = <&performance 1>;
+ 			#cooling-cells = <2>;
+@@ -138,6 +162,92 @@
+ 				};
+ 			};
+ 		};
++
++		idle-states {
++			entry-method = "psci";
++
++			CPUOFF_L: cpu-off-l {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x10001>;
++				local-timer-stop;
++				entry-latency-us = <50>;
++				exit-latency-us = <100>;
++				min-residency-us = <1600>;
++			};
++
++			CPUOFF_B: cpu-off-b {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x10002>;
++				local-timer-stop;
++				entry-latency-us = <50>;
++				exit-latency-us = <100>;
++				min-residency-us = <1400>;
++			};
++
++			CLUSTEROFF_L: cluster-off-l {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x1010101>;
++				local-timer-stop;
++				entry-latency-us = <100>;
++				exit-latency-us = <250>;
++				min-residency-us = <2100>;
++			};
++
++			CLUSTEROFF_B: cluster-off-b {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x1010102>;
++				local-timer-stop;
++				entry-latency-us = <100>;
++				exit-latency-us = <250>;
++				min-residency-us = <1900>;
++			};
++
++			MCUSYSOFF: cpu-mcusys-off {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x1010701>;
++				local-timer-stop;
++				entry-latency-us = <450>;
++				exit-latency-us = <600>;
++				min-residency-us = <4000>;
++			};
++
++			SYSTEM_MEM: cpu-system-mem {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x1010f01>;
++				local-timer-stop;
++				entry-latency-us = <700>;
++				exit-latency-us = <850>;
++				min-residency-us = <4000>;
++			};
++
++			SYSTEM_PLL: cpu-system-pll {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x1010f02>;
++				local-timer-stop;
++				entry-latency-us = <800>;
++				exit-latency-us = <950>;
++				min-residency-us = <4000>;
++			};
++
++			SYSTEM_BUS: cpu-system-bus {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x1010f03>;
++				local-timer-stop;
++				entry-latency-us = <1300>;
++				exit-latency-us = <2800>;
++				min-residency-us = <4000>;
++			};
++
++			S2IDLE: cpu-s2idle {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x1011f01>;
++				local-timer-stop;
++				entry-latency-us = <10000>;
++				exit-latency-us = <10000>;
++				min-residency-us = <0xffffffff>;
++			};
++		};
++
+ 	};
+ 
+ 	clk26m: oscillator-26m {
+-- 
+2.47.3

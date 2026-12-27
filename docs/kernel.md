@@ -37,7 +37,7 @@ listed in [`TODO.md`](TODO.md).
 | lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure and controller data/OF match |
 | power | 0001-0010 | Southchip prefix and SC89601A binding/quirk split/chip data |
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
-| arm64-dts | 0001-0028 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS) |
+| arm64-dts | 0001-0029 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
 
 `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the final files from
 applying `patches/series` to the commit in `BASE`.  Display status is in
@@ -82,6 +82,13 @@ complete their consumers in the DT:
 - CPU DVFS through the mainline `mediatek,cpufreq-hw` performance controller
   with VPROC11/VPROC12 supplies for the two clusters (DTS in
   `arm64-dts/0026`).
+- MT6789 CPU idle states from the Advan X1 vendor_boot DTB using the
+  mainline `arm,idle-state` binding: the six Cortex-A55 CPUs use
+  `cpu-off-l`, `cluster-off-l`, `cpu-mcusys-off`, `cpu-system-mem`,
+  `cpu-system-pll`, `cpu-system-bus` and `cpu-s2idle`; the two
+  Cortex-A76 CPUs use `cpu-off-b`, `cluster-off-b` and the same five
+  shared states.  Latencies and PSCI suspend parameters come from that
+  DTB (DTS in `arm64-dts/0029`).
 - MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0020`).
 - MT6789 USB2 OTG role switching through the mainline MUSB glue, generic
   T-PHY v2 and the RT1711H TCPC/TCPM; VBUS is supplied by the charger's

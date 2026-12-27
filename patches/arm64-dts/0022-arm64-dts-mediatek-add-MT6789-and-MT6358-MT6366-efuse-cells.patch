@@ -1,7 +1,7 @@
 From cd60ba9857ac48815ef48ea317ac2b1d8c9f1493 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 22/28] arm64: dts: mediatek: add MT6789 and MT6358/MT6366
+Subject: [PATCH 22/29] arm64: dts: mediatek: add MT6789 and MT6358/MT6366
  efuse cells
 
 Describe the MT6789 efuse NVMEM cells used by mtk-socinfo
