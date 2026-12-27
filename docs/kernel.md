@@ -62,9 +62,11 @@ complete their consumers in the DT:
   to `generic-adc-thermal` board NTC sensors and `ap-ntc-thermal` /
   `ltepa-ntc-thermal` zones; MT6366 PMIC AUXADC (`mt6359_auxadc`, MT6358
   fallback, VCDT request bit fix) with the PMU/VCORE/VPROC/VGPU channels wired
-  to `mt6366-pmic-thermal` zones. The board NTC and PMIC zones have no
-  trips because the Advan X1 firmware DTB defines none for them
-  (`adc/0001-0003`, thermal DTS in `arm64-dts/0023` and `arm64-dts/0025`).
+  to `mt6366-pmic-thermal` zones. The board NTC zones use the stock
+  thermal shutdown thresholds (ap_ntc 80 C SKIN, ltepa_ntc 110 C
+  POWER_AMPLIFIER); the PMIC zones have no stock trip entries and stay
+  trip-less (`adc/0001-0003`, thermal DTS in `arm64-dts/0023` and
+  `arm64-dts/0025`).
 - MT6789 efuse (`nvmem_mtk-efuse`, generic `mediatek,efuse` fallback) with
   `socinfo-data1/2` cells for `mtk-socinfo`, the `lvts-calib` cell and the
   MT6358/MT6366 PMIC eFuse (`nvmem-mt6358-efuse`) supplying the 12-byte

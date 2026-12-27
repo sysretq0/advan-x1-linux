@@ -5,16 +5,17 @@ Subject: [PATCH 25/28] arm64: dts: mediatek: add MT6789 LVTS and thermal zones
 
 Describe the MT6789 LVTS at 0x1100b000 with its eFuse calibration cell
 and wire the 13 LVTS sensors to thermal zones with passive/critical
-trips and CPU/GPU cooling maps.  The board NTC and MT6366 PMIC zones
-are described without trips: the Advan X1 firmware DTB defines none
-for ap_ntc, ltepa_ntc or the PMIC channels.
+trips and CPU/GPU cooling maps.  The board NTC zones get critical
+trips from the stock thermal policy/HAL shutdown thresholds: ap_ntc
+80 C (SKIN) and ltepa_ntc 110 C (POWER_AMPLIFIER).  The MT6366 PMIC
+channels have no stock trip entries and are described without trips.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 359 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 375 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  arch/arm64/boot/dts/mediatek/mt6789.dtsi | 12 ++++++++++++
- 2 files changed, 371 insertions(+)
+ 2 files changed, 387 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
@@ -28,7 +29,36 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  #include "mt6789.dtsi"
  
  / {
-@@ -233,6 +235,359 @@
+@@ -202,12 +204,28 @@
+ 			polling-delay = <1000>;
+ 			polling-delay-passive = <0>;
+ 			thermal-sensors = <&board_thermistor1>;
++
++			trips {
++				ap_ntc_crit: trip-crit {
++					temperature = <80000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
+ 		};
+ 
+ 		ltepa-ntc-thermal {
+ 			polling-delay = <1000>;
+ 			polling-delay-passive = <0>;
+ 			thermal-sensors = <&board_thermistor2>;
++
++			trips {
++				ltepa_ntc_crit: trip-crit {
++					temperature = <110000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
+ 		};
+ 
+ 		pmic-pmu-thermal {
+@@ -233,6 +251,359 @@
  			polling-delay-passive = <0>;
  			thermal-sensors = <&mt6366_thermal 3>;
  		};
@@ -388,7 +418,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  	};
  };
  
-@@ -613,6 +968,10 @@
+@@ -613,6 +984,10 @@
  	status = "okay";
  };
  
