@@ -6,19 +6,19 @@ Subject: [PATCH 06/10] power: supply: bq25890: sequence CHG_CFG around OTG boost
 Add a default-off per-chip quirk that clears CHG_CONFIG before enabling
 OTG boost and restores it after disabling boost.  On the board VBUS does
 not rise and TCPM times out in SRC_ATTACHED if CHG_CONFIG remains set
-when boost is enabled.
+when boost is enabled.  If enabling boost fails, restore CHG_CONFIG as
+well instead of leaving charging disabled.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/power/supply/bq25890_charger.c | 14 ++++++++++++++
- 1 file changed, 14 insertions(+)
+ drivers/power/supply/bq25890_charger.c | 26 +++++++++++++++++++++++++-
+ 1 file changed, 25 insertions(+)
 
 diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
-index cbee46f95..398448943 100644
 --- a/drivers/power/supply/bq25890_charger.c
 +++ b/drivers/power/supply/bq25890_charger.c
-@@ -49,6 +49,7 @@ struct bq25890_chip_data {
+@@ -49,6 +49,7 @@
  	const char *manufacturer;
  	bool force_absolute_vindpm;
  	bool disable_dpdm_detection;
@@ -26,7 +26,7 @@ index cbee46f95..398448943 100644
  };
  
  static const struct bq25890_chip_data bq25890_chips[] = {
-@@ -1204,6 +1205,7 @@ static int bq25890_vbus_enable(struct regulator_dev *rdev)
+@@ -1204,6 +1205,7 @@
  	union power_supply_propval val = {
  		.intval = 0,
  	};
@@ -34,20 +34,32 @@ index cbee46f95..398448943 100644
  
  	/*
  	 * When enabling 5V boost / Vbus output, we need to put the secondary
-@@ -1213,6 +1215,12 @@ static int bq25890_vbus_enable(struct regulator_dev *rdev)
+@@ -1213,7 +1215,23 @@
  	if (bq->secondary_chrg)
  		power_supply_set_property(bq->secondary_chrg, POWER_SUPPLY_PROP_ONLINE, &val);
  
+-	return bq25890_set_otg_cfg(bq, 1);
 +	if (bq->chip_data->otg_chg_cfg_sequence) {
 +		ret = bq25890_field_write(bq, F_CHG_CFG, 0);
 +		if (ret < 0)
 +			return ret;
 +	}
 +
- 	return bq25890_set_otg_cfg(bq, 1);
++	ret = bq25890_set_otg_cfg(bq, 1);
++	if (ret < 0 && bq->chip_data->otg_chg_cfg_sequence) {
++		int restore_ret;
++
++		restore_ret = bq25890_field_write(bq, F_CHG_CFG, 1);
++		if (restore_ret < 0)
++			dev_err(bq->dev, "Failed to restore CHG_CFG: %d\n",
++				restore_ret);
++	}
++
++	return ret;
  }
  
-@@ -1228,6 +1236,12 @@ static int bq25890_vbus_disable(struct regulator_dev *rdev)
+ static int bq25890_vbus_disable(struct regulator_dev *rdev)
+@@ -1228,6 +1246,12 @@
  	if (ret)
  		return ret;
  
@@ -60,7 +72,5 @@ index cbee46f95..398448943 100644
  	if (bq->secondary_chrg)
  		power_supply_set_property(bq->secondary_chrg, POWER_SUPPLY_PROP_ONLINE, &val);
  
-
 -- 
 2.47.3
-

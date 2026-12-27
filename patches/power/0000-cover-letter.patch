@@ -41,8 +41,8 @@ Diky Vinus (10):
 
  .../devicetree/bindings/power/supply/bq25890.yaml  |   9 +-
  .../devicetree/bindings/vendor-prefixes.yaml       |   2 +
- drivers/power/supply/bq25890_charger.c             | 249 ++++++++++++++++++++-
- 3 files changed, 257 insertions(+), 3 deletions(-)
+ drivers/power/supply/bq25890_charger.c             | 261 +++++++++++++++++++++--
+ 3 files changed, 268 insertions(+), 4 deletions(-)
 
 -- 
 2.47.3
