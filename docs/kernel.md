@@ -20,6 +20,7 @@ listed in [`TODO.md`](TODO.md).
 | pmdomain | 0001-0006 | MT6789 power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
 | pwrap | 0001-0004 | arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC bindings/drivers |
 | ufs | 0001 | MT6789 UFS host binding (DTS is in arm64-dts) |
+| usb | 0001 | MT6789 MUSB and USB2 T-PHY compatibles (DTS is in arm64-dts) |
 | watchdog | 0001 | MTK watchdog MT6789 compatible (DTS is in arm64-dts) |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | display | 0001-0033 | MT6789 display pipeline: prep fixes, bindings, mmsys/mutex, mmsys clk driver, DRM/KMS DDP/DSC components, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
@@ -36,7 +37,7 @@ listed in [`TODO.md`](TODO.md).
 | lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure and controller data/OF match |
 | power | 0001-0010 | Southchip prefix and SC89601A binding/quirk split/chip data |
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
-| arm64-dts | 0001-0027 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS) |
+| arm64-dts | 0001-0028 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS) |
 
 `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the final files from
 applying `patches/series` to the commit in `BASE`.  Display status is in
@@ -78,6 +79,8 @@ complete their consumers in the DT:
   with VPROC11/VPROC12 supplies for the two clusters (DTS in
   `arm64-dts/0026`).
 - MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0020`).
+- MT6789 USB2 peripheral mode via mainline MUSB (`mediatek,mtk-musb`) and
+  T-PHY (`mediatek,generic-tphy-v2`) with DTS in `arm64-dts/0028`.
 - Charging, USB-C PD and battery gauging through the mainline `bq25890`
   driver (SC89601A compatible), `rt1711h`/TCPM and the CW2217 fuel gauge
   (DTS in `arm64-dts/0027`).

@@ -1,0 +1,51 @@
+From 4d5c1f0b2a7e9d6c8b3a1f0e2d4c6b8a9e0f1d2c Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 27 Dec 2026 00:00:00 +0000
+Subject: [PATCH] dt-bindings: usb: phy: mediatek: add MT6789 compatibles
+
+Document the MT6789 MUSB glue and USB2 T-PHY compatibles.  The vendor
+DTB describes the USB2 controller as "mediatek,mt6789-usb20" and the
+T-PHY as "mediatek,generic-tphy-v2"; use the mainline naming scheme for
+the new compatibles while keeping the generic T-PHY fallback.
+
+The existing MUSB glue matches "mediatek,mtk-musb" and the T-PHY driver
+matches "mediatek,generic-tphy-v2", so no driver changes are needed.
+
+Based on the vendor DTB and the vendor MUSB and T-PHY modules; no
+hardware testing was performed.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ .../bindings/phy/mediatek,tphy.yaml                | 1 +
+ .../bindings/usb/mediatek,musb.yaml                | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml b/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml
+index 8b240cfd5..d2894b8e5 100644
+--- a/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml
++++ b/Documentation/devicetree/bindings/phy/mediatek,tphy.yaml
+@@ -78,6 +78,7 @@ properties:
+       - items:
+           - enum:
+               - mediatek,mt2712-tphy
++              - mediatek,mt6789-tphy
+               - mediatek,mt6893-tphy
+               - mediatek,mt7629-tphy
+               - mediatek,mt7981-tphy
+diff --git a/Documentation/devicetree/bindings/usb/mediatek,musb.yaml b/Documentation/devicetree/bindings/usb/mediatek,musb.yaml
+index a39d38db7..8ac573ff5 100644
+--- a/Documentation/devicetree/bindings/usb/mediatek,musb.yaml
++++ b/Documentation/devicetree/bindings/usb/mediatek,musb.yaml
+@@ -19,6 +19,7 @@ properties:
+       - enum:
+           - mediatek,mt8516-musb
+           - mediatek,mt2701-musb
++          - mediatek,mt6789-musb
+           - mediatek,mt7623-musb
+       - const: mediatek,mtk-musb
+ 
+-- 
+2.47.3
+
+base-commit: a79543c10b2022bbe6bc557a4c2f945f3b959e9e

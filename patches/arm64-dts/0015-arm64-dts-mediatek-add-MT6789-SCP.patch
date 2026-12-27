@@ -1,7 +1,7 @@
 From 81799ac319438190beb108ddd379ca010cd5791c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 15/27] arm64: dts: mediatek: add MT6789 SCP
+Subject: [PATCH 15/28] arm64: dts: mediatek: add MT6789 SCP
 
 Describe the MT6789 SCP RV55 and its reserved DRAM and shared-memory
 regions in the SoC reserved-memory node, keep the board reserved

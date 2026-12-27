@@ -1036,6 +1036,15 @@
 	status = "okay";
 };
 
+&u2phy0 {
+	status = "okay";
+};
+
+&usb0 {
+	dr_mode = "peripheral";
+	status = "okay";
+};
+
 &disp_pwm0 {
 	status = "okay";
 };
