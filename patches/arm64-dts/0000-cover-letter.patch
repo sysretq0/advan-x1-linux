@@ -62,9 +62,9 @@ Diky Vinus (28):
  .../devicetree/bindings/arm/mediatek.yaml          |    4 +
  .../devicetree/bindings/vendor-prefixes.yaml       |    2 +
  arch/arm64/boot/dts/mediatek/Makefile              |    1 +
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 1371 ++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts   | 1369 ++++++++++++++++++++
  arch/arm64/boot/dts/mediatek/mt6789.dtsi           | 1059 +++++++++++++++
- 5 files changed, 2437 insertions(+)
+ 5 files changed, 2435 insertions(+)
 
 -- 
 2.47.3

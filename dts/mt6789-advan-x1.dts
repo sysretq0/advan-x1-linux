@@ -1175,8 +1175,6 @@
 
 		charger_vbus: usb-otg-vbus {
 			regulator-name = "usb-otg-vbus";
-			regulator-min-microvolt = <4850000>;
-			regulator-max-microvolt = <5500000>;
 		};
 	};
 };
