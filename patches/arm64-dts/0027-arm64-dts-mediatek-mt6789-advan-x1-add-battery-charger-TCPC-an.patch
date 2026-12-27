@@ -8,14 +8,15 @@ SC89601A charger on I2C5, with the board battery profile and pin
 configuration, so charging, USB-C PD and battery gauging are available
 on the mainline bq25890, rt1711h/tcpci and cw2217 drivers.  Add the
 USB-C connector port endpoint so the TCPC connector links to the MUSB
-role-switch graph.
+role-switch graph.  Constrain usb-otg-vbus to the vendor DTB's OTG
+regulator range of 4.85-5.5 V.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 128 ++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 28 ++++++++++++++++++++
- 2 files changed, 156 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 130 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 158 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
@@ -44,7 +45,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  	backlight_lcd: backlight-lcd {
  		compatible = "pwm-backlight";
  		pwms = <&disp_pwm0 0 39385>;
-@@ -904,6 +914,40 @@
+@@ -952,6 +962,40 @@
  };
  
  &pio {
@@ -85,7 +86,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  	uart0_pins: uart0-pins {
  		pins {
  			pinmux = <PINMUX_GPIO28__FUNC_URXD0>,
-@@ -1012,6 +1056,90 @@
+@@ -1060,6 +1104,92 @@
  	status = "okay";
  };
  
@@ -169,6 +170,8 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
 +
 +		charger_vbus: usb-otg-vbus {
 +			regulator-name = "usb-otg-vbus";
++			regulator-min-microvolt = <4850000>;
++			regulator-max-microvolt = <5500000>;
 +		};
 +	};
 +};
