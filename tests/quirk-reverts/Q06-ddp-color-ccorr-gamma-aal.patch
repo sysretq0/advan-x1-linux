@@ -1,0 +1,149 @@
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_aal.c b/drivers/gpu/drm/mediatek/mtk_disp_aal.c
+index 42d70f998021e..bd32082dcf9be 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_aal.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_aal.c
+@@ -74,15 +74,6 @@ void mtk_aal_config(struct device *dev, unsigned int w,
+ 	struct mtk_disp_aal *aal = dev_get_drvdata(dev);
+ 	u32 sz;
+ 
+-	if (aal->data && aal->data->bypass_shadow) {
+-		mtk_ddp_write_mask(cmdq_pkt, AAL_BYPASS_SHADOW,
+-				   &aal->cmdq_reg, aal->regs,
+-				   DISP_AAL_SHADOW_CTRL, AAL_BYPASS_SHADOW);
+-		mtk_ddp_write_mask(cmdq_pkt, AAL_RELAY_MODE,
+-				   &aal->cmdq_reg, aal->regs,
+-				   DISP_AAL_CFG, AAL_RELAY_MODE);
+-	}
+-
+ 	sz = FIELD_PREP(DISP_AAL_SIZE_HSIZE, w);
+ 	sz |= FIELD_PREP(DISP_AAL_SIZE_VSIZE, h);
+ 
+@@ -222,7 +213,6 @@ static const struct mtk_disp_aal_data mt8173_aal_driver_data = {
+ };
+ 
+ static const struct mtk_disp_aal_data mt6789_aal_driver_data = {
+-	.bypass_shadow = true,
+ };
+ 
+ static const struct of_device_id mtk_disp_aal_driver_dt_match[] = {
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c b/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
+index 311247a78f486..9e1f057a0c53f 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ccorr.c
+@@ -63,17 +63,10 @@ void mtk_ccorr_config(struct device *dev, unsigned int w,
+ {
+ 	struct mtk_disp_ccorr *ccorr = dev_get_drvdata(dev);
+ 
+-	if (ccorr->data->bypass_shadow)
+-		mtk_ddp_write_mask(cmdq_pkt, CCORR_BYPASS_SHADOW,
+-				   &ccorr->cmdq_reg, ccorr->regs,
+-				   DISP_CCORR_SHADOW, CCORR_BYPASS_SHADOW);
+-
+ 	mtk_ddp_write(cmdq_pkt, w << 16 | h, &ccorr->cmdq_reg, ccorr->regs,
+ 		      DISP_CCORR_SIZE);
+-	mtk_ddp_write(cmdq_pkt,
+-		      ccorr->data->bypass_shadow ? CCORR_RELAY_MODE :
+-						     CCORR_ENGINE_EN,
+-		      &ccorr->cmdq_reg, ccorr->regs, DISP_CCORR_CFG);
++	mtk_ddp_write(cmdq_pkt, CCORR_ENGINE_EN, &ccorr->cmdq_reg, ccorr->regs,
++		      DISP_CCORR_CFG);
+ }
+ 
+ void mtk_ccorr_start(struct device *dev)
+@@ -101,13 +94,8 @@ void mtk_ccorr_ctm_set(struct device *dev, struct drm_crtc_state *state)
+ 	struct cmdq_pkt *cmdq_pkt = NULL;
+ 	u32 matrix_bits = ccorr->data->matrix_bits;
+ 
+-	if (!blob) {
+-		if (ccorr->data->bypass_shadow)
+-			mtk_ddp_write(cmdq_pkt, CCORR_RELAY_MODE,
+-				      &ccorr->cmdq_reg, ccorr->regs,
+-				      DISP_CCORR_CFG);
++	if (!blob)
+ 		return;
+-	}
+ 
+ 	ctm = (struct drm_color_ctm *)blob->data;
+ 	input = ctm->matrix;
+@@ -125,9 +113,6 @@ void mtk_ccorr_ctm_set(struct device *dev, struct drm_crtc_state *state)
+ 		      &ccorr->cmdq_reg, ccorr->regs, DISP_CCORR_COEF_3);
+ 	mtk_ddp_write(cmdq_pkt, coeffs[8] << 16,
+ 		      &ccorr->cmdq_reg, ccorr->regs, DISP_CCORR_COEF_4);
+-	if (ccorr->data->bypass_shadow)
+-		mtk_ddp_write(cmdq_pkt, CCORR_ENGINE_EN, &ccorr->cmdq_reg,
+-			      ccorr->regs, DISP_CCORR_CFG);
+ }
+ 
+ static int mtk_disp_ccorr_bind(struct device *dev, struct device *master,
+@@ -198,7 +183,6 @@ static const struct mtk_disp_ccorr_data mt8192_ccorr_driver_data = {
+ static const struct mtk_disp_ccorr_data mt6789_ccorr_driver_data = {
+ 	/* live identity CTM coefficient 0x800 = 1.0 with 11 fractional bits */
+ 	.matrix_bits = 11,
+-	.bypass_shadow = true,
+ };
+ 
+ static const struct of_device_id mtk_disp_ccorr_driver_dt_match[] = {
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_color.c b/drivers/gpu/drm/mediatek/mtk_disp_color.c
+index 3d13952e37054..9e40b063cee24 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_color.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_color.c
+@@ -73,12 +73,6 @@ void mtk_color_config(struct device *dev, unsigned int w,
+ {
+ 	struct mtk_disp_color *color = dev_get_drvdata(dev);
+ 
+-	if (color->data->bypass_shadow)
+-		mtk_ddp_write_mask(cmdq_pkt, COLOR_BYPASS_SHADOW,
+-				   &color->cmdq_reg, color->regs,
+-				   DISP_COLOR_SHADOW_CTRL(color),
+-				   COLOR_BYPASS_SHADOW);
+-
+ 	mtk_ddp_write(cmdq_pkt, w, &color->cmdq_reg, color->regs, DISP_COLOR_WIDTH(color));
+ 	mtk_ddp_write(cmdq_pkt, h, &color->cmdq_reg, color->regs, DISP_COLOR_HEIGHT(color));
+ }
+@@ -89,14 +83,7 @@ void mtk_color_start(struct device *dev)
+ 
+ 	writel(COLOR_BYPASS_ALL | COLOR_SEQ_SEL,
+ 	       color->regs + DISP_COLOR_CFG_MAIN);
+-	if (color->data->bypass_mode) {
+-		writel(0x0, color->regs + DISP_COLOR_CM1_EN(color));
+-		writel(0x0, color->regs + DISP_COLOR_CM2_EN(color));
+-		writel(COLOR_START | COLOR_OUT_SEL,
+-		       color->regs + DISP_COLOR_START(color));
+-	} else {
+-		writel(COLOR_START, color->regs + DISP_COLOR_START(color));
+-	}
++	writel(0x1, color->regs + DISP_COLOR_START(color));
+ }
+ 
+ static int mtk_disp_color_bind(struct device *dev, struct device *master,
+@@ -169,8 +156,6 @@ static const struct mtk_disp_color_data mt8173_color_driver_data = {
+ 
+ static const struct mtk_disp_color_data mt6789_color_driver_data = {
+ 	.color_offset = DISP_COLOR_START_MT6789,
+-	.bypass_mode = true,
+-	.bypass_shadow = true,
+ };
+ 
+ static const struct of_device_id mtk_disp_color_driver_dt_match[] = {
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_gamma.c b/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
+index 3cff0f4efdd7e..bd55a5d93ebb4 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_gamma.c
+@@ -221,9 +221,6 @@ void mtk_gamma_config(struct device *dev, unsigned int w,
+ 	if (gamma->data && gamma->data->has_dither)
+ 		mtk_dither_set_common(gamma->regs, &gamma->cmdq_reg, bpc,
+ 				      DISP_GAMMA_CFG, GAMMA_DITHERING, cmdq_pkt);
+-	else if (gamma->data && gamma->data->relay_default)
+-		mtk_ddp_write(cmdq_pkt, GAMMA_RELAY_MODE, &gamma->cmdq_reg,
+-			      gamma->regs, DISP_GAMMA_CFG);
+ }
+ 
+ void mtk_gamma_start(struct device *dev)
+@@ -329,7 +326,6 @@ static const struct mtk_disp_gamma_data mt6789_gamma_driver_data = {
+ 	.lut_bits = 12,
+ 	.lut_diff = true,
+ 	.lut_size = 1024,
+-	.relay_default = true,
+ };
+ 
+ static const struct of_device_id mtk_disp_gamma_driver_dt_match[] = {
