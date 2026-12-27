@@ -1,7 +1,7 @@
 From 87af95aa882a2186100921eae8344751a4e5b0b4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 19:41:12 +0700
-Subject: [PATCH 04/05] soc: mediatek: pwrap: add MT6366 PMIC support
+Subject: [PATCH 04/04] soc: mediatek: pwrap: add MT6366 PMIC support
 
 The MT6366 is the PMIC of the MT6789 platform. It belongs to the
 MT6358-compatible family, but its device wrapper register map differs:
@@ -13,13 +13,14 @@ at 0x040e returns 0x5aa5 and the write test register at 0x0410 returns
 CRC enable registers read 1. The PMIC chip ID register returns 0x6610,
 identifying the MT6366.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/soc/mediatek/mtk-pmic-wrap.c | 24 ++++++++++++++++++++++++
  1 file changed, 24 insertions(+)
 
 diff --git a/drivers/soc/mediatek/mtk-pmic-wrap.c b/drivers/soc/mediatek/mtk-pmic-wrap.c
-index 3f70dc8dd..cd5255143 100644
+index 03a2087d8..6afbb7201 100644
 --- a/drivers/soc/mediatek/mtk-pmic-wrap.c
 +++ b/drivers/soc/mediatek/mtk-pmic-wrap.c
 @@ -299,6 +299,21 @@ static const u32 mt6359_regs[] = {
@@ -52,7 +53,7 @@ index 3f70dc8dd..cd5255143 100644
  	PMIC_MT6380,
  	PMIC_MT6397,
  };
-@@ -2247,6 +2263,13 @@ static const struct pwrap_slv_type pmic_mt6359 = {
+@@ -2254,6 +2270,13 @@ static const struct pwrap_slv_type pmic_mt6359 = {
  	.caps = PWRAP_SLV_CAP_DUALIO,
  };
  
@@ -66,7 +67,7 @@ index 3f70dc8dd..cd5255143 100644
  static const struct pwrap_slv_type pmic_mt6380 = {
  	.dew_regs = NULL,
  	.type = PMIC_MT6380,
-@@ -2269,6 +2292,7 @@ static const struct of_device_id of_slave_match_tbl[] = {
+@@ -2276,6 +2299,7 @@ static const struct of_device_id of_slave_match_tbl[] = {
  	{ .compatible = "mediatek,mt6357", .data = &pmic_mt6357 },
  	{ .compatible = "mediatek,mt6358", .data = &pmic_mt6358 },
  	{ .compatible = "mediatek,mt6359", .data = &pmic_mt6359 },
@@ -74,6 +75,7 @@ index 3f70dc8dd..cd5255143 100644
  
  	/* The MT6380 PMIC only implements a regulator, so we bind it
  	 * directly instead of using a MFD.
+
 -- 
 2.47.3
 

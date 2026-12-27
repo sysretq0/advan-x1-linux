@@ -1,7 +1,7 @@
 From dca3bd9110200c9eba5550ae7dce00900cbf5b5b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:15:00 +0000
-Subject: [PATCH 05/08] thermal/drivers/mediatek/lvts: add zero-MSR retry guard
+Subject: [PATCH 05/07] thermal/drivers/mediatek/lvts: add zero-MSR retry guard
 
 Some LVTS sensors can return a valid MSR read with a zero raw temperature
 during the first samples after enable.  Retry such reads up to four times
@@ -9,16 +9,17 @@ per sensor and return -EIO if they persist, instead of reporting a bogus
 temperature.  The retry is gated on a per-SoC skip_zero_msr flag so other
 SoCs keep the existing behavior.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/thermal/mediatek/lvts_thermal.c | 13 +++++++++++++
  1 file changed, 13 insertions(+)
 
 diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
-index 4545d86bc..bfd4491e9 100644
+index 8de422a4b..c5ed21da4 100644
 --- a/drivers/thermal/mediatek/lvts_thermal.c
 +++ b/drivers/thermal/mediatek/lvts_thermal.c
-@@ -183,6 +183,7 @@ struct lvts_data {
+@@ -185,6 +185,7 @@ struct lvts_data {
  	unsigned int def_calibration;
  	u32 calscale;
  	u16 msr_offset;
@@ -26,7 +27,7 @@ index 4545d86bc..bfd4491e9 100644
  	/* Program LVTS STAGE3 hardware reboot (MT6789) */
  	bool hw_reboot;
  };
-@@ -195,6 +196,7 @@ struct lvts_sensor {
+@@ -197,6 +198,7 @@ struct lvts_sensor {
  	int dt_id;
  	int low_thresh;
  	int high_thresh;
@@ -34,7 +35,7 @@ index 4545d86bc..bfd4491e9 100644
  };
  
  struct lvts_ctrl {
-@@ -402,6 +404,17 @@ static int lvts_get_temp(struct thermal_zone_device *tz, int *temp)
+@@ -406,6 +408,17 @@ static int lvts_get_temp(struct thermal_zone_device *tz, int *temp)
  	if (rc)
  		return -EAGAIN;
  
@@ -52,6 +53,7 @@ index 4545d86bc..bfd4491e9 100644
  	*temp = lvts_raw_to_temp(value, lvts_data);
  
  	return 0;
+
 -- 
 2.47.3
 

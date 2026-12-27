@@ -1,7 +1,7 @@
 From 61ae2457506d9e5ae423b29dce1765d0c7ab7d37 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:31:41 +0000
-Subject: [PATCH 02/03] Input: chipone_icnl9922c - add SPI TDDI touchscreen driver
+Subject: [PATCH 02/02] Input: chipone_icnl9922c - add SPI TDDI touchscreen driver
 
 Add support for the Chipone ICNL9922C TDDI touchscreen controller. The
 controller is accessed over SPI, loads its volatile SRAM firmware via
@@ -12,19 +12,19 @@ with the shared display panel reset.
 The register and protocol sequences are derived from the Chipone/
 Motorola ICNL9922C touchscreen driver by Miao Defang.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/input/touchscreen/Kconfig             |  12 +
+ drivers/input/touchscreen/Kconfig             |  14 +
  drivers/input/touchscreen/Makefile            |   1 +
- drivers/input/touchscreen/chipone_icnl9922c.c | 795 ++++++++++++++++++
- 3 files changed, 808 insertions(+)
- create mode 100644 drivers/input/touchscreen/chipone_icnl9922c.c
+ drivers/input/touchscreen/chipone_icnl9922c.c | 795 ++++++++++++++++++++++++++
+ 3 files changed, 810 insertions(+)
 
 diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
 index 9b9ae8ac3..e429a8f18 100644
 --- a/drivers/input/touchscreen/Kconfig
 +++ b/drivers/input/touchscreen/Kconfig
-@@ -210,6 +210,18 @@ config TOUCHSCREEN_CHIPONE_ICN8505
+@@ -210,6 +210,20 @@ config TOUCHSCREEN_CHIPONE_ICN8505
  	  To compile this driver as a module, choose M here: the
  	  module will be called chipone_icn8505.
  
@@ -32,6 +32,8 @@ index 9b9ae8ac3..e429a8f18 100644
 +	tristate "Chipone ICNL9922C SPI TDDI touchscreen controller"
 +	depends on SPI_MASTER
 +	depends on OF
++	# We call into panel code so if DRM=m, this can't be 'y'
++	depends on DRM if DRM
 +	select CRC32
 +	help
 +	  Say Y here if you have a Chipone ICNL9922C based SPI TDDI
@@ -856,6 +858,7 @@ index 000000000..370e7c5da
 +MODULE_AUTHOR("Miao Defang <dfmiao@chiponeic.com>, Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("Chipone ICNL9922C SPI TDDI touchscreen driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
 

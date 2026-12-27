@@ -1,18 +1,19 @@
 From 7c8528b2522af841ddee0812c5e424eb755962a9 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sat, 19 Dec 2026 05:29:05 +0000
-Subject: [PATCH 01/03] dt-bindings: spi: mediatek: add MT6789 SPI compatible
+Subject: [PATCH 01/02] dt-bindings: spi: mediatek: add MT6789 SPI compatible
 
 Document the mediatek,mt6789-spi compatible string, which uses the
 existing mediatek,mt6765-spi fallback.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml | 1 +
  1 file changed, 1 insertion(+)
 
 diff --git a/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml b/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
-index 3bf3eb1f8..88369e56b 100644
+index 1dd52db72..5212e2f22 100644
 --- a/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
 +++ b/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
 @@ -27,6 +27,7 @@ properties:
@@ -23,6 +24,7 @@ index 3bf3eb1f8..88369e56b 100644
                - mediatek,mt8186-spi
                - mediatek,mt8192-spi
                - mediatek,mt8195-spi
+
 -- 
 2.47.3
 

@@ -10,8 +10,10 @@ on:
       - 'boot/**'
       - 'initramfs/**'
       - 'scripts/**'
+      - 'docs/**'
       - 'tools/**'
-      - '.github/workflows/kernel.yml'
+      - 'BASE'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
@@ -21,14 +23,16 @@ on:
       - 'boot/**'
       - 'initramfs/**'
       - 'scripts/**'
+      - 'docs/**'
       - 'tools/**'
-      - '.github/workflows/kernel.yml'
+      - 'BASE'
+      - '.github/workflows/**'
   workflow_dispatch:
     inputs:
       linux_ref:
-        description: 'Upstream Linux ref (tag, branch, commit)'
-        required: true
-        default: 'master'
+        description: 'Upstream Linux ref (tag, branch, commit); empty uses BASE'
+        required: false
+        default: ''
       compression:
         description: 'FIT kernel compression'
         type: choice
@@ -156,7 +160,7 @@ jobs:
       - name: Prepare kernel tree
         timeout-minutes: 10
         env:
-          LINUX_REF: ${{ inputs.linux_ref || 'master' }}
+          LINUX_REF: ${{ inputs.linux_ref || '' }}
         run: ./build/prepare-kernel.sh
 
       - name: Build kernel and board DTB
@@ -169,8 +173,25 @@ jobs:
           CCACHE_BASEDIR: ${{ github.workspace }}
           CCACHE_NOHASHDIR: "true"
         run: |
+          set -o pipefail
           if [ "$USE_CCACHE" = true ]; then export CCACHE=1; else export CCACHE=0; fi
-          JOBS="$(nproc)" ./build/build-kernel.sh
+          JOBS="$(nproc)" ./build/build-kernel.sh 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-build-log
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            grep -E 'FRAG MISS|FATAL|error:|Error|undefined|No rule|not found' build.log | head -20 |
+              while IFS= read -r line; do echo "::error::$line"; done
+          fi
 
       - name: Build initramfs
         timeout-minutes: 15

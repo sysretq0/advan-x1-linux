@@ -1,7 +1,7 @@
 From 3b6d00631ca7d8511f15859c531fa7213dfa4f9a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:04:38 +0700
-Subject: [PATCH 02/06] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
+Subject: [PATCH 02/27] arm64: dts: mediatek: add MT6789 SoC and Advan X1 board
 
 Add the base MT6789 SoC description and the Advan X1 board that uses
 it.
@@ -20,14 +20,13 @@ I2C and thermal are not part of this series yet.
 The MT6789 32 kHz clock is 32768 Hz, not 32000 Hz. Use the standard
 frequency so the RTC and timer consumers calculate the correct rate.
 
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/Makefile         |   1 +
- .../boot/dts/mediatek/mt6789-advan-x1.dts     |  21 ++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      | 221 ++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/Makefile            |   1 +
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts |  21 +++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 221 +++++++++++++++++++++++
  3 files changed, 243 insertions(+)
- create mode 100644 arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
- create mode 100644 arch/arm64/boot/dts/mediatek/mt6789.dtsi
 
 diff --git a/arch/arm64/boot/dts/mediatek/Makefile b/arch/arm64/boot/dts/mediatek/Makefile
 index a86fb313b..cadf3878c 100644
@@ -295,6 +294,7 @@ index 000000000..b9d831412
 +		};
 +	};
 +};
+
 -- 
 2.47.3
 
