@@ -5,13 +5,25 @@ test steps are in [`testing.md`](testing.md).
 
 ## Known issue — bring-up only
 
-> Bring-up only: if bl2_ext initialises the display, a forced reset can
-> leave it broken on the next boot. Not reproduced without bl2_ext
-> display init.
+> Intermittent display failure with stock `bl2_ext` display init; a patched
+> `bl2_ext` avoids it.  Not reproduced without `bl2_ext` display init.  A
+> forced reset after `bl2_ext` display init can also leave the display broken
+> on the next boot.
 
 The production boot chain is not meant to initialise the display from
-`bl2_ext`.  Mainline `12a1df6c091` (force DSI command mode at power-on) is in
-the current base; a retest result for this issue is not recorded.
+`bl2_ext`.  Tried without success on `fix/merge-blockers`:
+
+- Q10 restore (`test/q10`).
+- Q10 restore with the DSI data rate forced back to 852 MHz (`test/handover-852`).
+- TPS65132 GPIO108/109 `output-high` pinctrl on top of that (`test/handover-852`).
+
+Restoring the DISP power-domain clocks is untested: adding the `mmsys`
+clocks creates a dependency loop because `mmsys` has
+`power-domains = <&spm MT6789_POWER_DOMAIN_DISP>` in this tree.  The failure
+looks like a timing race, since the fuller older series is stable.
+
+Mainline `12a1df6c091` (force DSI command mode at power-on) is in the current
+base.
 
 ## Status
 
