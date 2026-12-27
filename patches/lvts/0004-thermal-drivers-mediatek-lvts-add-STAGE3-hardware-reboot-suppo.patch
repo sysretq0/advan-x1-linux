@@ -14,14 +14,19 @@ The register sequence follows MediaTek's downstream kernel for this
 device (drivers/thermal/mediatek/soc_temp_lvts.c:
 set_tc_hw_reboot_threshold()).
 
+A controller can have multiple thermal zones with different critical
+trips, while STAGE3 has one PROTTC threshold.  Use the lowest critical
+trip among the controller's zones instead of overwriting the value for
+each zone in probe order.  On this board every zone uses 113.5 C, so
+the resulting threshold is 113500 there; using the minimum keeps
+hardware reset no later than the strictest zone if trips ever differ.
+
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/thermal/mediatek/lvts_thermal.c | 46 +++++++++++++++++++++++++++++++++
- 1 file changed, 46 insertions(+)
+ drivers/thermal/mediatek/lvts_thermal.c | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 48 insertions(+)
 
-diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
-index 1dd258602..8de422a4b 100644
 --- a/drivers/thermal/mediatek/lvts_thermal.c
 +++ b/drivers/thermal/mediatek/lvts_thermal.c
 @@ -88,6 +88,12 @@
@@ -37,7 +42,7 @@ index 1dd258602..8de422a4b 100644
  #define LVTS_SENSOR_MAX				4
  #define LVTS_GOLDEN_TEMP_MAX		62
  #define LVTS_GOLDEN_TEMP_DEFAULT	50
-@@ -179,6 +185,8 @@ struct lvts_data {
+@@ -179,6 +185,8 @@
  	unsigned int def_calibration;
  	u32 calscale;
  	u16 msr_offset;
@@ -46,7 +51,7 @@ index 1dd258602..8de422a4b 100644
  };
  
  struct lvts_sensor {
-@@ -1463,11 +1471,42 @@ static int lvts_ctrl_configure(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+@@ -1463,11 +1471,42 @@
  	return lvts_irq_init(lvts_ctrl);
  }
  
@@ -89,18 +94,20 @@ index 1dd258602..8de422a4b 100644
  	int i;
  	/*
  	 * Bitmaps to enable each sensor on immediate and filtered modes, as
-@@ -1509,6 +1548,10 @@ static int lvts_ctrl_start(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+@@ -1509,6 +1548,12 @@
  		 */
  		lvts_sensors[i].tz = tz;
  
++		/* One STAGE3 threshold covers all sensors; keep the lowest. */
 +		crit_temp = 0;
-+		if (!thermal_zone_get_crit_temp(tz, &crit_temp) && crit_temp > 0)
++		if (!thermal_zone_get_crit_temp(tz, &crit_temp) && crit_temp > 0 &&
++		    (!hw_reboot_temp || crit_temp < hw_reboot_temp))
 +			hw_reboot_temp = crit_temp;
 +
  		/*
  		 * This sensor was correctly associated with a thermal
  		 * zone, let's set the corresponding bit in the sensor
-@@ -1518,6 +1561,9 @@ static int lvts_ctrl_start(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+@@ -1518,6 +1563,9 @@
  		sensor_map |= sensor_bitmap[i];
  	}
  
@@ -110,7 +117,5 @@ index 1dd258602..8de422a4b 100644
  	/*
  	 * The initialization of the thermal zones give us
  	 * which sensor point to enable. If any thermal zone
-
 -- 
 2.47.3
-

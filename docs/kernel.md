@@ -62,8 +62,8 @@ complete their consumers in the DT:
   to `generic-adc-thermal` board NTC sensors and `ap-ntc-thermal` /
   `ltepa-ntc-thermal` zones; MT6366 PMIC AUXADC (`mt6359_auxadc`, MT6358
   fallback, VCDT request bit fix) with the PMU/VCORE/VPROC/VGPU channels wired
-  to `mt6366-pmic-thermal` zones (`adc/0001-0003`, thermal DTS in
-  `arm64-dts/0023`).
+  to `mt6366-pmic-thermal` zones with 113.5 C critical trips (`adc/0001-0003`,
+  thermal DTS in `arm64-dts/0023` and `arm64-dts/0025`).
 - MT6789 efuse (`nvmem_mtk-efuse`, generic `mediatek,efuse` fallback) with
   `socinfo-data1/2` cells for `mtk-socinfo`, the `lvts-calib` cell and the
   MT6358/MT6366 PMIC eFuse (`nvmem-mt6358-efuse`) supplying the 12-byte
@@ -73,8 +73,9 @@ complete their consumers in the DT:
   driver (GPIO99 enable, GPIO36 flash), exposed as `/sys/class/leds/white:flash`
   (DTS in `arm64-dts/0024`).
 - MT6789 LVTS controller (`mt6789-lvts`) with eFuse calibration, 13 thermal
-  zones (CPU/GPU/SOC/MD), passive/critical trips and CPU/GPU cooling maps
-  (DTS in `arm64-dts/0025`).
+  zones (CPU/GPU/SOC/MD), passive/critical trips and CPU/GPU cooling maps;
+  STAGE3 hardware reboot uses the lowest critical trip across a controller's
+  zones (DTS in `arm64-dts/0025`, `lvts/0004`).
 - CPU DVFS through the mainline `mediatek,cpufreq-hw` performance controller
   with VPROC11/VPROC12 supplies for the two clusters (DTS in
   `arm64-dts/0026`).
