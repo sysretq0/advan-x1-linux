@@ -83,12 +83,13 @@ complete their consumers in the DT:
   with VPROC11/VPROC12 supplies for the two clusters (DTS in
   `arm64-dts/0026`).
 - MT6789 CPU idle states from the Advan X1 vendor_boot DTB using the
-  mainline `arm,idle-state` binding: the six Cortex-A55 CPUs use
-  `cpu-off-l`, `cluster-off-l`, `cpu-mcusys-off`, `cpu-system-mem`,
-  `cpu-system-pll`, `cpu-system-bus` and `cpu-s2idle`; the two
-  Cortex-A76 CPUs use `cpu-off-b`, `cluster-off-b` and the same five
-  shared states.  Latencies and PSCI suspend parameters come from that
-  DTB (DTS in `arm64-dts/0029`).
+  mainline `arm,idle-state` binding.  The six Cortex-A55 CPUs use
+  `cpu-off-l` and `cluster-off-l`; the two Cortex-A76 CPUs use
+  `cpu-off-b` and `cluster-off-b`.  Latencies and PSCI suspend parameters
+  come from that DTB.  The five deeper vendor states (`mcusysoff`,
+  `system_mem`, `system_pll`, `system_bus`, `s2idle`) are not described
+  yet; 728554e listed them without any extra in-kernel coordinator
+  (DTS in `arm64-dts/0029`).
 - MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0020`).
 - MT6789 USB2 OTG role switching through the mainline MUSB glue, generic
   T-PHY v2 and the RT1711H TCPC/TCPM; VBUS is supplied by the charger's
