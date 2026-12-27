@@ -32,7 +32,9 @@
 			compatible = "arm,cortex-a55";
 			reg = <0x000>;
 			enable-method = "psci";
-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
+			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
+					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
+					  <&S2IDLE>;
 			capacity-dmips-mhz = <383>;
 			performance-domains = <&performance 0>;
 			#cooling-cells = <2>;
@@ -43,7 +45,9 @@
 			compatible = "arm,cortex-a55";
 			reg = <0x100>;
 			enable-method = "psci";
-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
+			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
+					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
+					  <&S2IDLE>;
 			capacity-dmips-mhz = <383>;
 			performance-domains = <&performance 0>;
 			#cooling-cells = <2>;
@@ -54,7 +58,9 @@
 			compatible = "arm,cortex-a55";
 			reg = <0x200>;
 			enable-method = "psci";
-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
+			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
+					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
+					  <&S2IDLE>;
 			capacity-dmips-mhz = <383>;
 			performance-domains = <&performance 0>;
 			#cooling-cells = <2>;
@@ -65,7 +71,9 @@
 			compatible = "arm,cortex-a55";
 			reg = <0x300>;
 			enable-method = "psci";
-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
+			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
+					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
+					  <&S2IDLE>;
 			capacity-dmips-mhz = <383>;
 			performance-domains = <&performance 0>;
 			#cooling-cells = <2>;
@@ -76,7 +84,9 @@
 			compatible = "arm,cortex-a55";
 			reg = <0x400>;
 			enable-method = "psci";
-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
+			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
+					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
+					  <&S2IDLE>;
 			capacity-dmips-mhz = <383>;
 			performance-domains = <&performance 0>;
 			#cooling-cells = <2>;
@@ -87,7 +97,9 @@
 			compatible = "arm,cortex-a55";
 			reg = <0x500>;
 			enable-method = "psci";
-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
+			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
+					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
+					  <&S2IDLE>;
 			capacity-dmips-mhz = <383>;
 			performance-domains = <&performance 0>;
 			#cooling-cells = <2>;
@@ -98,7 +110,9 @@
 			compatible = "arm,cortex-a76";
 			reg = <0x600>;
 			enable-method = "psci";
-			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>;
+			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>, <&MCUSYSOFF>,
+					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
+					  <&S2IDLE>;
 			capacity-dmips-mhz = <1024>;
 			performance-domains = <&performance 1>;
 			#cooling-cells = <2>;
@@ -109,7 +123,9 @@
 			compatible = "arm,cortex-a76";
 			reg = <0x700>;
 			enable-method = "psci";
-			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>;
+			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>, <&MCUSYSOFF>,
+					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
+					  <&S2IDLE>;
 			capacity-dmips-mhz = <1024>;
 			performance-domains = <&performance 1>;
 			#cooling-cells = <2>;
@@ -184,6 +200,51 @@
 				entry-latency-us = <100>;
 				exit-latency-us = <250>;
 				min-residency-us = <1900>;
+			};
+
+			MCUSYSOFF: cluster-mcusys-off {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010701>;
+				local-timer-stop;
+				entry-latency-us = <450>;
+				exit-latency-us = <600>;
+				min-residency-us = <4000>;
+			};
+
+			SYSTEM_MEM: cluster-system-mem {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010f01>;
+				local-timer-stop;
+				entry-latency-us = <700>;
+				exit-latency-us = <850>;
+				min-residency-us = <4000>;
+			};
+
+			SYSTEM_PLL: cluster-system-pll {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010f02>;
+				local-timer-stop;
+				entry-latency-us = <800>;
+				exit-latency-us = <950>;
+				min-residency-us = <4000>;
+			};
+
+			SYSTEM_BUS: cluster-system-bus {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01010f03>;
+				local-timer-stop;
+				entry-latency-us = <1300>;
+				exit-latency-us = <2800>;
+				min-residency-us = <4000>;
+			};
+
+			S2IDLE: cluster-s2idle {
+				compatible = "arm,idle-state";
+				arm,psci-suspend-param = <0x01011f01>;
+				local-timer-stop;
+				entry-latency-us = <10000>;
+				exit-latency-us = <10000>;
+				min-residency-us = <0xffffffff>;
 			};
 		};
 

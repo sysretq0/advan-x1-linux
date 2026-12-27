@@ -37,7 +37,7 @@ listed in [`TODO.md`](TODO.md).
 | lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure and controller data/OF match |
 | power | 0001-0010 | Southchip prefix and SC89601A binding/quirk split/chip data |
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
-| arm64-dts | 0001-0029 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
+| arm64-dts | 0001-0030 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
 
 `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the final files from
 applying `patches/series` to the commit in `BASE`.  Display status is in
@@ -87,9 +87,9 @@ complete their consumers in the DT:
   `cpu-off-l` and `cluster-off-l`; the two Cortex-A76 CPUs use
   `cpu-off-b` and `cluster-off-b`.  Latencies and PSCI suspend parameters
   come from that DTB.  The five deeper vendor states (`mcusysoff`,
-  `system_mem`, `system_pll`, `system_bus`, `s2idle`) are not described
-  yet; 728554e listed them without any extra in-kernel coordinator
-  (DTS in `arm64-dts/0029`).
+  `system_mem`, `system_pll`, `system_bus`, `s2idle`) are restored from
+  728554e in `arm64-dts/0030` as shared CPU idle states; 728554e listed
+  them without any extra in-kernel coordinator.
 - MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0020`).
 - MT6789 USB2 OTG role switching through the mainline MUSB glue, generic
   T-PHY v2 and the RT1711H TCPC/TCPM; VBUS is supplied by the charger's

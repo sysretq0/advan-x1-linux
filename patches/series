@@ -126,3 +126,4 @@ arm64-dts/0026-arm64-dts-mediatek-add-MT6789-CPU-DVFS.patch
 arm64-dts/0027-arm64-dts-mediatek-mt6789-advan-x1-add-battery-charger-TCPC-an.patch
 arm64-dts/0028-arm64-dts-mediatek-add-MT6789-USB-OTG-support.patch
 arm64-dts/0029-arm64-dts-mediatek-add-MT6789-CPU-idle-states.patch
+arm64-dts/0030-arm64-dts-mediatek-add-MT6789-deeper-CPU-idle-states.patch

@@ -1,0 +1,167 @@
+From 9b2c3d4e5f60718293a4b5c6d7e8f90123456789 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 27 Dec 2026 00:00:00 +0000
+Subject: [PATCH 30/30] arm64: dts: mediatek: add deeper MT6789 CPU idle states
+
+Restore the five deeper PSCI CPU idle states from 728554e: mcusysoff,
+system_mem, system_pll, system_bus and s2idle.  They are added to both
+CPU clusters as shared states, matching 728554e's cpu-idle-states
+lists and node definitions (cluster-mcusys-off, cluster-system-mem,
+cluster-system-pll, cluster-system-bus and cluster-s2idle).
+
+Their PSCI suspend parameters, latencies and min-residency values are
+identical to the vendor_boot DTB values already used for the first four
+states.  The four core/cluster-off states remain unchanged in the
+previous patch.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 69 ++++++++++++++++++++++++++++++
+ 1 file changed, 69 insertions(+), 8 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -32,7 +32,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x000>;
+ 			enable-method = "psci";
+-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -43,7 +45,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x100>;
+ 			enable-method = "psci";
+-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -54,7 +58,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x200>;
+ 			enable-method = "psci";
+-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -65,7 +71,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x300>;
+ 			enable-method = "psci";
+-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -76,7 +84,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x400>;
+ 			enable-method = "psci";
+-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -87,7 +97,9 @@
+ 			compatible = "arm,cortex-a55";
+ 			reg = <0x500>;
+ 			enable-method = "psci";
+-			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>;
++			cpu-idle-states = <&CPUOFF_L>, <&CLUSTEROFF_L>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <383>;
+ 			performance-domains = <&performance 0>;
+ 			#cooling-cells = <2>;
+@@ -98,7 +110,9 @@
+ 			compatible = "arm,cortex-a76";
+ 			reg = <0x600>;
+ 			enable-method = "psci";
+-			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>;
++			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <1024>;
+ 			performance-domains = <&performance 1>;
+ 			#cooling-cells = <2>;
+@@ -109,7 +123,9 @@
+ 			compatible = "arm,cortex-a76";
+ 			reg = <0x700>;
+ 			enable-method = "psci";
+-			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>;
++			cpu-idle-states = <&CPUOFF_B>, <&CLUSTEROFF_B>, <&MCUSYSOFF>,
++					  <&SYSTEM_MEM>, <&SYSTEM_PLL>, <&SYSTEM_BUS>,
++					  <&S2IDLE>;
+ 			capacity-dmips-mhz = <1024>;
+ 			performance-domains = <&performance 1>;
+ 			#cooling-cells = <2>;
+@@ -185,6 +201,51 @@
+ 				exit-latency-us = <250>;
+ 				min-residency-us = <1900>;
+ 			};
++
++			MCUSYSOFF: cluster-mcusys-off {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010701>;
++				local-timer-stop;
++				entry-latency-us = <450>;
++				exit-latency-us = <600>;
++				min-residency-us = <4000>;
++			};
++
++			SYSTEM_MEM: cluster-system-mem {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010f01>;
++				local-timer-stop;
++				entry-latency-us = <700>;
++				exit-latency-us = <850>;
++				min-residency-us = <4000>;
++			};
++
++			SYSTEM_PLL: cluster-system-pll {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010f02>;
++				local-timer-stop;
++				entry-latency-us = <800>;
++				exit-latency-us = <950>;
++				min-residency-us = <4000>;
++			};
++
++			SYSTEM_BUS: cluster-system-bus {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01010f03>;
++				local-timer-stop;
++				entry-latency-us = <1300>;
++				exit-latency-us = <2800>;
++				min-residency-us = <4000>;
++			};
++
++			S2IDLE: cluster-s2idle {
++				compatible = "arm,idle-state";
++				arm,psci-suspend-param = <0x01011f01>;
++				local-timer-stop;
++				entry-latency-us = <10000>;
++				exit-latency-us = <10000>;
++				min-residency-us = <0xffffffff>;
++			};
+ 		};
+ 
+ 	};
+-- 
+2.47.3

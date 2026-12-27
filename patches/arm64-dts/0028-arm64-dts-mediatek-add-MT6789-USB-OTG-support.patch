@@ -1,7 +1,7 @@
 From 6e2f7a1c3b4d5e6f708192a3b4c5d6e7f8091a2b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 27 Dec 2026 00:00:00 +0000
-Subject: [PATCH 28/29] arm64: dts: mediatek: add MT6789 USB OTG support
+Subject: [PATCH 28/30] arm64: dts: mediatek: add MT6789 USB OTG support
 
 Add the MT6789 USB2 MUSB controller and its USB2 T-PHY, and enable them
 on the Advan X1 in OTG mode.
