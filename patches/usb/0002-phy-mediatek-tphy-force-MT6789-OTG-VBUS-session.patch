@@ -28,11 +28,11 @@ from 728554e and have not been isolated.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
-drivers/phy/mediatek/phy-mtk-tphy.c | 65 +++++++++++++++++++++++++++++++++++--
- 1 file changed, 63 insertions(+), 2 deletions(-)
+ drivers/phy/mediatek/phy-mtk-tphy.c | 62 ++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 61 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/phy/mediatek/phy-mtk-tphy.c b/drivers/phy/mediatek/phy-mtk-tphy.c
-index 22273a4df..b67d72042 100644
+index 22273a4df..433482016 100644
 --- a/drivers/phy/mediatek/phy-mtk-tphy.c
 +++ b/drivers/phy/mediatek/phy-mtk-tphy.c
 @@ -111,11 +111,22 @@
@@ -103,21 +103,18 @@ index 22273a4df..b67d72042 100644
  	if (tphy->pdata->avoid_rx_sen_degradation && index) {
  		mtk_phy_set_bits(com + U3D_U2PHYDCR0, P2C_RG_SIF_U2PLL_FORCE_ON);
  
-@@ -896,7 +930,12 @@ static void u2_phy_instance_power_off(struct mtk_tphy *tphy,
- 	/* OTG Disable */
+@@ -897,6 +931,10 @@ static void u2_phy_instance_power_off(struct mtk_tphy *tphy,
  	mtk_phy_clear_bits(com + U3P_USBPHYACR6, PA6_RG_U2_OTG_VBUSCMP_EN);
  
--	mtk_phy_clear_bits(com + U3P_U2PHYDTM1, P2C_RG_VBUSVALID | P2C_RG_AVALID);
-+	mtk_phy_clear_bits(com + U3P_U2PHYDTM1,
-+			   P2C_RG_VBUSVALID | P2C_RG_BVALID | P2C_RG_AVALID);
+ 	mtk_phy_clear_bits(com + U3P_U2PHYDTM1, P2C_RG_VBUSVALID | P2C_RG_AVALID);
 +	if (tphy->pdata->force_otg_vbus)
 +		mtk_phy_clear_bits(com + U3P_U2PHYDTM1,
 +				   P2C_FORCE_VBUS_SESS_MSK |
-+				   P2C_RG_IDPULLUP);
++				   P2C_RG_BVALID | P2C_RG_IDPULLUP);
  
  	mtk_phy_set_bits(com + U3P_U2PHYDTM1, P2C_RG_SESSEND);
  
-@@ -934,13 +973,25 @@ static void u2_phy_instance_set_mode(struct mtk_tphy *tphy,
+@@ -934,13 +972,25 @@ static void u2_phy_instance_set_mode(struct mtk_tphy *tphy,
  	switch (mode) {
  	case PHY_MODE_USB_DEVICE:
  		tmp |= P2C_FORCE_IDDIG | P2C_RG_IDDIG;
@@ -143,7 +140,7 @@ index 22273a4df..b67d72042 100644
  		break;
  	default:
  		return;
-@@ -1538,6 +1589,15 @@ static const struct mtk_phy_pdata tphy_v3_pdata = {
+@@ -1538,6 +1588,15 @@ static const struct mtk_phy_pdata tphy_v3_pdata = {
  	.version = MTK_PHY_V3,
  };
  
@@ -159,7 +156,7 @@ index 22273a4df..b67d72042 100644
  static const struct mtk_phy_pdata mt8173_pdata = {
  	.avoid_rx_sen_degradation = true,
  	.slew_ref_clock_mhz = 26,
-@@ -1554,6 +1614,7 @@ static const struct mtk_phy_pdata mt8195_pdata = {
+@@ -1554,6 +1613,7 @@ static const struct mtk_phy_pdata mt8195_pdata = {
  static const struct of_device_id mtk_tphy_id_table[] = {
  	{ .compatible = "mediatek,mt2701-u3phy", .data = &tphy_v1_pdata },
  	{ .compatible = "mediatek,mt2712-u3phy", .data = &tphy_v2_pdata },

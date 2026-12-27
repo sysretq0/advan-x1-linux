@@ -29,8 +29,8 @@ Diky Vinus (2):
 
  .../bindings/phy/mediatek,tphy.yaml                |  1 +
  .../bindings/usb/mediatek,musb.yaml                | 10 +++++++++-
- drivers/phy/mediatek/phy-mtk-tphy.c                | 65 +++++++++++++++++++++++++++++++++++--
- 3 files changed, 73 insertions(+), 3 deletions(-)
+ drivers/phy/mediatek/phy-mtk-tphy.c                | 62 ++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 71 insertions(+), 2 deletions(-)
 
 -- 
 2.47.3
