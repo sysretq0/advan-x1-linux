@@ -1,0 +1,171 @@
+From 8a7c1d2e3f405162738495a6b7c8d9e0f1a2b3c4 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 27 Dec 2026 00:00:00 +0000
+Subject: [PATCH 02/02] phy: mediatek: tphy: force MT6789 USB2 OTG VBUS/session in host mode
+
+On MT6789 the PHY OTG force bits are what report VBUS/session to the
+MUSB controller when the comparator is not driven; in host mode MUSB
+otherwise reads devctl 0x81 (B-device, VBUS below SessEnd) after TCPM
+has selected host role.
+
+Carry only the U2PHYDTM1 force-VBUS/session part of the 728554e MT6789
+T-PHY workaround.  The register values and wakeup sequence come from
+that inherited downstream sequence; the comparator explanation is
+unproven and it is the only source for these bits (the vendor DTB does
+not describe them).
+
+The force bits follow the role.  PHY_MODE_USB_HOST forces VBUSVALID=1,
+AVALID=1, SESSEND=0, BVALID=1 and IDPULLUP=1 (plus the existing
+FORCE_IDDIG/RG_IDDIG host selection).  PHY_MODE_USB_DEVICE and
+PHY_MODE_USB_OTG (disconnect) clear the force-VBUS/session mask and the
+BVALID/IDPULLUP register values, leaving FORCE_IDDIG/RG_IDDIG as set by
+the mainline role code so peripheral mode is unchanged.  power_off also
+clears the mask.
+
+This was not hardware-tested.  The wakeup/settle delays are carried
+from 728554e and have not been isolated.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
+---
+drivers/phy/mediatek/phy-mtk-tphy.c | 65 +++++++++++++++++++++++++++++++++++--
+ 1 file changed, 63 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/phy/mediatek/phy-mtk-tphy.c b/drivers/phy/mediatek/phy-mtk-tphy.c
+index 22273a4df..b67d72042 100644
+--- a/drivers/phy/mediatek/phy-mtk-tphy.c
++++ b/drivers/phy/mediatek/phy-mtk-tphy.c
+@@ -111,11 +111,22 @@
+ 
+ #define U3P_U2PHYDTM1		0x06C
+ #define P2C_RG_UART_EN			BIT(16)
+-#define P2C_FORCE_IDDIG		BIT(9)
++#define P2C_FORCE_VBUSVALID		BIT(13)
++#define P2C_FORCE_SESSEND		BIT(12)
++#define P2C_FORCE_BVALID		BIT(11)
++#define P2C_FORCE_AVALID		BIT(10)
++#define P2C_FORCE_IDDIG			BIT(9)
++#define P2C_FORCE_IDPULLUP		BIT(8)
+ #define P2C_RG_VBUSVALID		BIT(5)
+ #define P2C_RG_SESSEND			BIT(4)
++#define P2C_RG_BVALID			BIT(3)
+ #define P2C_RG_AVALID			BIT(2)
+ #define P2C_RG_IDDIG			BIT(1)
++#define P2C_RG_IDPULLUP			BIT(0)
++#define P2C_FORCE_VBUS_SESS_MSK \
++		(P2C_FORCE_VBUSVALID | P2C_FORCE_SESSEND | \
++		 P2C_FORCE_BVALID | P2C_FORCE_AVALID | \
++		 P2C_FORCE_IDPULLUP)
+ 
+ #define U3P_U2PHYBC12C		0x080
+ #define P2C_RG_CHGDT_EN		BIT(0)
+@@ -291,6 +302,7 @@ struct mtk_phy_pdata {
+ 	bool avoid_rx_sen_degradation;
+ 	bool sw_pll_48m_to_26m;
+ 	bool sw_efuse_supported;
++	bool force_otg_vbus;
+ 	u8 slew_ref_clock_mhz;
+ 	u8 slew_rate_coefficient;
+ 	enum mtk_phy_version version;
+@@ -871,6 +883,25 @@ static void u2_phy_instance_power_on(struct mtk_tphy *tphy,
+ 	void __iomem *com = u2_banks->com;
+ 	u32 index = instance->index;
+ 
++	if (tphy->pdata->force_otg_vbus) {
++		/*
++		 * Inherited MT6789 wakeup sequence for a PHY left in
++		 * cold-boot suspend when the bootloader did not run.
++		 */
++		mtk_phy_set_bits(com + U3P_U2PHYDTM0, P2C_FORCE_SUSPENDM);
++		mtk_phy_clear_bits(com + U3P_U2PHYDTM0, P2C_RG_SUSPENDM);
++		mtk_phy_set_bits(com + U3P_U2PHYDTM0, P2C_RG_SUSPENDM);
++		usleep_range(30, 50);
++		mtk_phy_clear_bits(com + U3P_U2PHYDTM0,
++				   P2C_FORCE_SUSPENDM | P2C_RG_SUSPENDM |
++				   P2C_FORCE_UART_EN | P2C_RG_XCVRSEL |
++				   P2C_RG_DATAIN | P2C_DTM0_PART_MASK);
++		mtk_phy_clear_bits(com + U3P_U2PHYDTM1, P2C_RG_UART_EN);
++		mtk_phy_clear_bits(com + U3P_U2PHYACR4, P2C_U2_GPIO_CTR_MSK);
++		mtk_phy_clear_bits(com + U3P_USBPHYACR6,
++				   PA6_RG_U2_BC11_SW_EN);
++	}
++
+ 	/* OTG Enable */
+ 	mtk_phy_set_bits(com + U3P_USBPHYACR6, PA6_RG_U2_OTG_VBUSCMP_EN);
+ 
+@@ -878,6 +909,9 @@ static void u2_phy_instance_power_on(struct mtk_tphy *tphy,
+ 
+ 	mtk_phy_clear_bits(com + U3P_U2PHYDTM1, P2C_RG_SESSEND);
+ 
++	if (tphy->pdata->force_otg_vbus)
++		usleep_range(800, 1000);
++
+ 	if (tphy->pdata->avoid_rx_sen_degradation && index) {
+ 		mtk_phy_set_bits(com + U3D_U2PHYDCR0, P2C_RG_SIF_U2PLL_FORCE_ON);
+ 
+@@ -896,7 +930,12 @@ static void u2_phy_instance_power_off(struct mtk_tphy *tphy,
+ 	/* OTG Disable */
+ 	mtk_phy_clear_bits(com + U3P_USBPHYACR6, PA6_RG_U2_OTG_VBUSCMP_EN);
+ 
+-	mtk_phy_clear_bits(com + U3P_U2PHYDTM1, P2C_RG_VBUSVALID | P2C_RG_AVALID);
++	mtk_phy_clear_bits(com + U3P_U2PHYDTM1,
++			   P2C_RG_VBUSVALID | P2C_RG_BVALID | P2C_RG_AVALID);
++	if (tphy->pdata->force_otg_vbus)
++		mtk_phy_clear_bits(com + U3P_U2PHYDTM1,
++				   P2C_FORCE_VBUS_SESS_MSK |
++				   P2C_RG_IDPULLUP);
+ 
+ 	mtk_phy_set_bits(com + U3P_U2PHYDTM1, P2C_RG_SESSEND);
+ 
+@@ -934,13 +973,25 @@ static void u2_phy_instance_set_mode(struct mtk_tphy *tphy,
+ 	switch (mode) {
+ 	case PHY_MODE_USB_DEVICE:
+ 		tmp |= P2C_FORCE_IDDIG | P2C_RG_IDDIG;
++		if (tphy->pdata->force_otg_vbus)
++			tmp &= ~(P2C_FORCE_VBUS_SESS_MSK |
++				 P2C_RG_BVALID | P2C_RG_IDPULLUP);
+ 		break;
+ 	case PHY_MODE_USB_HOST:
+ 		tmp |= P2C_FORCE_IDDIG;
+ 		tmp &= ~P2C_RG_IDDIG;
++		if (tphy->pdata->force_otg_vbus) {
++			tmp &= ~P2C_RG_SESSEND;
++			tmp |= P2C_RG_VBUSVALID | P2C_RG_BVALID |
++			       P2C_RG_AVALID | P2C_RG_IDPULLUP |
++			       P2C_FORCE_VBUS_SESS_MSK;
++		}
+ 		break;
+ 	case PHY_MODE_USB_OTG:
+ 		tmp &= ~(P2C_FORCE_IDDIG | P2C_RG_IDDIG);
++		if (tphy->pdata->force_otg_vbus)
++			tmp &= ~(P2C_FORCE_VBUS_SESS_MSK |
++				 P2C_RG_BVALID | P2C_RG_IDPULLUP);
+ 		break;
+ 	default:
+ 		return;
+@@ -1538,6 +1589,15 @@ static const struct mtk_phy_pdata tphy_v3_pdata = {
+ 	.version = MTK_PHY_V3,
+ };
+ 
++static const struct mtk_phy_pdata mt6789_pdata = {
++	.avoid_rx_sen_degradation = false,
++	.sw_efuse_supported = true,
++	.force_otg_vbus = true,
++	.slew_ref_clock_mhz = 26,
++	.slew_rate_coefficient = 28,
++	.version = MTK_PHY_V2,
++};
++
+ static const struct mtk_phy_pdata mt8173_pdata = {
+ 	.avoid_rx_sen_degradation = true,
+ 	.slew_ref_clock_mhz = 26,
+@@ -1554,6 +1614,7 @@ static const struct mtk_phy_pdata mt8195_pdata = {
+ static const struct of_device_id mtk_tphy_id_table[] = {
+ 	{ .compatible = "mediatek,mt2701-u3phy", .data = &tphy_v1_pdata },
+ 	{ .compatible = "mediatek,mt2712-u3phy", .data = &tphy_v2_pdata },
++	{ .compatible = "mediatek,mt6789-tphy", .data = &mt6789_pdata },
+ 	{ .compatible = "mediatek,mt8173-u3phy", .data = &mt8173_pdata },
+ 	{ .compatible = "mediatek,mt8195-tphy", .data = &mt8195_pdata },
+ 	{ .compatible = "mediatek,generic-tphy-v1", .data = &tphy_v1_pdata },
+-- 
+2.47.3

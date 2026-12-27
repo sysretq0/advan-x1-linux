@@ -1,0 +1,38 @@
+From 2f4b6c8d0e1a3b5c7d9e0f1a2b3c4d5e6f708192 Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sun, 27 Dec 2026 00:00:00 +0000
+Subject: [PATCH 00/02] dt-bindings: usb: mediatek: add MT6789 USB support
+
+Document the MT6789 MUSB and USB2 T-PHY compatibles and role-switch
+graph port, then add the MT6789 T-PHY force-VBUS/session workaround used
+to report host VBUS/session to MUSB.
+
+The DTS changes that wire the RT1711H TCPC connector and enable OTG mode
+are in the arm64-dts series (wave 2).
+
+Depends on: none (bindings and PHY driver; DTS is in arm64-dts).
+
+Tested: no hardware testing was performed for these patches.  The
+peripheral-only path was previously reported working on hardware; the
+host-mode force workaround is not tested.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used to edit
+patch metadata, numbering, series layout, and cover letters.  The tool
+did not add Signed-off-by tags; the human authors remain responsible for
+the code and the DCO.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (2):
+  dt-bindings: usb: phy: mediatek: add MT6789 USB support
+  phy: mediatek: tphy: force MT6789 USB2 OTG VBUS/session in host mode
+
+ .../bindings/phy/mediatek,tphy.yaml                |  1 +
+ .../bindings/usb/mediatek,musb.yaml                | 10 +++++++++-
+ drivers/phy/mediatek/phy-mtk-tphy.c                | 65 +++++++++++++++++++++++++++++++++++--
+ 3 files changed, 73 insertions(+), 3 deletions(-)
+
+-- 
+2.47.3
+
+base-commit: a79543c10b2022bbe6bc557a4c2f945f3b959e9e

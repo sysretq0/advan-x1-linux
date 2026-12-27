@@ -20,6 +20,7 @@ pwrap/0003-soc-mediatek-pwrap-add-MT6789-support.patch
 pwrap/0004-soc-mediatek-pwrap-add-MT6366-PMIC-support.patch
 ufs/0001-dt-bindings-ufs-mediatek-describe-the-MT6789-host.patch
 usb/0001-dt-bindings-usb-phy-mediatek-add-MT6789-USB-support.patch
+usb/0002-phy-mediatek-tphy-force-MT6789-OTG-VBUS-session.patch
 watchdog/0001-dt-bindings-watchdog-mediatek-add-MT6789-compatible.patch
 gpu/0001-dt-bindings-gpu-arm-mali-bifrost-add-MT6789-compatible.patch
 gpu/0002-drm-panfrost-add-MT6789-Mali-G57-MC2-compatible.patch
