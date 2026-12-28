@@ -8,6 +8,11 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 
 ## Open display bugs
 
+- [ ] `s2idle` resume leaves the display blank both with and without `bl2_ext`
+      display init: CRTC0 vblank timeouts, then `mtk-smi-larb 14003000.smi:
+      sleep ctrl is not ready(0x1).`, then `mediatek-disp-ovl 14005000.ovl:
+      Failed to enable power domain: -22`. Parked; see
+      `docs/display-bringup.md`. [report]
 - [ ] Static TV: recorded as unchanged after the PHY rework. Write down the
       exact conditions that trigger it. [docs]
 - [ ] `bl2_ext` init + forced reset (`sysrq-b`) can leave the display broken.

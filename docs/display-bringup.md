@@ -3,12 +3,24 @@
 History of the bring-up is in Git.  Open work is in [`TODO.md`](TODO.md);
 test steps are in [`testing.md`](testing.md).
 
+## Known issue — s2idle resume blank screen (parked)
+
+> After `s2idle` suspend/resume the display stays blank, both with and without
+> `bl2_ext` display init.  The console shows `vblank wait timed out` on
+> CRTC0, then `mtk-smi-larb 14003000.smi: sleep ctrl is not ready(0x1).`,
+> then `mediatek-disp-ovl 14005000.ovl: Failed to enable power domain: -22`.
+
+This is parked as a known issue.  The pre-refactor `advan-x1-mainline` tree
+had MT6789 shadow-bypass and cold-start restore patches that are not in the
+current fallback-compatible display series; no fix is carried on
+`rework/foundation` for this issue yet.
+
 ## Known issue — bring-up only
 
-> Intermittent display failure with stock `bl2_ext` display init; a patched
-> `bl2_ext` avoids it.  Not reproduced without `bl2_ext` display init.  A
-> forced reset after `bl2_ext` display init can also leave the display broken
-> on the next boot.
+> Intermittent boot-time display failure with stock `bl2_ext` display init; a
+> patched `bl2_ext` avoids it.  Not reproduced without `bl2_ext` display
+> init.  A forced reset after `bl2_ext` display init can also leave the
+> display broken on the next boot.
 
 The production boot chain is not meant to initialise the display from
 `bl2_ext`.  Tried without success on `fix/merge-blockers`:
