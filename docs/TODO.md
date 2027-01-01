@@ -1,7 +1,7 @@
 # Open work
 
 Snapshot: 2027-01-01, `rework/foundation`, base `a79543c10b20`.
-`series-lint` passes: 23 series, 128 patches, 33 of them display.
+`series-lint` passes: 23 series, 125 patches, 30 of them display.
 
 Tags: **[tree]** checked in the patches; **[docs]** carried over from older
 docs, not rechecked; **[report]** board result reported, not rerun here.
@@ -40,12 +40,12 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 - [x] `0008`: drop the unused OVL_2L and WDMA routes from the MT6789 mmsys
       routing table. [tree]
 - [x] `0011`: set `mutex_mod1_reg`. No effect expected today (IDs < 32). [tree]
-- [ ] `0032` (TPS65132): split the fixes. [tree]
-- [x] `0032` (TPS65132): drop the probe `dev_info`. [tree]
+- [x] `0029` (TPS65132): kept as one logical probe-wakeup fix. [tree]
+- [x] `0029` (TPS65132): drop the probe `dev_info`. [tree]
 - [x] More fallback compatibles: dither (`mt8183`), postmask (`mt8192`),
       DSC (`mt8195`) registers all match; use the fallbacks. [tree]
 - [ ] `0005`: check whether `hw_uninit()` needs the matching change. [docs]
-- [ ] `0028`: check for overlap with mainline's forced command mode and for
+- [ ] `0025`: check for overlap with mainline's forced command mode and for
       unbalanced error paths. [docs]
 - [ ] Long-packet CMDQ sizing: revisit only if long panel commands fail. [docs]
 
@@ -56,13 +56,13 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 ## Deferred: redesign
 
 - [x] Panel: replace `ldo18-gpios` with a regulator supply. [tree]
-- [ ] `0027`: split generic DSC/DSI support from MT6789 match data. [tree]
-- [ ] `0029`/`0030`: separate generic multi-link SMI support from MT6789
+- [ ] `0025`: split generic DSC/DSI support from MT6789 match data. [tree]
+- [ ] `0026`/`0027`: separate generic multi-link SMI support from MT6789
       data. [docs]
-- [ ] `0008`/`0009`: check mmsys mask widths and move the SODI/EMI restore
-      out of the route table. [tree]
-- [x] `0032` (TPS65132): drop the unconditional probe-entry delay; poll I2C wakeup instead. [tree]
-- [ ] `0023`: consider `drm_dsc_pps_payload_pack()` for the PPS words. [tree]
+- [ ] `0008`: check mmsys mask widths and move the SODI/EMI restore out of
+      the route table. [tree]
+- [x] `0029` (TPS65132): drop the unconditional probe-entry delay; poll I2C wakeup instead. [tree]
+- [ ] `0021`: consider `drm_dsc_pps_payload_pack()` for the PPS words. [tree]
 - [ ] Board DT: GPIO108/109 have no dedicated `output-high` pinctrl state. [tree]
 - [ ] Board DT: I2C6 has no strong pull setting. [tree]
 - [ ] Power management: run `pm_test=devices` with the display active; no

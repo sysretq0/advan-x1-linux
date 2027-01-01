@@ -24,7 +24,7 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | 6 | `usb/` | 2 | USB MUSB/T-PHY binding and MT6789 T-PHY OTG VBUS/session support (DTS is in `arm64-dts`) |
 | 7 | `watchdog/` | 1 | MTK watchdog binding (DTS is in `arm64-dts`) |
 | 8 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match (DTS is in `arm64-dts`) |
-| 9 | `display/` | 33 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
+| 9 | `display/` | 30 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
 | 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 11 | `touch/` | 2 | Chipone ICNL9922C SPI TDDI binding and driver |
 | 12 | `scp/` | 2 | MT6789 SCP RV55 remoteproc binding and driver |
@@ -618,12 +618,12 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Verification on the current base
 
-- `scripts/series-lint` passes (23 series, 128 patches).
-- `checkpatch --strict` (with the CI ignores) passes on all 128 patches;
+- `scripts/series-lint` passes (23 series, 125 patches).
+- `checkpatch --strict` (with the CI ignores) passes on all 125 patches;
   remaining strict CHECKs are the known pinctrl and clk items.
 - `dt-doc-validate` passes on the modified pwrap and UFS bindings;
   `dt_binding_check`, `dtbs_check` and the per-patch `bisect-build` have not
-  been rerun on the current 23-series/128-patch head; earlier results were
+  been rerun on the current 23-series/125-patch head; earlier results were
   for the 22-series/124-patch snapshot.
 
 Authoring: `From:` and `Signed-off-by:` are
