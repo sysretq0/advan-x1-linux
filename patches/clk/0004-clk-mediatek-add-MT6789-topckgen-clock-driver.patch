@@ -1304,7 +1304,7 @@ index 000000000..56bc8a3ae
 +			spin_unlock_irqrestore(&mt6789_clk_lock, flags);
 +			if (val & MFG_PLL_SEL_BIT)
 +				break;
-+			udelay(10);
++			usleep_range(10, 20);
 +		}
 +		mfg_nb->parked = false;
 +		break;

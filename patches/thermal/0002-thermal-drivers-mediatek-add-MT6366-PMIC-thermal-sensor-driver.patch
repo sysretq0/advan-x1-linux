@@ -206,7 +206,7 @@ index 000000000..223153962
 +			priv->degc_cali = 53;
 +	}
 +
-+	dev_info(priv->dev,
++	dev_dbg(priv->dev,
 +		 "MT6366 thermal cali: en=%d degc=%d slope=%d sign=%d o_vts=%u/%u/%u/%u\n",
 +		 priv->adc_cali_en, priv->degc_cali, priv->o_slope,
 +		 priv->o_slope_sign, priv->sensors[0].o_vts,
