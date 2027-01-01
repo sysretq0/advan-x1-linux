@@ -1,7 +1,7 @@
 From 0a4b566d32bcc463e6cf5a936f9507fc3dbc12be Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:20:00 +0000
-Subject: [PATCH 06/07] thermal/drivers/mediatek/lvts: add post-enable settle delay
+Subject: [PATCH 05/06] thermal/drivers/mediatek/lvts: add post-enable settle delay
 
 Add an optional per-SoC start_settle_us delay after enabling a non-empty
 sensor map, before the first filtered measurement is read.  Existing SoCs
@@ -14,12 +14,12 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 5 insertions(+)
 
 diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
-index c5ed21da4..d60122656 100644
+index c4be7063e..a9ac57041 100644
 --- a/drivers/thermal/mediatek/lvts_thermal.c
 +++ b/drivers/thermal/mediatek/lvts_thermal.c
-@@ -185,6 +185,7 @@ struct lvts_data {
+@@ -184,6 +184,7 @@ struct lvts_data {
+ 	int gt_calib_bit_offset;
  	unsigned int def_calibration;
- 	u32 calscale;
  	u16 msr_offset;
 +	u16 start_settle_us;
  	bool skip_zero_msr;
@@ -39,4 +39,3 @@ index c5ed21da4..d60122656 100644
 
 -- 
 2.47.3
-

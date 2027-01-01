@@ -72,12 +72,11 @@ thermal/0002-thermal-drivers-mediatek-add-MT6366-PMIC-thermal-sensor-driver.patc
 leds/0001-dt-bindings-leds-sgm3140-add-Awinic-AW3641E.patch
 leds/0002-leds-sgm3140-add-Awinic-AW3641E-compatible-and-optional-vin-su.patch
 lvts/0001-dt-bindings-thermal-mediatek-lvts-add-MT6789.patch
-lvts/0002-thermal-drivers-mediatek-lvts-add-per-SoC-LVTS_CALSCALE-setup.patch
-lvts/0003-thermal-drivers-mediatek-lvts-add-V5-manual-RCK-calibration.patch
-lvts/0004-thermal-drivers-mediatek-lvts-add-STAGE3-hardware-reboot-suppo.patch
-lvts/0005-thermal-drivers-mediatek-lvts-add-zero-MSR-retry-guard.patch
-lvts/0006-thermal-drivers-mediatek-lvts-add-post-enable-settle-delay.patch
-lvts/0007-thermal-drivers-mediatek-lvts-add-MT6789-support.patch
+lvts/0002-thermal-drivers-mediatek-lvts-add-V5-manual-RCK-calibration.patch
+lvts/0003-thermal-drivers-mediatek-lvts-add-STAGE3-hardware-reboot-suppo.patch
+lvts/0004-thermal-drivers-mediatek-lvts-add-zero-MSR-retry-guard.patch
+lvts/0005-thermal-drivers-mediatek-lvts-add-post-enable-settle-delay.patch
+lvts/0006-thermal-drivers-mediatek-lvts-add-MT6789-support.patch
 power/0001-dt-bindings-vendor-prefixes-add-Southchip.patch
 power/0002-dt-bindings-power-supply-bq25890-add-Southchip-SC89601A.patch
 power/0003-power-supply-bq25890-add-per-chip-quirk-data.patch

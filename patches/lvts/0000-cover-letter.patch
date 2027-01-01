@@ -1,12 +1,12 @@
 From d5fc8bd6ccf7e96c39c696983d624931a6ac7e3d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/07] thermal/drivers/mediatek/lvts: add MT6789 support
+Subject: [PATCH 00/06] thermal/drivers/mediatek/lvts: add MT6789 support
 
-Add the MT6789 LVTS binding, the optional per-SoC LVTS infrastructure
-(LVTS_CALSCALE, V5 manual RCK calibration, STAGE3 hardware reboot,
-zero-MSR retry guard and post-enable settle delay), the MT6789
-controller data/OF match and the LVTS thermal zones in the device tree.
+Add the MT6789 LVTS binding, the optional LVTS infrastructure
+(V5 manual RCK calibration, STAGE3 hardware reboot, zero-MSR retry guard
+and post-enable settle delay), the MT6789 controller data/OF match and the
+LVTS thermal zones in the device tree.
 
 The DTS changes for this series are in the arm64-dts series
 (wave 2).
@@ -24,9 +24,8 @@ the tool.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 
-Diky Vinus (7):
+Diky Vinus (6):
   dt-bindings: thermal: mediatek: lvts: add MT6789
-  thermal/drivers/mediatek/lvts: add per-SoC LVTS_CALSCALE setup
   thermal/drivers/mediatek/lvts: add V5 manual RCK calibration
   thermal/drivers/mediatek/lvts: add STAGE3 hardware reboot support
   thermal/drivers/mediatek/lvts: add zero-MSR retry guard
@@ -34,9 +33,9 @@ Diky Vinus (7):
   thermal/drivers/mediatek/lvts: add MT6789 support
 
  .../bindings/thermal/mediatek,lvts-thermal.yaml    |   2 +
- drivers/thermal/mediatek/lvts_thermal.c            | 271 ++++++++++++++++++++-
+ drivers/thermal/mediatek/lvts_thermal.c            | 266 +++++++++++++++++++++
  .../dt-bindings/thermal/mediatek,lvts-thermal.h    |  14 ++
- 3 files changed, 285 insertions(+), 2 deletions(-)
+ 3 files changed, 282 insertions(+)
 
 -- 
 2.47.3

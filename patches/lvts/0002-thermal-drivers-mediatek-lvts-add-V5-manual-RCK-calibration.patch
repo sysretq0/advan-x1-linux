@@ -1,7 +1,7 @@
 From eb4f2697e6d2f319adddbce4dcd1e59d780130b2 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:05:00 +0000
-Subject: [PATCH 03/07] thermal/drivers/mediatek/lvts: add V5 manual RCK calibration
+Subject: [PATCH 02/06] thermal/drivers/mediatek/lvts: add V5 manual RCK calibration
 
 Add support for the V5 manual RCK calibration sequence, which reads the
 per-sensor reference count from the device registers and scales the
@@ -21,7 +21,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 115 insertions(+)
 
 diff --git a/drivers/thermal/mediatek/lvts_thermal.c b/drivers/thermal/mediatek/lvts_thermal.c
-index 577f884f3..1dd258602 100644
+index 82707be97..c3b14ef34 100644
 --- a/drivers/thermal/mediatek/lvts_thermal.c
 +++ b/drivers/thermal/mediatek/lvts_thermal.c
 @@ -59,6 +59,7 @@
@@ -61,7 +61,7 @@ index 577f884f3..1dd258602 100644
  	int offset;
  	enum lvts_msr_mode mode;
  };
-@@ -179,6 +195,7 @@ struct lvts_ctrl {
+@@ -178,6 +194,7 @@ struct lvts_ctrl {
  	struct lvts_sensor sensors[LVTS_SENSOR_MAX];
  	const struct lvts_data *lvts_data;
  	u32 calibration[LVTS_SENSOR_MAX];
@@ -69,7 +69,7 @@ index 577f884f3..1dd258602 100644
  	u8 valid_sensor_mask;
  	int mode;
  	void __iomem *base;
-@@ -928,6 +945,21 @@ static int lvts_calibration_init(struct device *dev, struct lvts_ctrl *lvts_ctrl
+@@ -927,6 +944,21 @@ static int lvts_calibration_init(struct device *dev, struct lvts_ctrl *lvts_ctrl
  		}
  	}
  
@@ -91,7 +91,7 @@ index 577f884f3..1dd258602 100644
  	return 0;
  }
  
-@@ -1208,6 +1240,86 @@ static int lvts_ctrl_initialize(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+@@ -1207,6 +1239,86 @@ static int lvts_ctrl_initialize(struct device *dev, struct lvts_ctrl *lvts_ctrl)
  	return 0;
  }
  
@@ -178,7 +178,7 @@ index 577f884f3..1dd258602 100644
  static int lvts_ctrl_calibrate(struct device *dev, struct lvts_ctrl *lvts_ctrl)
  {
  	int i;
-@@ -1218,6 +1330,9 @@ static int lvts_ctrl_calibrate(struct device *dev, struct lvts_ctrl *lvts_ctrl)
+@@ -1217,6 +1329,9 @@ static int lvts_ctrl_calibrate(struct device *dev, struct lvts_ctrl *lvts_ctrl)
  		LVTS_EDATA03(lvts_ctrl->base)
  	};
  
@@ -191,4 +191,3 @@ index 577f884f3..1dd258602 100644
 
 -- 
 2.47.3
-
