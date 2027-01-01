@@ -1,6 +1,6 @@
 # Upstream submission
 
-The MT6789 work is split into 23 self-contained series under `patches/`.
+The MT6789 work is split into 21 self-contained series under `patches/`.
 Multi-patch series carry a cover letter (`0000-cover-letter.patch`) and
 `[PATCH N/M]` numbering; single-patch series have no cover letter and use
 `[PATCH]`.  Cover letters are documentation only and are not listed in
@@ -21,24 +21,22 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | 3 | `pmdomain/` | 6 | SCPSYS power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
 | 4 | `pwrap/` | 4 | PMIC wrapper arbiter fix, MT6789 pwrap and MT6366 PMIC |
 | 5 | `ufs/` | 1 | UFS host binding (DTS is in `arm64-dts`) |
-| 6 | `usb/` | 2 | USB MUSB/T-PHY binding and MT6789 T-PHY OTG VBUS/session support (DTS is in `arm64-dts`) |
+| 6 | `usb/` | 1 | USB MUSB/T-PHY binding and MT6789 role-switch port (DTS is in `arm64-dts`) |
 | 7 | `watchdog/` | 1 | MTK watchdog binding (DTS is in `arm64-dts`) |
 | 8 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match (DTS is in `arm64-dts`) |
 | 9 | `display/` | 30 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
 | 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
 | 11 | `touch/` | 2 | Chipone ICNL9922C SPI TDDI binding and driver |
-| 12 | `scp/` | 2 | MT6789 SCP RV55 remoteproc binding and driver |
-| 13 | `sensorhub/` | 2 | MT6789 SCP sensorhub IIO binding and driver |
-| 14 | `adc/` | 3 | MT6366 PMIC AUXADC, MT6789 AP AUXADC and MT6358 VCDT fix |
-| 15 | `input/` | 3 | MT6366 PMIC keys, MT6789 keypad and MT6358 long-press fix |
-| 16 | `nvmem/` | 3 | MT6789 efuse and MT6358/MT6366 PMIC eFuse binding/driver |
-| 17 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
-| 18 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
-| 19 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
-| 20 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
-| 21 | `power/` | 9 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
-| 22 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
-| 23 | `arm64-dts/` | 30 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
+| 12 | `adc/` | 3 | MT6366 PMIC AUXADC, MT6789 AP AUXADC and MT6358 VCDT fix |
+| 13 | `input/` | 3 | MT6366 PMIC keys, MT6789 keypad and MT6358 long-press fix |
+| 14 | `nvmem/` | 3 | MT6789 efuse and MT6358/MT6366 PMIC eFuse binding/driver |
+| 15 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
+| 16 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
+| 17 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
+| 18 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
+| 19 | `power/` | 9 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
+| 20 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
+| 21 | `arm64-dts/` | 28 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
 
 Dependencies:
 
@@ -54,8 +52,8 @@ Dependencies:
 - The `arm64-dts` series carries the base SoC/board tree and all peripheral
   DTS patches, ordered SoC base, board, peripherals.  Its DTS patches depend
   on the wave-1 node providers: `pmdomain` (SCPSYS), `pwrap` (PMIC/regulators),
-  `display` (I2C6, display pipeline, panel), `spi` (SPI0), `scp`/`sensorhub`,
-  `adc`, `input`, `nvmem`, `thermal`, `gpu` (`&gpu` label), `leds`, `lvts`,
+  `display` (I2C6, display pipeline, panel), `spi` (SPI0), `adc`, `input`,
+  `nvmem`, `thermal`, `gpu` (`&gpu` label), `leds`, `lvts`,
   and the CPU DVFS/charging nodes folded in from the old `cpufreq`/`power`
   DTS patches.  See the send-waves section below.
 - `display` uses `clk`'s dt-binding headers and must precede `touch` (touch
@@ -64,8 +62,6 @@ Dependencies:
   efuse cells consumed by `soc`, `thermal` and `lvts`; `thermal` supplies the
   shared thermal-zone block extended by `lvts`; `gpu` supplies the `&gpu`
   cooling device used by `lvts`.
-- `scp` and `sensorhub` are independent of display; `sensorhub` depends on
-  the SCP node/shared memory.
 - `maintainers` is a bookkeeping series and can be sent last in wave 1 (or
   folded by the subsystem maintainers).
 
@@ -85,8 +81,6 @@ each cover letter repeats its `Depends on:` line):
 - `display`: Depends on: clk.
 - `spi`: Depends on: pinctrl (SPI0 DTS in wave 2).
 - `touch`: Depends on: display, spi (board wiring in wave 2).
-- `scp`: Depends on: clk (DTS clock ID in wave 2).
-- `sensorhub`: Depends on: scp.
 - `adc`: Depends on: pwrap (PMIC node in wave 2).
 - `input`: Depends on: pwrap (PMIC node in wave 2).
 - `nvmem`: Depends on: pwrap (PMIC node in wave 2).
@@ -100,22 +94,20 @@ each cover letter repeats its `Depends on:` line):
 Wave 2 - device trees after the wave-1 headers/compatibles land:
 
 - `arm64-dts`: Depends on: clk, pinctrl, pmdomain, pwrap, ufs, usb, watchdog,
-  gpu, display, spi, touch, scp, sensorhub, adc, input, nvmem, thermal, leds,
-  lvts, power.
-- The old `cpufreq` DTS patch is folded into `arm64-dts` (patch 0026) and is
+  gpu, display, spi, touch, adc, input, nvmem, thermal, leds, lvts, power.
+- The old `cpufreq` DTS patch is folded into `arm64-dts` (patch 0024) and is
   sent with that series, not as a separate wave-1 submission.
 
-## Deferred from the initial submission
+## Removed from this branch
 
-- `scp/` and `sensorhub/`: these series are not upstream-ready yet
-  (bootloader SCP handover reconciliation, SiP/IIO cleanup and
-  reserved-memory audit pending), and the sensorhub Kconfig lacks the
-  `MTK_SCP_RV55` dependency.  Hold both series and the `arm64-dts` patches
-  that add the SCP/sensorhub nodes (`arm64-dts/0015`, `0016`) from the first
-  submission; split them out or send as RFC after cleanup.
-- `usb/0002`: the MT6789 T-PHY force-VBUS/session workaround is unproven and
-  not hardware-tested.  Send the `usb` binding and DTS plumbing without it,
-  or hold `usb/` as RFC until tested.
+- `scp/` and `sensorhub/`: removed from this branch because they are not
+  upstream-ready yet (bootloader SCP handover reconciliation, SiP/IIO cleanup
+  and reserved-memory audit pending), and the sensorhub Kconfig lacks the
+  `MTK_SCP_RV55` dependency.  Keep them on a follow-up branch/RFC; the
+  dependent `arm64-dts` SCP/sensorhub patches were removed too.
+- `usb/0002`: the MT6789 T-PHY force-VBUS/session workaround was removed; it
+  is unproven and not hardware-tested and can be resent separately after
+  validation.
 
 ## Recipients
 
@@ -363,46 +355,6 @@ Cc:
 - devicetree@vger.kernel.org
 
 
-### scp
-
-To:
-- Bjorn Andersson <andersson@kernel.org>
-- Mathieu Poirier <mathieu.poirier@linaro.org>
-- Rob Herring <robh@kernel.org>
-- Krzysztof Kozlowski <krzk+dt@kernel.org>
-- Conor Dooley <conor+dt@kernel.org>
-- Matthias Brugger <matthias.bgg@gmail.com>
-- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
-
-Cc:
-- linux-remoteproc@vger.kernel.org
-- devicetree@vger.kernel.org
-- linux-kernel@vger.kernel.org
-- linux-arm-kernel@lists.infradead.org
-- linux-mediatek@lists.infradead.org
-
-
-### sensorhub
-
-To:
-- Jonathan Cameron <jic23@kernel.org>
-- Rob Herring <robh@kernel.org>
-- Krzysztof Kozlowski <krzk+dt@kernel.org>
-- Conor Dooley <conor+dt@kernel.org>
-- Matthias Brugger <matthias.bgg@gmail.com>
-- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
-
-Cc:
-- David Lechner <dlechner@baylibre.com>
-- "Nuno Sá" <nuno.sa@analog.com>
-- Andy Shevchenko <andy@kernel.org>
-- linux-iio@vger.kernel.org
-- devicetree@vger.kernel.org
-- linux-kernel@vger.kernel.org
-- linux-arm-kernel@lists.infradead.org
-- linux-mediatek@lists.infradead.org
-
-
 ### adc
 
 To:
@@ -618,12 +570,12 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Verification on the current base
 
-- `scripts/series-lint` passes (23 series, 125 patches).
-- `checkpatch --strict` (with the CI ignores) passes on all 125 patches;
+- `scripts/series-lint` passes (21 series, 118 patches).
+- `checkpatch --strict` (with the CI ignores) passes on all 118 patches;
   remaining strict CHECKs are the known pinctrl and clk items.
 - `dt-doc-validate` passes on the modified pwrap and UFS bindings;
   `dt_binding_check`, `dtbs_check` and the per-patch `bisect-build` have not
-  been rerun on the current 23-series/125-patch head; earlier results were
+  been rerun on the current 21-series/118-patch head; earlier results were
   for the 22-series/124-patch snapshot.
 
 Authoring: `From:` and `Signed-off-by:` are

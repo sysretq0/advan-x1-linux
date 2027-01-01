@@ -11,7 +11,7 @@ This branch is based on mainline commit
 
 This repository is the distro-facing layer:
 
-- `patches/` - 23 self-contained MT6789 series, applied in the order listed
+- `patches/` - 21 self-contained MT6789 series, applied in the order listed
   in `patches/series`. Wave-1 series carry DT bindings and driver changes;
   all device-tree changes are in `arm64-dts`, which is applied last (wave 2).
   Multi-patch series have a cover letter and numbered patches; single-patch
@@ -55,15 +55,14 @@ Boot-critical support in this series is silicon-verified:
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
 | Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop; `patches/display/` is a 30-patch series with its DT wiring in `patches/arm64-dts/`; open issues in `docs/TODO.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
-| Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); SCP + sensorhub series works on hardware, upstream cleanup still pending |
+| Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); driver series deferred from this branch pending upstream cleanup |
 
-The SPI, touch, SCP RV55 remoteproc and SCP sensorhub series passed
-checkpatch, `dt_binding_check`, `dtbs_check` and a cross compile on the older
-v7.4-rc6 base. Those checks still need a rerun on the current base.
-Display, touch and the SCP RV55 sensorhub
-are hardware-verified and working. The SCP/sensorhub series is not yet
-upstream-ready (bootloader SCP handover reconciliation, SiP/IIO cleanup and
-reserved-memory audit still pending). SCP, SPM, DPM and modem firmware is
+The SPI and touch series passed checkpatch, `dt_binding_check`, `dtbs_check`
+and a cross compile on the older v7.4-rc6 base. Those checks still need a
+rerun on the current base. Display and touch are hardware-verified and
+working. The SCP/sensorhub series is deferred from this branch (bootloader
+SCP handover reconciliation, SiP/IIO cleanup and reserved-memory audit still
+pending). SCP, SPM, DPM and modem firmware is
 loaded by Loki-U-Boot before the kernel starts; the kernel's SCP driver is
 still being reconciled with that handoff, and the modem transport is parked
 pending a documented attach path.

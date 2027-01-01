@@ -1,7 +1,7 @@
 # Open work
 
 Snapshot: 2027-01-01, `rework/foundation`, base `a79543c10b20`.
-`series-lint` passes: 23 series, 125 patches, 30 of them display.
+`series-lint` passes: 21 series, 118 patches, 30 of them display.
 
 Tags: **[tree]** checked in the patches; **[docs]** carried over from older
 docs, not rechecked; **[report]** board result reported, not rerun here.

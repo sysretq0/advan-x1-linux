@@ -20,14 +20,12 @@ listed in [`TODO.md`](TODO.md).
 | pmdomain | 0001-0006 | MT6789 power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
 | pwrap | 0001-0004 | arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC bindings/drivers |
 | ufs | 0001 | MT6789 UFS host binding (DTS is in arm64-dts) |
-| usb | 0001-0002 | MT6789 MUSB/USB2 T-PHY bindings and role-switch port; MT6789 T-PHY host VBUS/session force workaround (DTS is in arm64-dts) |
+| usb | 0001 | MT6789 MUSB/USB2 T-PHY bindings and role-switch port (DTS is in arm64-dts) |
 | watchdog | 0001 | MTK watchdog MT6789 compatible (DTS is in arm64-dts) |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | display | 0001-0030 | MT6789 display pipeline: prep fixes, bindings, mmsys/mutex, mmsys clk driver, DRM/KMS DDP/DSC components, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
 | spi | 0001-0002 | MT6789 SPI binding and driver data |
 | touch | 0001-0002 | Chipone ICNL9922C SPI TDDI binding and driver |
-| scp | 0001-0002 | MT6789 SCP RV55 remoteproc binding and driver |
-| sensorhub | 0001-0002 | MT6789 SCP sensorhub IIO binding and driver |
 | adc | 0001-0003 | MT6366 PMIC AUXADC and MT6789 AP AUXADC bindings, MT6358 VCDT fix |
 | input | 0001-0003 | MT6366 PMIC keys and MT6789 keypad compatibles, MT6358 long-press fix |
 | nvmem | 0001-0003 | MT6789 efuse compatible, MT6358/MT6366 PMIC eFuse binding/driver |
@@ -37,27 +35,26 @@ listed in [`TODO.md`](TODO.md).
 | lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure and controller data/OF match |
 | power | 0001-0009 | Southchip prefix and SC89601A binding/quirk split/chip data |
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
-| arm64-dts | 0001-0030 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
+| arm64-dts | 0001-0028 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
 
 `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the final files from
 applying `patches/series` to the commit in `BASE`.  Display status is in
 [`display-bringup.md`](display-bringup.md) and open work in
 [`TODO.md`](TODO.md).
 
-Touch (Chipone ICNL9922C SPI TDDI) and the SCP RV55 sensorhub are also
-hardware-verified and working, including the IIO accelerometer, gyroscope,
-magnetometer, light and proximity sensors.  The SCP/sensorhub series is not
-yet upstream-ready (bootloader SCP handover, SiP/IIO cleanup and
-reserved-memory audit still pending); see `patches/scp/` and
-`patches/sensorhub/`.
+Touch (Chipone ICNL9922C SPI TDDI) is also hardware-verified and working.
+The SCP RV55 sensorhub is hardware-verified (IIO accelerometer, gyroscope,
+magnetometer, light and proximity sensors), but its series is deferred from
+this branch: bootloader SCP handover, SiP/IIO cleanup and reserved-memory
+audit are still pending.
 
 The input/ADC/nvmem/soc/thermal additions use existing mainline drivers and
 complete their consumers in the DT:
 
 - MT6366 PMIC keys (`mtk-pmic-keys` with MT6358 register data and the
-  long-press reset bit fix; `input/0003`, DTS in `arm64-dts/0018`) and the
+  long-press reset bit fix; `input/0003`, DTS in `arm64-dts/0016`) and the
   MT6789 volume-down keypad (`mt6779-keypad` with the MT6779 fallback;
-  `input/0002`, DTS in `arm64-dts/0019`).
+  `input/0002`, DTS in `arm64-dts/0017`).
 - MT6789 AP AUXADC (`mt6577_auxadc`, MT6765 fallback) with channels 0/1 wired
   to `generic-adc-thermal` board NTC sensors and `ap-ntc-thermal` /
   `ltepa-ntc-thermal` zones; MT6366 PMIC AUXADC (`mt6359_auxadc`, MT6358
@@ -65,40 +62,39 @@ complete their consumers in the DT:
   to `mt6366-pmic-thermal` zones. The board NTC zones use the stock
   thermal shutdown thresholds (ap_ntc 80 C SKIN, ltepa_ntc 110 C
   POWER_AMPLIFIER); the PMIC zones have no stock trip entries and stay
-  trip-less (`adc/0001-0003`, thermal DTS in `arm64-dts/0023` and
-  `arm64-dts/0025`).
+  trip-less (`adc/0001-0003`, thermal DTS in `arm64-dts/0021` and
+  `arm64-dts/0023`).
 - MT6789 efuse (`nvmem_mtk-efuse`, generic `mediatek,efuse` fallback) with
   `socinfo-data1/2` cells for `mtk-socinfo`, the `lvts-calib` cell and the
   MT6358/MT6366 PMIC eFuse (`nvmem-mt6358-efuse`) supplying the 12-byte
   thermal calibration cell used by the PMIC thermal driver (DTS in
-  `arm64-dts/0021-0022`).
+  `arm64-dts/0019-0020`).
 - Awinic AW3641E rear LED flash/torch via the mainline `leds-sgm3140`
   driver (GPIO99 enable, GPIO36 flash), exposed as `/sys/class/leds/white:flash`
-  (DTS in `arm64-dts/0024`).
+  (DTS in `arm64-dts/0022`).
 - MT6789 LVTS controller (`mt6789-lvts`) with eFuse calibration, 13 thermal
   zones (CPU/GPU/SOC/MD), passive/critical trips and CPU/GPU cooling maps;
   STAGE3 hardware reboot uses the lowest critical trip across a controller's
-  zones (DTS in `arm64-dts/0025`, `lvts/0004`).
+  zones (DTS in `arm64-dts/0023`, `lvts/0004`).
 - CPU DVFS through the mainline `mediatek,cpufreq-hw` performance controller
   with VPROC11/VPROC12 supplies for the two clusters (DTS in
-  `arm64-dts/0026`).
+  `arm64-dts/0024`).
 - MT6789 CPU idle states from the Advan X1 vendor_boot DTB using the
   mainline `arm,idle-state` binding.  The six Cortex-A55 CPUs use
   `cpu-off-l` and `cluster-off-l`; the two Cortex-A76 CPUs use
   `cpu-off-b` and `cluster-off-b`.  Latencies and PSCI suspend parameters
   come from that DTB.  The five deeper vendor states (`mcusysoff`,
   `system_mem`, `system_pll`, `system_bus`, `s2idle`) are restored from
-  728554e in `arm64-dts/0030` as shared CPU idle states; 728554e listed
+  728554e in `arm64-dts/0028` as shared CPU idle states; 728554e listed
   them without any extra in-kernel coordinator.
-- MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0020`).
+- MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0018`).
 - MT6789 USB2 OTG role switching through the mainline MUSB glue, generic
   T-PHY v2 and the RT1711H TCPC/TCPM; VBUS is supplied by the charger's
   `usb-otg-vbus` regulator and only enabled by the TCPC when sourcing
-  (DTS in `arm64-dts/0027-0028`).  The MT6789 T-PHY host-mode
-  VBUS/session force workaround is in `usb/0002`.
+  (DTS in `arm64-dts/0025-0026`).
 - Charging, USB-C PD and battery gauging through the mainline `bq25890`
   driver (SC89601A compatible), `rt1711h`/TCPM and the CW2217 fuel gauge
-  (DTS in `arm64-dts/0027`).
+  (DTS in `arm64-dts/0025`).
 
 `tools/bringup-check/bringup-check.sh` verifies the channels, thermal zones,
 socinfo, eFuse cells, LED flash, input devices, LVTS zones, CPU DVFS, haptic
@@ -144,7 +140,7 @@ Notes:
   per-SoC infrastructure for `LVTS_CALSCALE` setup, V5 manual-RCK calibration,
   STAGE3 hardware reboot, zero-MSR retry and start settle delay, and a final
   MT6789 controller data/OF match patch; the 13 thermal zones are in
-  `arm64-dts/0025`. All 13 zones were hardware-verified; `dt_binding_check` and
+  `arm64-dts/0023`. All 13 zones were hardware-verified; `dt_binding_check` and
   `dtbs_check` on a machine with dtschema are still required before upstream
   submission.
 
@@ -163,7 +159,7 @@ maintainer explicitly takes ownership.
   including f2fs compression codecs, exFAT), USB gadget, plus build-speed
   settings (no debug info, no lockdep), plus the Mali-G57 MC2 GPU
   (Panfrost and the MT6789 MFGCFG gate clock), SPI, Chipone ICNL9922C
-  touchscreen, SCP RV55 remoteproc and SCP sensorhub IIO drivers, PMIC keys,
+  touchscreen, PMIC keys,
   MT6789 keypad, AP/PMIC AUXADC, MTK efuse, MT6358 PMIC eFuse, MT6366 PMIC
   thermal, generic-adc-thermal NTC, AW3641E LED flash, MT6789 LVTS,
   `regulator-haptic`, CPU DVFS (`mediatek,cpufreq-hw`) and the battery/
