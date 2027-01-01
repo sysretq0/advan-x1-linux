@@ -53,16 +53,19 @@ Boot-critical support in this series is silicon-verified:
 | pwrap + MT6366 PMIC | works | chip id 0x6610, 21 always-on regulators, RTC |
 | SCPSYS power domains | works | all 15 domains matched live |
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
-| Display (DRM/DSI/DSC panel) | works | boots to the Plasma Mobile desktop; `patches/display/` is a 30-patch series with its DT wiring in `patches/arm64-dts/`; open issues in `docs/TODO.md` |
+| Display (DRM/DSI/DSC panel) | intermittent | hardware-tested: intermittent display-init failures occur at boot when the bootloader (`bl2_ext`) initialises the display (see `docs/display-bringup.md`); a full cold display init always succeeds; after suspend the display can fail to re-init and leave a gray blank screen; `patches/display/` is a 30-patch series with its DT wiring in `patches/arm64-dts/`; open issues in `docs/TODO.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
 | Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); driver series deferred from this branch pending upstream cleanup |
 
-The SPI and touch series passed checkpatch, `dt_binding_check`, `dtbs_check`
-and a cross compile on the older v7.4-rc6 base. Those checks still need a
-rerun on the current base. Display and touch are hardware-verified and
-working. The SCP/sensorhub series is deferred from this branch (bootloader
-SCP handover reconciliation, SiP/IIO cleanup and reserved-memory audit still
-pending). SCP, SPM, DPM and modem firmware is
+The series passes `series-lint`, `checkpatch --strict`, `dt_binding_check`,
+`dtbs_check` and the CI kernel build on the current base. Hardware testing on
+the Advan X1 reports the system mostly stable. Intermittent display-init
+failures occur at boot when `bl2_ext` initialises the display (see
+`docs/display-bringup.md`); a full cold display init always succeeds, and
+after suspend the display can fail to re-init and leave a gray blank screen.
+Touch is hardware-verified and working. The
+SCP/sensorhub series is deferred from this branch (bootloader SCP handover
+reconciliation, SiP/IIO cleanup and reserved-memory audit still pending). SCP, SPM, DPM and modem firmware is
 loaded by Loki-U-Boot before the kernel starts; the kernel's SCP driver is
 still being reconciled with that handoff, and the modem transport is parked
 pending a documented attach path.

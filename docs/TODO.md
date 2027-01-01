@@ -1,15 +1,20 @@
 # Open work
 
-Snapshot: 2027-01-01, `rework/foundation`, base `a79543c10b20`.
-`series-lint` passes: 21 series, 118 patches, 30 of them display.
+Snapshot: 2027-01-01, `main` (rewritten from `rework/foundation`), base
+`a79543c10b20`. `series-lint` passes: 21 series, 117 patches, 30 of them
+display. Hardware status: tested on the Advan X1; system mostly stable.
+Intermittent display-init failures occur at boot when `bl2_ext` initialises
+the display; a full cold display init always succeeds; after suspend the
+display can fail to re-init and leave a gray blank screen (owner report).
 
 Tags: **[tree]** checked in the patches; **[docs]** carried over from older
 docs, not rechecked; **[report]** board result reported, not rerun here.
 
 ## Open display bugs
 
-- [ ] `s2idle` resume leaves the display blank both with and without `bl2_ext`
-      display init: CRTC0 vblank timeouts, then `mtk-smi-larb 14003000.smi:
+- [ ] `s2idle` resume leaves the display failing to re-init with a gray blank
+      screen, both with and without `bl2_ext` display init: CRTC0 vblank
+      timeouts, then `mtk-smi-larb 14003000.smi:
       sleep ctrl is not ready(0x1).`, then `mediatek-disp-ovl 14005000.ovl:
       Failed to enable power domain: -22`. Parked; see
       `docs/display-bringup.md`. [report]
@@ -27,11 +32,11 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 - [x] Fix the cover letter: I2C and PWM driver patches no longer exist. [tree]
 - [x] Fix the AI disclosure in the cover letter and `submission.md`: check that
       "metadata/mechanical" also covers the code the tool wrote. [tree]
-- [x] Build every patch on its own (`bisect-build`); the default ref is now
-      `BASE`. All 124 patches build. [tree]
-- [ ] Add verified `Fixes:` tags to the prep fixes `0001`-`0005`. [tree]
+- [ ] Rerun per-patch `bisect-build` on the current series; the default ref
+      is `BASE`. The full 117-patch build passes in CI (kernel workflow). [tree]
+- [x] Add verified `Fixes:` tags to the prep fixes `0001`-`0005`. [tree]
 - [x] Rerun `checkpatch --strict`, `dt_binding_check`, `dtbs_check` on the new
-      base. [docs]
+      base; the CI checks workflow passes. [docs]
 
 ## Display code debt
 
@@ -77,8 +82,11 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 - [ ] Optional: watchdog `reboot-mode` support. [docs]
 - [x] bq25890: drop the skip-reset quirk and keep VINDPM write failures
       non-fatal (`power/0004`/`0008`). [tree]
+- [x] Drop inert per-SoC `LVTS_CALSCALE` setup; MT6789 uses the default. [tree]
+- [x] Propagate MT6358 eFuse cleanup register-write errors. [tree]
 - [ ] bq25890: test probe unwind/fault injection. [docs]
-- [ ] Decide who owns SCP handover: U-Boot or remoteproc. [docs]
+- [ ] Deferred with the removed scp/sensorhub series: decide who owns SCP
+      handover (U-Boot or remoteproc). [docs]
 - [ ] pwrap init relies on the bootloader: document it or add a WACS2 init
       path. [docs]
 - [ ] Sort `soc` nodes by unit address; decide on thermal trips. [docs]

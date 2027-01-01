@@ -5,8 +5,9 @@ test steps are in [`testing.md`](testing.md).
 
 ## Known issue — s2idle resume blank screen (parked)
 
-> After `s2idle` suspend/resume the display stays blank, both with and without
-> `bl2_ext` display init.  The console shows `vblank wait timed out` on
+> After `s2idle` suspend/resume the display fails to re-init and ends up with
+> a gray blank screen, both with and without `bl2_ext` display init.  The
+> console shows `vblank wait timed out` on
 > CRTC0, then `mtk-smi-larb 14003000.smi: sleep ctrl is not ready(0x1).`,
 > then `mediatek-disp-ovl 14005000.ovl: Failed to enable power domain: -22`.
 
@@ -17,10 +18,11 @@ current fallback-compatible display series; no fix is carried on
 
 ## Known issue — bring-up only
 
-> Intermittent boot-time display failure with stock `bl2_ext` display init; a
-> patched `bl2_ext` avoids it.  Not reproduced without `bl2_ext` display
-> init.  A forced reset after `bl2_ext` display init can also leave the
-> display broken on the next boot.
+> Intermittent display-init failure at boot with stock `bl2_ext` display init;
+> a full cold display init always succeeds.  A patched `bl2_ext` avoids the
+> failure, and it is not reproduced without `bl2_ext` display init.  A forced
+> reset after `bl2_ext` display init can also leave the display broken on the
+> next boot.
 
 The production boot chain is not meant to initialise the display from
 `bl2_ext`.  Tried without success on `fix/merge-blockers`:

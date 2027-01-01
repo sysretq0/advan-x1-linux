@@ -32,7 +32,7 @@ listed in [`TODO.md`](TODO.md).
 | soc | 0001 | MT6789 SoC support in mtk-socinfo |
 | thermal | 0001-0002 | MT6366 PMIC thermal binding/driver |
 | leds | 0001-0002 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
-| lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure and controller data/OF match |
+| lvts | 0001-0006 | MT6789 LVTS binding, V5 RCK/STAGE3/zero-MSR/settle support and controller data/OF match |
 | power | 0001-0009 | Southchip prefix and SC89601A binding/quirk split/chip data |
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
 | arm64-dts | 0001-0028 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
@@ -43,7 +43,10 @@ applying `patches/series` to the commit in `BASE`.  Display status is in
 [`TODO.md`](TODO.md).
 
 Touch (Chipone ICNL9922C SPI TDDI) is also hardware-verified and working.
-The SCP RV55 sensorhub is hardware-verified (IIO accelerometer, gyroscope,
+Hardware testing reports the system mostly stable. Intermittent display-init
+failures occur at boot when `bl2_ext` initialises the display; a full cold
+display init always succeeds, and after suspend the display can fail to
+re-init and leave a gray blank screen. The SCP RV55 sensorhub is hardware-verified (IIO accelerometer, gyroscope,
 magnetometer, light and proximity sensors), but its series is deferred from
 this branch: bootloader SCP handover, SiP/IIO cleanup and reserved-memory
 audit are still pending.
@@ -75,7 +78,7 @@ complete their consumers in the DT:
 - MT6789 LVTS controller (`mt6789-lvts`) with eFuse calibration, 13 thermal
   zones (CPU/GPU/SOC/MD), passive/critical trips and CPU/GPU cooling maps;
   STAGE3 hardware reboot uses the lowest critical trip across a controller's
-  zones (DTS in `arm64-dts/0023`, `lvts/0004`).
+  zones (DTS in `arm64-dts/0023`, `lvts/0003`).
 - CPU DVFS through the mainline `mediatek,cpufreq-hw` performance controller
   with VPROC11/VPROC12 supplies for the two clusters (DTS in
   `arm64-dts/0024`).
@@ -136,13 +139,11 @@ Notes:
   rate forced), matching the vendor DT and mt8195.
 - MMC is deliberately absent: no SD card is available for raw verification, so
   the MSDC block cannot be confirmed and is not added.
-- The MT6789 LVTS series (`lvts/0001-0007`) adds the LVTS binding, optional
-  per-SoC infrastructure for `LVTS_CALSCALE` setup, V5 manual-RCK calibration,
-  STAGE3 hardware reboot, zero-MSR retry and start settle delay, and a final
-  MT6789 controller data/OF match patch; the 13 thermal zones are in
-  `arm64-dts/0023`. All 13 zones were hardware-verified; `dt_binding_check` and
-  `dtbs_check` on a machine with dtschema are still required before upstream
-  submission.
+- The MT6789 LVTS series (`lvts/0001-0006`) adds the LVTS binding, V5
+  manual-RCK calibration, STAGE3 hardware reboot, zero-MSR retry and start
+  settle delay, and a final MT6789 controller data/OF match patch; the 13
+  thermal zones are in `arm64-dts/0023`. All 13 zones were hardware-verified;
+  `dt_binding_check` and `dtbs_check` pass in CI.
 
 ## Binding ownership
 

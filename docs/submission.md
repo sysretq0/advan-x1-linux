@@ -33,7 +33,7 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | 15 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
 | 16 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
 | 17 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
-| 18 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
+| 18 | `lvts/` | 6 | MT6789 LVTS binding, V5/STAGE3/zero-MSR/settle support and controller data |
 | 19 | `power/` | 9 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
 | 20 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
 | 21 | `arm64-dts/` | 28 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
@@ -570,13 +570,16 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Verification on the current base
 
-- `scripts/series-lint` passes (21 series, 118 patches).
-- `checkpatch --strict` (with the CI ignores) passes on all 118 patches;
+- `scripts/series-lint` passes (21 series, 117 patches).
+- `checkpatch --strict` (with the CI ignores) passes on all 117 patches;
   remaining strict CHECKs are the known pinctrl and clk items.
-- `dt-doc-validate` passes on the modified pwrap and UFS bindings;
-  `dt_binding_check`, `dtbs_check` and the per-patch `bisect-build` have not
-  been rerun on the current 21-series/118-patch head; earlier results were
-  for the 22-series/124-patch snapshot.
+- `dt-doc-validate`, `dt_binding_check`, `dtbs_check` and the full kernel
+  build pass on the current head; the per-patch `bisect-build` workflow has
+  not been rerun yet.
+- Hardware testing on the Advan X1 reports the system mostly stable.
+  Intermittent display-init failures occur at boot when `bl2_ext` initialises
+  the display; a full cold display init always succeeds, and after suspend the
+  display can fail to re-init and leave a gray blank screen.
 
 Authoring: `From:` and `Signed-off-by:` are
 `Diky Vinus <dikyvinus@gmail.com>`; existing files keep their copyrights.
