@@ -35,7 +35,7 @@ listed in [`TODO.md`](TODO.md).
 | thermal | 0001-0002 | MT6366 PMIC thermal binding/driver |
 | leds | 0001-0002 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
 | lvts | 0001-0007 | MT6789 LVTS binding, per-SoC infrastructure and controller data/OF match |
-| power | 0001-0010 | Southchip prefix and SC89601A binding/quirk split/chip data |
+| power | 0001-0009 | Southchip prefix and SC89601A binding/quirk split/chip data |
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
 | arm64-dts | 0001-0030 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
 

@@ -36,7 +36,7 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | 18 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
 | 19 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
 | 20 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
-| 21 | `power/` | 10 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
+| 21 | `power/` | 9 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
 | 22 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
 | 23 | `arm64-dts/` | 30 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
 
@@ -618,12 +618,12 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Verification on the current base
 
-- `scripts/series-lint` passes (23 series, 129 patches).
-- `checkpatch --strict` (with the CI ignores) passes on all 129 patches;
+- `scripts/series-lint` passes (23 series, 128 patches).
+- `checkpatch --strict` (with the CI ignores) passes on all 128 patches;
   remaining strict CHECKs are the known pinctrl and clk items.
 - `dt-doc-validate` passes on the modified pwrap and UFS bindings;
   `dt_binding_check`, `dtbs_check` and the per-patch `bisect-build` have not
-  been rerun on the current 23-series/129-patch head; earlier results were
+  been rerun on the current 23-series/128-patch head; earlier results were
   for the 22-series/124-patch snapshot.
 
 Authoring: `From:` and `Signed-off-by:` are
@@ -712,13 +712,8 @@ provenance statement in the patch message:
 - [ ] bq25890 unwind paths are not runtime-tested: the probe-unwind and
       devres/notifier cleanup paths need the fault-injection run described in
       the unmerged `origin/debug/bq25890-unwind` branch (`debug/bq25890/procedure.md`).
-- [ ] bq25890 skip-reset is unjustified: `power/0009` explicitly records that
-      the failure without skipping reset on SC89601A is undocumented; verify
-      on hardware or drop the quirk before sending.
-- [ ] bq25890 VINDPM-write early return is a behavior change from the previous
-      main: `power/0008` returns before programming IINLIM and calling
-      `power_supply_changed()` if the VINDPM write fails; review/test this
-      error path before sending.
+- [x] bq25890 skip-reset quirk dropped; VINDPM write failures no longer abort
+      initialization or skip the IINLIM update and `power_supply_changed()`.
 - [ ] Provenance of the MediaTek-copyright files, the vendor-derived files
       listed above and the MT6366 PMIC thermal calibration derivation is
       resolved (permission and `Co-developed-by:` / sign-offs from the
