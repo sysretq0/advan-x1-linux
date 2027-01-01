@@ -28,14 +28,14 @@ Diky Vinus (3):
   dt-bindings: nvmem: mediatek: add MT6358/MT6366 PMIC eFuse binding
   nvmem: add MediaTek MT6358/MT6366 PMIC eFuse driver
 
- .../devicetree/bindings/mfd/mediatek,mt6397.yaml   |  20 +--
+ .../devicetree/bindings/mfd/mediatek,mt6397.yaml   |  20 +-
  .../devicetree/bindings/nvmem/mediatek,efuse.yaml  |   1 +
- .../bindings/nvmem/mediatek,mt6358-efuse.yaml      |  48 ++++++
- drivers/mfd/mt6397-core.c                          |   3 +
+ .../bindings/nvmem/mediatek,mt6358-efuse.yaml      |  48 +++++
+ drivers/mfd/mt6397-core.c                          |  22 ++-
  drivers/nvmem/Kconfig                              |  11 ++
  drivers/nvmem/Makefile                             |   2 +
- drivers/nvmem/mt6358-efuse.c                       | 192 +++++++++++++++++++++
- 7 files changed, 267 insertions(+), 10 deletions(-)
+ drivers/nvmem/mt6358-efuse.c                       | 206 +++++++++++++++++++++
+ 7 files changed, 299 insertions(+), 11 deletions(-)
 
 -- 
 2.47.3
