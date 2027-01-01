@@ -105,6 +105,18 @@ Wave 2 - device trees after the wave-1 headers/compatibles land:
 - The old `cpufreq` DTS patch is folded into `arm64-dts` (patch 0026) and is
   sent with that series, not as a separate wave-1 submission.
 
+## Deferred from the initial submission
+
+- `scp/` and `sensorhub/`: these series are not upstream-ready yet
+  (bootloader SCP handover reconciliation, SiP/IIO cleanup and
+  reserved-memory audit pending), and the sensorhub Kconfig lacks the
+  `MTK_SCP_RV55` dependency.  Hold both series and the `arm64-dts` patches
+  that add the SCP/sensorhub nodes (`arm64-dts/0015`, `0016`) from the first
+  submission; split them out or send as RFC after cleanup.
+- `usb/0002`: the MT6789 T-PHY force-VBUS/session workaround is unproven and
+  not hardware-tested.  Send the `usb` binding and DTS plumbing without it,
+  or hold `usb/` as RFC until tested.
+
 ## Recipients
 
 Generated from the `BASE` tree `MAINTAINERS` with
@@ -609,7 +621,8 @@ store. Use `--smtp-server` to test against a local MTA instead.
 - `scripts/series-lint` passes (23 series, 129 patches).
 - `checkpatch --strict` (with the CI ignores) passes on all 129 patches;
   remaining strict CHECKs are the known pinctrl and clk items.
-- `dt_binding_check`, `dtbs_check` and the per-patch `bisect-build` have not
+- `dt-doc-validate` passes on the modified pwrap and UFS bindings;
+  `dt_binding_check`, `dtbs_check` and the per-patch `bisect-build` have not
   been rerun on the current 23-series/129-patch head; earlier results were
   for the 22-series/124-patch snapshot.
 
