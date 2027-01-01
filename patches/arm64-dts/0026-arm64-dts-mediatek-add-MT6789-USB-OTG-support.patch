@@ -1,7 +1,7 @@
 From 6e2f7a1c3b4d5e6f708192a3b4c5d6e7f8091a2b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 27 Dec 2026 00:00:00 +0000
-Subject: [PATCH 28/30] arm64: dts: mediatek: add MT6789 USB OTG support
+Subject: [PATCH 26/28] arm64: dts: mediatek: add MT6789 USB OTG support
 
 Add the MT6789 USB2 MUSB controller and its USB2 T-PHY, and enable them
 on the Advan X1 in OTG mode.
@@ -30,10 +30,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 48 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index e78c1a718..57a9258ae 100644
+index 7de54bfd5..7e0bf968c 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -1064,6 +1064,21 @@
+@@ -1112,6 +1112,21 @@
  	status = "okay";
  };
  
@@ -56,7 +56,7 @@ index e78c1a718..57a9258ae 100644
  	status = "okay";
  };
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index c56daa2e2..32d58dfc6 100644
+index c5c7cc820..f46e099cf 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -9,6 +9,7 @@
@@ -67,7 +67,7 @@ index c56daa2e2..32d58dfc6 100644
  #include <dt-bindings/power/mediatek,mt6789-power.h>
  #include <dt-bindings/reset/mt6789-resets.h>
  
-@@ -628,6 +629,20 @@
+@@ -612,6 +613,20 @@
  			status = "disabled";
  		};
  
@@ -88,7 +88,7 @@ index c56daa2e2..32d58dfc6 100644
  		imp_iic_wrap_w: clock-controller@11e02000 {
  			compatible = "mediatek,mt6789-imp_iic_wrap_w";
  			reg = <0 0x11e02000 0 0x1000>;
-@@ -646,6 +661,24 @@
+@@ -630,6 +645,24 @@
  			#clock-cells = <1>;
  		};
  

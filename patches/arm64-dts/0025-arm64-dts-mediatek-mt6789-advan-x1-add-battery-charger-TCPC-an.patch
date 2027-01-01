@@ -1,7 +1,7 @@
 From d4da9b3a206769055d06c24fb36819dac8c1bad0 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 10:00:00 +0000
-Subject: [PATCH 27/30] arm64: dts: mediatek: mt6789-advan-x1: add charger and fuel gauge
+Subject: [PATCH 25/28] arm64: dts: mediatek: mt6789-advan-x1: add charger and fuel gauge
 
 Wire the CW2217 fuel gauge on I2C0 and the RT1711H TCPC plus
 SC89601A charger on I2C5, with the board battery profile and pin
@@ -18,7 +18,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 156 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index c44cb9206..e78c1a718 100644
+index ec8dad226..7de54bfd5 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -13,6 +13,7 @@
@@ -29,8 +29,8 @@ index c44cb9206..e78c1a718 100644
  #include "mt6789.dtsi"
  
  / {
-@@ -40,6 +41,15 @@
- 		stdout-path = "serial0";
+@@ -105,6 +106,15 @@
+ 		};
  	};
  
 +	battery: battery {
@@ -45,7 +45,7 @@ index c44cb9206..e78c1a718 100644
  	backlight_lcd: backlight-lcd {
  		compatible = "pwm-backlight";
  		pwms = <&disp_pwm0 0 39385>;
-@@ -932,6 +942,40 @@
+@@ -997,6 +1007,40 @@
  };
  
  &pio {
@@ -86,7 +86,7 @@ index c44cb9206..e78c1a718 100644
  	uart0_pins: uart0-pins {
  		pins {
  			pinmux = <PINMUX_GPIO28__FUNC_URXD0>,
-@@ -1040,6 +1084,90 @@
+@@ -1088,6 +1132,90 @@
  	status = "okay";
  };
  
@@ -178,10 +178,10 @@ index c44cb9206..e78c1a718 100644
  	status = "okay";
  	clock-frequency = <400000>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 3e18fade5..c56daa2e2 100644
+index a9d7ed572..c5c7cc820 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -555,6 +555,34 @@
+@@ -539,6 +539,34 @@
  			status = "disabled";
  		};
  

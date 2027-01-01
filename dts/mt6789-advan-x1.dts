@@ -41,6 +41,71 @@
 		stdout-path = "serial0";
 	};
 
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/*
+		 * Bootloader ramoops window. The layout below (0xe0000 at
+		 * 0x48090000, 0x40000 console, 0x10000 pmsg, no ECC) is
+		 * confirmed on the running MT6789 Android system through
+		 * /proc/cmdline, /proc/iomem and /sys/fs/pstore. The console
+		 * log survives a normal reboot, so console-ramoops-0 is
+		 * available even when the previous boot did not panic.
+		 */
+		ramoops@48090000 {
+			compatible = "ramoops";
+			reg = <0 0x48090000 0 0xe0000>;
+			record-size = <0x1000>;
+			console-size = <0x40000>;
+			ftrace-size = <0x1000>;
+			pmsg-size = <0x10000>;
+			ecc-size = <0>;
+			no-map;
+		};
+
+		spm_mem: memory@77ff0000 {
+			reg = <0 0x77ff0000 0 0x10000>;
+			no-map;
+		};
+
+		md_c_smem: memory@8c000000 {
+			reg = <0 0x8c000000 0 0x16a0000>;
+			no-map;
+		};
+
+		md_nc_smem: memory@8e000000 {
+			reg = <0 0x8e000000 0 0xe10000>;
+			no-map;
+		};
+
+		md1_rom: memory@dc000000 {
+			reg = <0 0xdc000000 0 0x13f0000>;
+			no-map;
+		};
+
+		md_mem1: memory@ddc00000 {
+			reg = <0 0xddc00000 0 0x430000>;
+			no-map;
+		};
+
+		md_mem2: memory@de800000 {
+			reg = <0 0xde800000 0 0x2c4000>;
+			no-map;
+		};
+
+		md1_drdi: memory@e1400000 {
+			reg = <0 0xe1400000 0 0x80000>;
+			no-map;
+		};
+
+		md1_dsp: memory@e3200000 {
+			reg = <0 0xe3200000 0 0xe00000>;
+			no-map;
+		};
+	};
+
 	battery: battery {
 		compatible = "simple-battery";
 		charge-full-design-microamp-hours = <5000000>;
@@ -1005,28 +1070,11 @@
 			output-high;
 		};
 	};
-
 	flashlight_pins: flashlight-pins {
 		pins {
 			pinmux = <PINMUX_GPIO36__FUNC_GPIO36>,
 				 <PINMUX_GPIO99__FUNC_GPIO99>;
 			output-low;
-		};
-	};
-
-	scp_sensorhub_pins: scp-sensorhub-pins {
-		pins-i2c0 {
-			pinmux = <PINMUX_GPIO132__FUNC_SCP_SCL0>,
-				 <PINMUX_GPIO133__FUNC_SCP_SDA0>;
-			bias-pull-up;
-			input-enable;
-		};
-		pins-spi1 {
-			pinmux = <PINMUX_GPIO38__FUNC_SCP_SPI1_CK>,
-				 <PINMUX_GPIO39__FUNC_SCP_SPI1_CS>,
-				 <PINMUX_GPIO40__FUNC_SCP_SPI1_MO>,
-				 <PINMUX_GPIO41__FUNC_SCP_SPI1_MI>;
-			input-enable;
 		};
 	};
 };
@@ -1298,76 +1346,3 @@
 	};
 };
 
-&scp {
-	status = "okay";
-};
-
-&scp_sensorhub {
-	pinctrl-names = "default";
-	pinctrl-0 = <&scp_sensorhub_pins>;
-	mount-matrix = "-1", "0", "0",
-		       "0", "-1", "0",
-		       "0", "0", "1";
-	status = "okay";
-};
-
-&reserved_memory {
-	/*
-	 * Bootloader ramoops window. The layout below (0xe0000 at
-	 * 0x48090000, 0x40000 console, 0x10000 pmsg, no ECC) is
-	 * confirmed on the running MT6789 Android system through
-	 * /proc/cmdline, /proc/iomem and /sys/fs/pstore. The console
-	 * log survives a normal reboot, so console-ramoops-0 is
-	 * available even when the previous boot did not panic.
-	 */
-	ramoops@48090000 {
-		compatible = "ramoops";
-		reg = <0 0x48090000 0 0xe0000>;
-		record-size = <0x1000>;
-		console-size = <0x40000>;
-		ftrace-size = <0x1000>;
-		pmsg-size = <0x10000>;
-		ecc-size = <0>;
-		no-map;
-	};
-
-	spm_mem: memory@77ff0000 {
-		reg = <0 0x77ff0000 0 0x10000>;
-		no-map;
-	};
-
-	md_c_smem: memory@8c000000 {
-		reg = <0 0x8c000000 0 0x16a0000>;
-		no-map;
-	};
-
-	md_nc_smem: memory@8e000000 {
-		reg = <0 0x8e000000 0 0xe10000>;
-		no-map;
-	};
-
-	md1_rom: memory@dc000000 {
-		reg = <0 0xdc000000 0 0x13f0000>;
-		no-map;
-	};
-
-	md_mem1: memory@ddc00000 {
-		reg = <0 0xddc00000 0 0x430000>;
-		no-map;
-	};
-
-	md_mem2: memory@de800000 {
-		reg = <0 0xde800000 0 0x2c4000>;
-		no-map;
-	};
-
-	md1_drdi: memory@e1400000 {
-		reg = <0 0xe1400000 0 0x80000>;
-		no-map;
-	};
-
-	md1_dsp: memory@e3200000 {
-		reg = <0 0xe3200000 0 0xe00000>;
-		no-map;
-	};
-};

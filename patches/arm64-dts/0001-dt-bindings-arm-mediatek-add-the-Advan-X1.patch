@@ -1,7 +1,7 @@
 From 41068eac21b35b58255b3fe40f3d43b19de605a6 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 22:04:38 +0700
-Subject: [PATCH 01/30] dt-bindings: arm: mediatek: add the Advan X1
+Subject: [PATCH 01/28] dt-bindings: arm: mediatek: add the Advan X1
 
 Document the Advan X1 board, which is based on the MT6789 SoC, and add
 the Advan vendor prefix.
@@ -32,7 +32,7 @@ index 26f096587..bea9c8d88 100644
            - enum:
                - mediatek,mt6795-evb
 diff --git a/Documentation/devicetree/bindings/vendor-prefixes.yaml b/Documentation/devicetree/bindings/vendor-prefixes.yaml
-index 706931f2a..cdf0eadf1 100644
+index 6dd6f08e1..6fa4eb432 100644
 --- a/Documentation/devicetree/bindings/vendor-prefixes.yaml
 +++ b/Documentation/devicetree/bindings/vendor-prefixes.yaml
 @@ -74,6 +74,8 @@ patternProperties:
@@ -47,4 +47,3 @@ index 706931f2a..cdf0eadf1 100644
 
 -- 
 2.47.3
-

@@ -1,7 +1,7 @@
 From 1abc0b55562d53d695407366f06e75fcb9fc854b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 23/30] arm64: dts: mediatek: add MT6789 board NTC and MT6366
+Subject: [PATCH 21/28] arm64: dts: mediatek: add MT6789 board NTC and MT6366
 
 Wire board NTC channels 0 and 1 to generic-adc-thermal sensors and
 thermal zones, describe the MT6366 PMIC thermal sensor, and connect the
@@ -15,7 +15,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 182 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 82bcf7958..07fb287e5 100644
+index a5f228c63..4ef4dd610 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -5,6 +5,7 @@
@@ -26,7 +26,7 @@ index 82bcf7958..07fb287e5 100644
  #include <dt-bindings/input/input.h>
  #include <dt-bindings/interrupt-controller/irq.h>
  #include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
-@@ -43,6 +44,7 @@
+@@ -108,6 +109,7 @@
  		num-interpolated-steps = <254>;
  		default-brightness-level = <200>;
  	};
@@ -34,7 +34,7 @@ index 82bcf7958..07fb287e5 100644
  	vibrator {
  		compatible = "regulator-haptic";
  		haptic-supply = <&mt6366_vibr_reg>;
-@@ -50,6 +52,185 @@
+@@ -115,6 +117,185 @@
  		max-microvolt = <3300000>;
  	};
  
@@ -220,7 +220,7 @@ index 82bcf7958..07fb287e5 100644
  };
  
  &pwrap {
-@@ -301,6 +482,7 @@
+@@ -366,6 +547,7 @@
  				};
  			};
  		};

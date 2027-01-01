@@ -1,7 +1,7 @@
 From 8951e5465de0695adb6b6bcf4b1cea51e71f1c75 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 09:00:00 +0000
-Subject: [PATCH 24/30] arm64: dts: mediatek: mt6789-advan-x1: add AW3641E LED flash/torch
+Subject: [PATCH 22/28] arm64: dts: mediatek: mt6789-advan-x1: add AW3641E LED flash/torch
 
 Wire the rear Awinic AW3641E LED torch and flash controller on the
 Advan X1 through the mainline LED flash class: enable on GPIO99,
@@ -10,11 +10,11 @@ flash on GPIO36, exposed as /sys/class/leds/white:flash.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 23 +++++++++++++++++++++++
- 1 file changed, 23 insertions(+)
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 07fb287e5..37b3e4c09 100644
+index 4ef4dd610..34ca86b9b 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -8,6 +8,7 @@
@@ -25,7 +25,7 @@ index 07fb287e5..37b3e4c09 100644
  #include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
  #include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
  #include "mt6789.dtsi"
-@@ -45,6 +46,20 @@
+@@ -110,6 +111,20 @@
  		default-brightness-level = <200>;
  	};
  
@@ -46,10 +46,10 @@ index 07fb287e5..37b3e4c09 100644
  	vibrator {
  		compatible = "regulator-haptic";
  		haptic-supply = <&mt6366_vibr_reg>;
-@@ -544,6 +559,14 @@
+@@ -608,6 +623,13 @@
+ 			output-high;
  		};
  	};
- 
 +	flashlight_pins: flashlight-pins {
 +		pins {
 +			pinmux = <PINMUX_GPIO36__FUNC_GPIO36>,
@@ -57,10 +57,9 @@ index 07fb287e5..37b3e4c09 100644
 +			output-low;
 +		};
 +	};
-+
- 	scp_sensorhub_pins: scp-sensorhub-pins {
- 		pins-i2c0 {
- 			pinmux = <PINMUX_GPIO132__FUNC_SCP_SCL0>,
+ };
+ 
+ &uart0 {
 
 -- 
 2.47.3

@@ -1,7 +1,7 @@
 From cd60ba9857ac48815ef48ea317ac2b1d8c9f1493 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 22/30] arm64: dts: mediatek: add MT6789 and MT6358/MT6366
+Subject: [PATCH 20/28] arm64: dts: mediatek: add MT6789 and MT6358/MT6366
 
 Describe the MT6789 efuse NVMEM cells used by mtk-socinfo
 (socinfo-data1 at 0x4c, socinfo-data2 at 0x50) and the LVTS calibration
@@ -16,10 +16,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 25 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index cd701d61e..82bcf7958 100644
+index ed5999b4c..a5f228c63 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -288,6 +288,19 @@
+@@ -353,6 +353,19 @@
  			#io-channel-cells = <1>;
  		};
  
@@ -40,10 +40,10 @@ index cd701d61e..82bcf7958 100644
  			compatible = "mediatek,mt6366-keys", "mediatek,mt6358-keys";
  			mediatek,long-press-mode = <1>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 52b59d85c..6d62f2496 100644
+index e4ae371ce..516926961 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -471,6 +471,18 @@
+@@ -455,6 +455,18 @@
  			reg = <0 0x11c10000 0 0x1000>;
  			#address-cells = <1>;
  			#size-cells = <1>;

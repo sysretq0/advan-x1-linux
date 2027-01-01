@@ -1,7 +1,7 @@
 From c7ff1f6b622e8cf623e4d3d6e78d166e4a51576d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 09:30:00 +0000
-Subject: [PATCH 26/30] arm64: dts: mediatek: add MT6789 CPU DVFS
+Subject: [PATCH 24/28] arm64: dts: mediatek: add MT6789 CPU DVFS
 
 Add the MT6789 cpufreq-hw performance controller, wire the two CPU
 clusters to performance domains 0 and 1, add the CPU supplies and expose
@@ -15,10 +15,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 55 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index b3cd31bcd..c44cb9206 100644
+index 7a3901d39..ec8dad226 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -886,6 +886,38 @@
+@@ -951,6 +951,38 @@
  	};
  };
  
@@ -58,7 +58,7 @@ index b3cd31bcd..c44cb9206 100644
  	mali-supply = <&mt6366_vgpu_reg>;
  	status = "okay";
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 054f218d3..3e18fade5 100644
+index 683e2d265..a9d7ed572 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -32,6 +32,8 @@
@@ -133,7 +133,7 @@ index 054f218d3..3e18fade5 100644
  		};
  
  		cpu-map {
-@@ -225,6 +241,13 @@
+@@ -209,6 +225,13 @@
  		#size-cells = <2>;
  		ranges;
  

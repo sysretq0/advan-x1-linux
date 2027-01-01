@@ -1,7 +1,7 @@
 From 135deeb0ba2ac73e5cd0f799ac4743d253818805 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 11:15:57 +0000
-Subject: [PATCH 11/30] arm64: dts: mediatek: add MT6789 GPU and MFG support
+Subject: [PATCH 11/28] arm64: dts: mediatek: add MT6789 GPU and MFG support
 
 Describe the Mali-G57 MC2 GPU, the MFGCFG clock controller and the
 GPU OPP table on MT6789, add the MFG clock/supply references to the
@@ -19,7 +19,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
 index f1a2aa00e..b20ed8806 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -138,6 +138,19 @@ mt6366_vproc12_reg: vproc12 {
+@@ -138,6 +138,19 @@
  				regulator-always-on;
  			};
  
@@ -39,7 +39,7 @@ index f1a2aa00e..b20ed8806 100644
  			vs2 {
  				regulator-name = "vs2";
  				regulator-min-microvolt = <500000>;
-@@ -211,6 +224,17 @@ vcn28 {
+@@ -211,6 +224,17 @@
  				regulator-always-on;
  			};
  
@@ -57,7 +57,7 @@ index f1a2aa00e..b20ed8806 100644
  			vsram-others {
  				regulator-name = "vsram_others";
  				regulator-min-microvolt = <500000>;
-@@ -290,6 +314,19 @@ rtc {
+@@ -290,6 +314,19 @@
  	};
  };
  
@@ -81,7 +81,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
 index 2ce363c2a..c3c64c4dc 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -141,6 +141,50 @@ ulposc: oscillator-ulp {
+@@ -141,6 +141,50 @@
  		clock-output-names = "ulposc";
  	};
  
@@ -132,7 +132,7 @@ index 2ce363c2a..c3c64c4dc 100644
  	psci {
  		compatible = "arm,psci-1.0";
  		method = "smc";
-@@ -252,12 +296,16 @@ power-domain@MT6789_POWER_DOMAIN_CONN {
+@@ -252,12 +296,16 @@
  
  				mfg0: power-domain@MT6789_POWER_DOMAIN_MFG0 {
  					reg = <MT6789_POWER_DOMAIN_MFG0>;
@@ -149,7 +149,7 @@ index 2ce363c2a..c3c64c4dc 100644
  						#address-cells = <1>;
  						#size-cells = <0>;
  						#power-domain-cells = <1>;
-@@ -321,6 +369,29 @@ power-domain@MT6789_POWER_DOMAIN_CAM_RAWB {
+@@ -321,6 +369,29 @@
  			};
  		};
  
@@ -182,4 +182,3 @@ index 2ce363c2a..c3c64c4dc 100644
 
 -- 
 2.47.3
-
