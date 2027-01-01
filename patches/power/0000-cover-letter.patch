@@ -1,7 +1,7 @@
 From 69ce66d108d69fb0e018044767d9314a0ee76dc3 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/10] power: supply: add SC89601A charger support
+Subject: [PATCH 00/09] power: supply: add SC89601A charger support
 
 Add the Southchip vendor prefix, the bq25890 SC89601A binding and
 default-off per-chip quirk support with the final chip data/OF match,
@@ -15,9 +15,8 @@ Depends on: display, pwrap, pinctrl (I2C6, PMIC and pin states in
             arm64-dts).
 
 Tested: CW2217 gauge, SC89601A charger and RT1711H Type-C charging verified
-on the Advan X1 (MT6789); bq25890 probe-unwind paths, skip-reset
-justification and the VINDPM-write failure path remain untested and need
-board validation.
+on the Advan X1 (MT6789); bq25890 probe-unwind paths and the VINDPM-write
+failure path remain untested and need board validation.
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover
@@ -27,7 +26,7 @@ the tool.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 
-Diky Vinus (10):
+Diky Vinus (9):
   dt-bindings: vendor-prefixes: add Southchip
   dt-bindings: power: supply: bq25890: add Southchip SC89601A
   power: supply: bq25890: add per-chip quirk data
@@ -36,13 +35,12 @@ Diky Vinus (10):
   power: supply: bq25890: sequence CHG_CFG around OTG boost on SC89601A
   power: supply: bq25890: hide TEMP when SC89601A TS pin is open
   power: supply: bq25890: track parent power-supply changes on SC89601A
-  power: supply: bq25890: add SC89601A skip-reset quirk
   power: supply: bq25890: add Southchip SC89601A support
 
  .../devicetree/bindings/power/supply/bq25890.yaml  |   9 +-
  .../devicetree/bindings/vendor-prefixes.yaml       |   2 +
- drivers/power/supply/bq25890_charger.c             | 261 +++++++++++++++++++++--
- 3 files changed, 268 insertions(+), 4 deletions(-)
+ drivers/power/supply/bq25890_charger.c             | 255 ++++++++++++++++++++-
+ 3 files changed, 263 insertions(+), 3 deletions(-)
 
 -- 
 2.47.3

@@ -1,7 +1,7 @@
 From eb163e8e15028bf68c280da910863b00422c301f Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 14:15:00 +0000
-Subject: [PATCH 06/10] power: supply: bq25890: sequence CHG_CFG around OTG boost on SC89601A
+Subject: [PATCH 06/09] power: supply: bq25890: sequence CHG_CFG around OTG boost on SC89601A
 
 Add a default-off per-chip quirk that clears CHG_CONFIG before enabling
 OTG boost and restores it after disabling boost.  On the board VBUS does
@@ -13,12 +13,13 @@ AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  drivers/power/supply/bq25890_charger.c | 26 +++++++++++++++++++++++++-
- 1 file changed, 25 insertions(+)
+ 1 file changed, 25 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
+index 1dd16eafe..462981087 100644
 --- a/drivers/power/supply/bq25890_charger.c
 +++ b/drivers/power/supply/bq25890_charger.c
-@@ -49,6 +49,7 @@
+@@ -49,6 +49,7 @@ struct bq25890_chip_data {
  	const char *manufacturer;
  	bool force_absolute_vindpm;
  	bool disable_dpdm_detection;
@@ -26,7 +27,7 @@ diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq258
  };
  
  static const struct bq25890_chip_data bq25890_chips[] = {
-@@ -1204,6 +1205,7 @@
+@@ -1202,6 +1203,7 @@ static int bq25890_vbus_enable(struct regulator_dev *rdev)
  	union power_supply_propval val = {
  		.intval = 0,
  	};
@@ -34,7 +35,7 @@ diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq258
  
  	/*
  	 * When enabling 5V boost / Vbus output, we need to put the secondary
-@@ -1213,7 +1215,23 @@
+@@ -1211,7 +1213,23 @@ static int bq25890_vbus_enable(struct regulator_dev *rdev)
  	if (bq->secondary_chrg)
  		power_supply_set_property(bq->secondary_chrg, POWER_SUPPLY_PROP_ONLINE, &val);
  
@@ -59,7 +60,7 @@ diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq258
  }
  
  static int bq25890_vbus_disable(struct regulator_dev *rdev)
-@@ -1228,6 +1246,12 @@
+@@ -1226,6 +1244,12 @@ static int bq25890_vbus_disable(struct regulator_dev *rdev)
  	if (ret)
  		return ret;
  
@@ -72,5 +73,6 @@ diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq258
  	if (bq->secondary_chrg)
  		power_supply_set_property(bq->secondary_chrg, POWER_SUPPLY_PROP_ONLINE, &val);
  
+
 -- 
 2.47.3

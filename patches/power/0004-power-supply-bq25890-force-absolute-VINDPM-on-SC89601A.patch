@@ -1,7 +1,7 @@
 From 77ec90fb16245ae8d203dfcb99fb18d9226a23e4 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 14:05:00 +0000
-Subject: [PATCH 04/10] power: supply: bq25890: force absolute VINDPM on SC89601A
+Subject: [PATCH 04/09] power: supply: bq25890: force absolute VINDPM on SC89601A
 
 Add a default-off per-chip quirk to program an absolute VINDPM threshold
 instead of the relative-to-VREG mode left by the bootloader.  Select
@@ -9,14 +9,17 @@ instead of the relative-to-VREG mode left by the bootloader.  Select
 9 V USB-PD.  Without this, the charger throttles input on cable droop
 because relative VINDPM moves with VREG.
 
+A failure to set the absolute VINDPM threshold is logged and does not
+abort the remaining hardware initialization.
+
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/power/supply/bq25890_charger.c | 22 ++++++++++++++++++++++
- 1 file changed, 22 insertions(+)
+ drivers/power/supply/bq25890_charger.c | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
 
 diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
-index 6a69afe3f..e2d9fabb9 100644
+index 6a69afe3f..189903649 100644
 --- a/drivers/power/supply/bq25890_charger.c
 +++ b/drivers/power/supply/bq25890_charger.c
 @@ -47,6 +47,7 @@ static const char *const bq25890_chip_name[] = {
@@ -46,23 +49,20 @@ index 6a69afe3f..e2d9fabb9 100644
  static u8 bq25890_find_idx(u32 value, enum bq25890_table_ids id)
  {
  	u8 idx;
-@@ -977,6 +990,15 @@ static int bq25890_hw_init(struct bq25890_device *bq)
+@@ -982,6 +995,13 @@ static int bq25890_hw_init(struct bq25890_device *bq)
+ 	if (ret)
  		return ret;
- 	}
  
 +	if (bq->chip_data->force_absolute_vindpm) {
 +		ret = bq25890_set_absolute_vindpm(bq, 0);
-+		if (ret < 0) {
-+			dev_dbg(bq->dev, "Setting absolute VINDPM failed %d\n",
-+				ret);
-+			return ret;
-+		}
++		if (ret < 0)
++			dev_warn(bq->dev,
++				 "Setting absolute VINDPM failed %d\n", ret);
 +	}
 +
- 	/* initialize currents/voltages and other parameters */
- 	ret = bq25890_rw_init_data(bq);
- 	if (ret)
+ 	ret = bq25890_get_chip_state(bq, &bq->state);
+ 	if (ret < 0) {
+ 		dev_dbg(bq->dev, "Get state failed %d\n", ret);
 
 -- 
 2.47.3
-

@@ -1,7 +1,7 @@
 From ad59e2d5613a13f16d7d479728e91ce92f515f7a Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 14:25:00 +0000
-Subject: [PATCH 08/10] power: supply: bq25890: track parent power-supply changes on SC89601A
+Subject: [PATCH 08/09] power: supply: bq25890: track parent power-supply changes on SC89601A
 
 Add a default-off per-chip quirk for TCPM power-supplies tracking.
 Register a power-supply notifier and work to follow the parent Type-C
@@ -17,14 +17,17 @@ cleanup action is added before the threaded IRQ so devres releases the
 IRQ first; if adding the action fails, cleanup explicitly cancels the
 work and unregisters the notifier.
 
+A failure to update VINDPM is logged and does not skip the input current
+limit update.
+
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/power/supply/bq25890_charger.c | 131 +++++++++++++++++++++++++++++++++
- 1 file changed, 131 insertions(+)
+ drivers/power/supply/bq25890_charger.c | 132 +++++++++++++++++++++++++++++++++
+ 1 file changed, 132 insertions(+)
 
 diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
-index 68e614cd8..376ca3519 100644
+index de0714456..8157beaef 100644
 --- a/drivers/power/supply/bq25890_charger.c
 +++ b/drivers/power/supply/bq25890_charger.c
 @@ -15,6 +15,7 @@
@@ -53,7 +56,7 @@ index 68e614cd8..376ca3519 100644
  	struct delayed_work pump_express_work;
  	unsigned long usb_event;
  
-@@ -807,6 +812,102 @@ static void bq25890_charger_external_power_changed(struct power_supply *psy)
+@@ -807,6 +812,103 @@ static void bq25890_charger_external_power_changed(struct power_supply *psy)
  	power_supply_changed(psy);
  }
  
@@ -107,7 +110,8 @@ index 68e614cd8..376ca3519 100644
 +	if (bq->chip_data->force_absolute_vindpm) {
 +		ret = bq25890_set_absolute_vindpm(bq, vbus_uv);
 +		if (ret)
-+			return;
++			dev_warn(bq->dev,
++				 "Setting absolute VINDPM failed %d\n", ret);
 +	}
 +
 +	ret = bq25890_field_write(bq, F_IINLIM,
@@ -156,7 +160,7 @@ index 68e614cd8..376ca3519 100644
  static int bq25890_get_chip_state(struct bq25890_device *bq,
  				  struct bq25890_state *state)
  {
-@@ -877,6 +978,10 @@ static irqreturn_t __bq25890_handle_irq(struct bq25890_device *bq)
+@@ -877,6 +979,10 @@ static irqreturn_t __bq25890_handle_irq(struct bq25890_device *bq)
  			goto error;
  	}
  
@@ -167,7 +171,7 @@ index 68e614cd8..376ca3519 100644
  	bq->state = new_state;
  	power_supply_changed(bq->charger);
  
-@@ -1566,6 +1671,7 @@ static int bq25890_probe(struct i2c_client *client)
+@@ -1574,6 +1680,7 @@ static int bq25890_probe(struct i2c_client *client)
  	bq->id = -1;
  
  	mutex_init(&bq->lock);
@@ -175,7 +179,7 @@ index 68e614cd8..376ca3519 100644
  	INIT_DELAYED_WORK(&bq->pump_express_work, bq25890_pump_express_work);
  
  	bq->rmap = devm_regmap_init_i2c(client, &bq25890_regmap_config);
-@@ -1623,6 +1729,24 @@ static int bq25890_probe(struct i2c_client *client)
+@@ -1631,6 +1738,24 @@ static int bq25890_probe(struct i2c_client *client)
  	if (ret < 0)
  		return dev_err_probe(dev, ret, "registering power supply\n");
  
@@ -200,7 +204,7 @@ index 68e614cd8..376ca3519 100644
  	ret = devm_request_threaded_irq(dev, client->irq, NULL,
  					bq25890_irq_handler_thread,
  					IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
-@@ -1636,6 +1760,9 @@ static int bq25890_probe(struct i2c_client *client)
+@@ -1644,6 +1769,9 @@ static int bq25890_probe(struct i2c_client *client)
  		usb_register_notifier(bq->usb_phy, &bq->usb_nb);
  	}
  
@@ -210,7 +214,7 @@ index 68e614cd8..376ca3519 100644
  	return 0;
  }
  
-@@ -1709,6 +1836,10 @@ static int bq25890_resume(struct device *dev)
+@@ -1717,6 +1845,10 @@ static int bq25890_resume(struct device *dev)
  	/* signal userspace, maybe state changed while suspended */
  	power_supply_changed(bq->charger);
  
@@ -224,4 +228,3 @@ index 68e614cd8..376ca3519 100644
 
 -- 
 2.47.3
-

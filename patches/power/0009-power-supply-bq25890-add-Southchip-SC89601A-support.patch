@@ -1,23 +1,23 @@
 From cc6dee51e17c19fc84bbf88e6721d53c16aa37c3 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 14:35:00 +0000
-Subject: [PATCH 10/10] power: supply: bq25890: add Southchip SC89601A support
+Subject: [PATCH 09/09] power: supply: bq25890: add Southchip SC89601A support
 
 Add the SC89601A chip ID, per-chip data and OF match.  The Southchip
 part is register-compatible with the TI family but needs the per-chip
 quirks: forced absolute VINDPM, DPDM/BC1.2/HVDCP disable, OTG CHG_CFG
-sequencing, TS hiding when the pin is open, TCPM power-supplies tracking
-and skip-reset.  Enable these only in the SC89601A chip data; existing
-TI chips keep their current data and behavior.
+sequencing, TS hiding when the pin is open and TCPM power-supplies
+tracking.  Enable these only in the SC89601A chip data; existing TI
+chips keep their current data and behavior.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/power/supply/bq25890_charger.c | 19 +++++++++++++++++++
- 1 file changed, 19 insertions(+)
+ drivers/power/supply/bq25890_charger.c | 37 +++++++++++++++++++++++++---------
+ 1 file changed, 28 insertions(+), 9 deletions(-)
 
 diff --git a/drivers/power/supply/bq25890_charger.c b/drivers/power/supply/bq25890_charger.c
-index 389e362ab..e891ff6b1 100644
+index 8157beaef..36269f30d 100644
 --- a/drivers/power/supply/bq25890_charger.c
 +++ b/drivers/power/supply/bq25890_charger.c
 @@ -22,12 +22,14 @@
@@ -51,7 +51,7 @@ index 389e362ab..e891ff6b1 100644
  };
  
  struct bq25890_chip_data {
-@@ -62,6 +66,15 @@ static const struct bq25890_chip_data bq25890_chips[] = {
+@@ -61,6 +65,14 @@ static const struct bq25890_chip_data bq25890_chips[] = {
  	[BQ25892] = { .manufacturer = BQ25890_MANUFACTURER },
  	[BQ25895] = { .manufacturer = BQ25890_MANUFACTURER },
  	[BQ25896] = { .manufacturer = BQ25890_MANUFACTURER },
@@ -62,12 +62,49 @@ index 389e362ab..e891ff6b1 100644
 +		.otg_chg_cfg_sequence = true,
 +		.hide_temp_when_ts_absent = true,
 +		.track_power_supply = true,
-+		.skip_reset = true,
 +	},
  };
  
  enum bq25890_fields {
-@@ -1514,6 +1527,10 @@ static int bq25890_get_chip_version(struct bq25890_device *bq)
+@@ -862,8 +874,7 @@ static void bq25890_psy_work(struct work_struct *work)
+ 	if (bq->chip_data->force_absolute_vindpm) {
+ 		ret = bq25890_set_absolute_vindpm(bq, vbus_uv);
+ 		if (ret)
+-			dev_warn(bq->dev,
+-				 "Setting absolute VINDPM failed %d\n", ret);
++			return;
+ 	}
+ 
+ 	ret = bq25890_field_write(bq, F_IINLIM,
+@@ -1114,18 +1125,20 @@ static int bq25890_hw_init(struct bq25890_device *bq)
+ 		}
+ 	}
+ 
++	if (bq->chip_data->force_absolute_vindpm) {
++		ret = bq25890_set_absolute_vindpm(bq, 0);
++		if (ret < 0) {
++			dev_dbg(bq->dev, "Setting absolute VINDPM failed %d\n",
++				ret);
++			return ret;
++		}
++	}
++
+ 	/* initialize currents/voltages and other parameters */
+ 	ret = bq25890_rw_init_data(bq);
+ 	if (ret)
+ 		return ret;
+ 
+-	if (bq->chip_data->force_absolute_vindpm) {
+-		ret = bq25890_set_absolute_vindpm(bq, 0);
+-		if (ret < 0)
+-			dev_warn(bq->dev,
+-				 "Setting absolute VINDPM failed %d\n", ret);
+-	}
+-
+ 	ret = bq25890_get_chip_state(bq, &bq->state);
+ 	if (ret < 0) {
+ 		dev_dbg(bq->dev, "Get state failed %d\n", ret);
+@@ -1522,6 +1535,10 @@ static int bq25890_get_chip_version(struct bq25890_device *bq)
  		bq->chip_version = BQ25895;
  		break;
  
@@ -78,7 +115,7 @@ index 389e362ab..e891ff6b1 100644
  	default:
  		dev_err(bq->dev, "Unknown chip ID %d\n", id);
  		return -ENODEV;
-@@ -1859,6 +1876,7 @@ static const struct i2c_device_id bq25890_i2c_ids[] = {
+@@ -1865,6 +1882,7 @@ static const struct i2c_device_id bq25890_i2c_ids[] = {
  	{ .name = "bq25892" },
  	{ .name = "bq25895" },
  	{ .name = "bq25896" },
@@ -86,7 +123,7 @@ index 389e362ab..e891ff6b1 100644
  	{ }
  };
  MODULE_DEVICE_TABLE(i2c, bq25890_i2c_ids);
-@@ -1868,6 +1886,7 @@ static const struct of_device_id bq25890_of_match[] __maybe_unused = {
+@@ -1874,6 +1892,7 @@ static const struct of_device_id bq25890_of_match[] __maybe_unused = {
  	{ .compatible = "ti,bq25892", },
  	{ .compatible = "ti,bq25895", },
  	{ .compatible = "ti,bq25896", },
@@ -97,4 +134,3 @@ index 389e362ab..e891ff6b1 100644
 
 -- 
 2.47.3
-
