@@ -55,13 +55,13 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 
 ## Deferred: redesign
 
-- [ ] Panel: replace `ldo18-gpios` with a regulator supply. [tree]
+- [x] Panel: replace `ldo18-gpios` with a regulator supply. [tree]
 - [ ] `0027`: split generic DSC/DSI support from MT6789 match data. [tree]
 - [ ] `0029`/`0030`: separate generic multi-link SMI support from MT6789
       data. [docs]
 - [ ] `0008`/`0009`: check mmsys mask widths and move the SODI/EMI restore
       out of the route table. [tree]
-- [ ] `0032` (TPS65132): revisit the unconditional probe delay. [tree]
+- [x] `0032` (TPS65132): drop the unconditional probe-entry delay; poll I2C wakeup instead. [tree]
 - [ ] `0023`: consider `drm_dsc_pps_payload_pack()` for the PPS words. [tree]
 - [ ] Board DT: GPIO108/109 have no dedicated `output-high` pinctrl state. [tree]
 - [ ] Board DT: I2C6 has no strong pull setting. [tree]
