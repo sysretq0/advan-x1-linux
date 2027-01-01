@@ -29,9 +29,9 @@ Diky Vinus (4):
   soc: mediatek: pwrap: add MT6789 support
   soc: mediatek: pwrap: add MT6366 PMIC support
 
- .../bindings/soc/mediatek/mediatek,pwrap.yaml      | 22 +++++--
+ .../bindings/soc/mediatek/mediatek,pwrap.yaml      | 39 ++++++++++--
  drivers/soc/mediatek/mtk-pmic-wrap.c               | 74 +++++++++++++++++++---
- 2 files changed, 83 insertions(+), 13 deletions(-)
+ 2 files changed, 101 insertions(+), 12 deletions(-)
 
 -- 
 2.47.3

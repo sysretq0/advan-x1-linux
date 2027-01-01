@@ -8,17 +8,18 @@ board device tree: the SPI and wrap clocks plus the ULPOSC and ULPOSC
 oscillator inputs.
 
 The ULPOSC clock names are live on the stock kernel (clk_summary shows
-pwrap_ulposc_ck enabled from osc_d10), so the binding describes them
-alongside the existing sys/tmr names.
+pwrap_ulposc_ck enabled from osc_d10).  The relaxed clock-name items
+and the four-clock requirement are scoped to the MT6789 compatible, so
+existing SoCs keep the sys/tmr validation.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/soc/mediatek/mediatek,pwrap.yaml      | 22 ++++++++++++++++++----
- 1 file changed, 18 insertions(+), 4 deletions(-)
+ .../bindings/soc/mediatek/mediatek,pwrap.yaml      | 39 +++++++++++++++++++---
+ 1 file changed, 35 insertions(+), 4 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
-index 6546eed21..cfb24ae5e 100644
+index 6546eed21..74047b5ad 100644
 --- a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
 +++ b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
 @@ -34,6 +34,7 @@ properties:
@@ -50,7 +51,7 @@ index 6546eed21..cfb24ae5e 100644
  
    resets:
      minItems: 1
-@@ -121,6 +122,19 @@ dependentRequired:
+@@ -121,6 +122,36 @@ dependentRequired:
    resets: [reset-names]
  
  allOf:
@@ -63,9 +64,26 @@ index 6546eed21..cfb24ae5e 100644
 +      properties:
 +        clocks:
 +          minItems: 4
-+
++          maxItems: 4
 +        clock-names:
-+          minItems: 4
++          allOf:
++            - minItems: 4
++              maxItems: 4
++            - items:
++                - const: spi
++                - const: wrap
++                - const: ulposc
++                - const: ulposc_osc
++    else:
++      properties:
++        clocks:
++          maxItems: 4
++        clock-names:
++          items:
++            - const: spi
++            - const: wrap
++            - const: sys
++            - const: tmr
 +
    - if:
        properties:
@@ -73,4 +91,3 @@ index 6546eed21..cfb24ae5e 100644
 
 -- 
 2.47.3
-

@@ -14,10 +14,10 @@ enumerated the UFS device with no PHY node present.
 
 Scope the seven MT6789 clocks and the optional PHY to the MT6789
 compatible, so the existing MT8183/MT8192 schemas keep their strict
-validation. Describe the optional HCI, UNIPRO, crypto and M-PHY resets
-that the driver manages by name. The seven clock names are validated
-against the host clock table, and the UFS core enables every clock
-listed in the device tree.
+validation.  The MT6789-only HCI, UNIPRO, crypto and M-PHY resets are
+scoped to the MT6789 compatible; the driver manages them by name.  The
+seven clock names are validated against the host clock table, and the
+UFS core enables every clock listed in the device tree.
 
 
 Depends on: none (UFS binding only; UFS DTS is in arm64-dts).
@@ -33,11 +33,11 @@ the tool.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../devicetree/bindings/ufs/mediatek,ufs.yaml      | 110 ++++++++++++++++-----
- 1 file changed, 86 insertions(+), 24 deletions(-)
+ .../devicetree/bindings/ufs/mediatek,ufs.yaml      | 113 ++++++++++++++++-----
+ 1 file changed, 89 insertions(+), 24 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
-index 15c347f5e..f328c3c84 100644
+index 15c347f5e..befacb4cf 100644
 --- a/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
 +++ b/Documentation/devicetree/bindings/ufs/mediatek,ufs.yaml
 @@ -12,10 +12,14 @@ maintainers:
@@ -93,7 +93,7 @@ index 15c347f5e..f328c3c84 100644
    - reg
    - vcc-supply
  
-@@ -54,8 +74,19 @@ allOf:
+@@ -54,8 +74,22 @@ allOf:
        properties:
          compatible:
            contains:
@@ -106,6 +106,9 @@ index 15c347f5e..f328c3c84 100644
 +    else:
 +      required:
 +        - phys
++      properties:
++        resets: false
++        reset-names: false
 +
 +  - if:
 +      properties:
@@ -115,7 +118,7 @@ index 15c347f5e..f328c3c84 100644
      then:
        properties:
          clocks:
-@@ -71,32 +102,63 @@ allOf:
+@@ -71,32 +105,63 @@ allOf:
              - const: ufs_tx_symbol
              - const: ufs_mem_sub
      else:

@@ -21,14 +21,14 @@ the tool.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- MAINTAINERS | 42 ++++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 42 insertions(+)
+ MAINTAINERS | 43 +++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 43 insertions(+)
 
 diff --git a/MAINTAINERS b/MAINTAINERS
-index f5e41ccac..3425956e1 100644
+index f5e41ccac..935c1f9cc 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
-@@ -3291,6 +3291,25 @@ N:	mtk
+@@ -3291,6 +3291,26 @@ N:	mtk
  N:	mt[2678]
  K:	mediatek
  
@@ -47,6 +47,7 @@ index f5e41ccac..3425956e1 100644
 +F:	drivers/iio/common/mtk_scp_sensorhub/
 +F:	drivers/input/touchscreen/chipone_icnl9922c.c
 +F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
++F:	drivers/pmdomain/mediatek/mt6789-pm-domains.h
 +F:	drivers/remoteproc/mtk_scp_rv55.c
 +F:	drivers/soc/mediatek/mt6789-mmsys.h
 +F:	include/dt-bindings/memory/mt6789-larb-port.h
@@ -54,7 +55,7 @@ index f5e41ccac..3425956e1 100644
  ARM/Mediatek USB3 PHY DRIVER
  M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
  L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)
-@@ -6235,6 +6254,12 @@ S:	Maintained
+@@ -6235,6 +6255,12 @@ S:	Maintained
  F:	Documentation/devicetree/bindings/power/supply/cw2015_battery.yaml
  F:	drivers/power/supply/cw2015_battery.c
  
