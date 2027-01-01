@@ -1,6 +1,6 @@
 # Upstream submission
 
-The MT6789 work is split into 22 self-contained series under `patches/`.
+The MT6789 work is split into 23 self-contained series under `patches/`.
 Multi-patch series carry a cover letter (`0000-cover-letter.patch`) and
 `[PATCH N/M]` numbering; single-patch series have no cover letter and use
 `[PATCH]`.  Cover letters are documentation only and are not listed in
@@ -21,23 +21,24 @@ the code.  Audio is not part of this branch; it remains on `bringup/audio`.
 | 3 | `pmdomain/` | 6 | SCPSYS power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
 | 4 | `pwrap/` | 4 | PMIC wrapper arbiter fix, MT6789 pwrap and MT6366 PMIC |
 | 5 | `ufs/` | 1 | UFS host binding (DTS is in `arm64-dts`) |
-| 6 | `watchdog/` | 1 | MTK watchdog binding (DTS is in `arm64-dts`) |
-| 7 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match (DTS is in `arm64-dts`) |
-| 8 | `display/` | 33 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
-| 9 | `spi/` | 2 | MT6789 SPI binding and controller data |
-| 10 | `touch/` | 2 | Chipone ICNL9922C SPI TDDI binding and driver |
-| 11 | `scp/` | 2 | MT6789 SCP RV55 remoteproc binding and driver |
-| 12 | `sensorhub/` | 2 | MT6789 SCP sensorhub IIO binding and driver |
-| 13 | `adc/` | 3 | MT6366 PMIC AUXADC, MT6789 AP AUXADC and MT6358 VCDT fix |
-| 14 | `input/` | 3 | MT6366 PMIC keys, MT6789 keypad and MT6358 long-press fix |
-| 15 | `nvmem/` | 3 | MT6789 efuse and MT6358/MT6366 PMIC eFuse binding/driver |
-| 16 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
-| 17 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
-| 18 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
-| 19 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
-| 20 | `power/` | 10 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
-| 21 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
-| 22 | `arm64-dts/` | 27 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
+| 6 | `usb/` | 2 | USB MUSB/T-PHY binding and MT6789 T-PHY OTG VBUS/session support (DTS is in `arm64-dts`) |
+| 7 | `watchdog/` | 1 | MTK watchdog binding (DTS is in `arm64-dts`) |
+| 8 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match (DTS is in `arm64-dts`) |
+| 9 | `display/` | 33 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
+| 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
+| 11 | `touch/` | 2 | Chipone ICNL9922C SPI TDDI binding and driver |
+| 12 | `scp/` | 2 | MT6789 SCP RV55 remoteproc binding and driver |
+| 13 | `sensorhub/` | 2 | MT6789 SCP sensorhub IIO binding and driver |
+| 14 | `adc/` | 3 | MT6366 PMIC AUXADC, MT6789 AP AUXADC and MT6358 VCDT fix |
+| 15 | `input/` | 3 | MT6366 PMIC keys, MT6789 keypad and MT6358 long-press fix |
+| 16 | `nvmem/` | 3 | MT6789 efuse and MT6358/MT6366 PMIC eFuse binding/driver |
+| 17 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
+| 18 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
+| 19 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
+| 20 | `lvts/` | 7 | MT6789 LVTS binding, per-SoC infrastructure and controller data |
+| 21 | `power/` | 10 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
+| 22 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
+| 23 | `arm64-dts/` | 30 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
 
 Dependencies:
 
@@ -78,6 +79,7 @@ each cover letter repeats its `Depends on:` line):
 - `pmdomain`: Depends on: none.
 - `pwrap`: Depends on: none.
 - `ufs`: Depends on: none.
+- `usb`: Depends on: none.
 - `watchdog`: Depends on: none.
 - `gpu`: Depends on: clk, pmdomain.
 - `display`: Depends on: clk.
@@ -97,170 +99,461 @@ each cover letter repeats its `Depends on:` line):
 
 Wave 2 - device trees after the wave-1 headers/compatibles land:
 
-- `arm64-dts`: Depends on: clk, pinctrl, pmdomain, pwrap, ufs, watchdog, gpu,
-  display, spi, touch, scp, sensorhub, adc, input, nvmem, thermal, leds, lvts,
-  power.
+- `arm64-dts`: Depends on: clk, pinctrl, pmdomain, pwrap, ufs, usb, watchdog,
+  gpu, display, spi, touch, scp, sensorhub, adc, input, nvmem, thermal, leds,
+  lvts, power.
 - The old `cpufreq` DTS patch is folded into `arm64-dts` (patch 0026) and is
   sent with that series, not as a separate wave-1 submission.
 
 ## Recipients
 
-Generated from `scripts/get_maintainer.pl` on the applied tree.  Re-run it
-before sending, the lists change:
+Generated from the `BASE` tree `MAINTAINERS` with
+`scripts/get_maintainer.pl --nogit --rolestats` over the files each series
+touches; maintainer entries are listed in To, reviewers and mailing lists in
+Cc.  Re-run it before sending, the lists change:
 
 ```sh
 cd <applied-tree>
-scripts/get_maintainer.pl --git --no-rolestats <files-of-the-series>
+scripts/get_maintainer.pl --nogit --rolestats <files-of-the-series>
 ```
-
-The lists below cover the older, long-standing series; run the command above
-for `watchdog`, `gpu`, `spi`, `touch`, `scp`, `sensorhub`, `adc`, `input`,
-`nvmem`, `soc`, `thermal`, `leds`, `lvts`, `power` and `maintainers`.
 
 ### clk
 
 To:
-- Stephen Boyd `<sboyd@kernel.org>`
-- Matthias Brugger `<matthias.bgg@gmail.com>`
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+- Stephen Boyd <sboyd@kernel.org>
+- Brian Masney <bmasney+clk@redhat.com>
+- Jerome Brunet <jbrunet+clk@baylibre.com>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- Philipp Zabel <p.zabel@pengutronix.de>
 
 Cc:
-- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
-- Brian Masney `<bmasney+clk@redhat.com>`
-- Jerome Brunet `<jbrunet+clk@baylibre.com>`
-- `devicetree@vger.kernel.org` (binding patches)
-- `linux-clk@vger.kernel.org`
-- `linux-mediatek@lists.infradead.org`
-- `linux-arm-kernel@lists.infradead.org`
-- `linux-kernel@vger.kernel.org`
+- linux-clk@vger.kernel.org
+- linux-mediatek@lists.infradead.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+
 
 ### pinctrl
 
 To:
-- Linus Walleij `<linusw@kernel.org>`
-- Sean Wang `<sean.wang@kernel.org>`
+- Linus Walleij <linusw@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+- Sean Wang <sean.wang@kernel.org>
 
 Cc:
-- Matthias Brugger `<matthias.bgg@gmail.com>`
-- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
-- `devicetree@vger.kernel.org` (binding patch)
-- `linux-gpio@vger.kernel.org`
-- `linux-mediatek@lists.infradead.org`
-- `linux-arm-kernel@lists.infradead.org`
-- `linux-kernel@vger.kernel.org`
+- linux-gpio@vger.kernel.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
 
-### pwrap
-
-To:
-- Matthias Brugger `<matthias.bgg@gmail.com>`
-- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
-
-Cc:
-- Rob Herring `<robh@kernel.org>`
-- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
-- Conor Dooley `<conor+dt@kernel.org>`
-- `devicetree@vger.kernel.org`
-- `linux-mediatek@lists.infradead.org`
-- `linux-arm-kernel@lists.infradead.org`
-- `linux-kernel@vger.kernel.org`
 
 ### pmdomain
 
 To:
-- Ulf Hansson `<ulfh@kernel.org>`
-- Lee Jones `<lee@kernel.org>` (the SCPSYS MFD binding)
+- Lee Jones <lee@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+- Ulf Hansson <ulfh@kernel.org>
 
 Cc:
-- Matthias Brugger `<matthias.bgg@gmail.com>`
-- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
-- Rob Herring `<robh@kernel.org>`
-- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
-- Conor Dooley `<conor+dt@kernel.org>`
-- `devicetree@vger.kernel.org`
-- `linux-pm@vger.kernel.org`
-- `mfd@lists.linux.dev`
-- `linux-mediatek@lists.infradead.org`
-- `linux-arm-kernel@lists.infradead.org`
-- `linux-kernel@vger.kernel.org`
+- mfd@lists.linux.dev
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+- linux-pm@vger.kernel.org
+
+
+### pwrap
+
+To:
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
 
 ### ufs
 
 To:
-- Peter Wang `<peter.wang@mediatek.com>`
-- Chaotian Jing `<chaotian.jing@mediatek.com>`
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
 
 Cc:
-- Alim Akhtar `<alim.akhtar@samsung.com>`
-- Bart Van Assche `<bvanassche@acm.org>`
-- Bean Huo `<beanhuo@micron.com>`
-- Rob Herring `<robh@kernel.org>`
-- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
-- Conor Dooley `<conor+dt@kernel.org>`
-- `devicetree@vger.kernel.org`
-- `linux-scsi@vger.kernel.org`
-- `linux-mediatek@lists.infradead.org`
-- `linux-arm-kernel@lists.infradead.org`
-- `linux-kernel@vger.kernel.org`
+- Alim Akhtar <alim.akhtar@samsung.com>
+- Bart Van Assche <bvanassche@acm.org>
+- Bean Huo <beanhuo@micron.com>
+- Stanley Jhu <stanleyjhu@google.com>
+- linux-scsi@vger.kernel.org
+- devicetree@vger.kernel.org
 
-### arm64-dts
+
+### usb
 
 To:
-- Matthias Brugger `<matthias.bgg@gmail.com>`
+- Chunfeng Yun <chunfeng.yun@mediatek.com>
+- Vinod Koul <vkoul@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
 
 Cc:
-- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
-- Rob Herring `<robh@kernel.org>`
-- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
-- Conor Dooley `<conor+dt@kernel.org>`
-- `devicetree@vger.kernel.org`
-- `linux-mediatek@lists.infradead.org`
-- `linux-arm-kernel@lists.infradead.org`
-- `linux-kernel@vger.kernel.org`
+- Neil Armstrong <neil.armstrong@linaro.org>
+- Manivannan Sadhasivam <mani@kernel.org>
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+- linux-phy@lists.infradead.org
+- devicetree@vger.kernel.org
+- linux-usb@vger.kernel.org
+- linux-kernel@vger.kernel.org
+
+
+### watchdog
+
+To:
+- Wim Van Sebroeck <wim@linux-watchdog.org>
+- Guenter Roeck <linux@roeck-us.net>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- linux-watchdog@vger.kernel.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### gpu
+
+To:
+- Maarten Lankhorst <maarten.lankhorst@linux.intel.com>
+- Maxime Ripard <mripard@kernel.org>
+- Thomas Zimmermann <tzimmermann@suse.de>
+- David Airlie <airlied@gmail.com>
+- Simona Vetter <simona@ffwll.ch>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Boris Brezillon <boris.brezillon@collabora.com>
+- Steven Price <steven.price@arm.com>
+- "Adrián Larumbe" <adrian.larumbe@collabora.com>
+
+Cc:
+- dri-devel@lists.freedesktop.org
+- devicetree@vger.kernel.org
+
 
 ### display
 
 To:
-- Chun-Kuang Hu `<chunkuang.hu@kernel.org>`
-- Philipp Zabel `<p.zabel@pengutronix.de>`
-- Matthias Brugger `<matthias.bgg@gmail.com>`
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Chun-Kuang Hu <chunkuang.hu@kernel.org>
+- Philipp Zabel <p.zabel@pengutronix.de>
+- Maarten Lankhorst <maarten.lankhorst@linux.intel.com>
+- Maxime Ripard <mripard@kernel.org>
+- Thomas Zimmermann <tzimmermann@suse.de>
+- David Airlie <airlied@gmail.com>
+- Simona Vetter <simona@ffwll.ch>
+- Maxime Coquelin <mcoquelin.stm32@gmail.com>
+- Alexandre Torgue <alexandre.torgue@foss.st.com>
+- Neil Armstrong <neil.armstrong@linaro.org>
+- Qii Wang <qii.wang@mediatek.com>
+- Andi Shyti <andi.shyti@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+- Yong Wu <yong.wu@mediatek.com>
+- Will Deacon <will@kernel.org>
+- Jassi Brar <jassisinghbrar@gmail.com>
+- Chunfeng Yun <chunfeng.yun@mediatek.com>
+- Vinod Koul <vkoul@kernel.org>
+- "Uwe Kleine-König" <ukleinek@kernel.org>
+- Stephen Boyd <sboyd@kernel.org>
+- Brian Masney <bmasney+clk@redhat.com>
+- Jerome Brunet <jbrunet+clk@baylibre.com>
+- Liam Girdwood <lgirdwood@gmail.com>
+- Mark Brown <broonie@kernel.org>
 
 Cc:
-- AngeloGioacchino Del Regno `<angelogioacchino.delregno@collabora.com>`
-- Jitao Shi `<jitao.shi@mediatek.com>` (MIPI-TX PHY)
-- Neil Armstrong `<neil.armstrong@linaro.org>` (panel)
-- Qii Wang `<qii.wang@mediatek.com>` (I2C)
-- Yong Wu `<yong.wu@mediatek.com>` (IOMMU)
-- Uwe Kleine-König `<ukleinek@kernel.org>` (PWM)
-- Stephen Boyd `<sboyd@kernel.org>` (mmsys clock)
-- Rob Herring `<robh@kernel.org>`
-- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
-- Conor Dooley `<conor+dt@kernel.org>`
-- `devicetree@vger.kernel.org` (binding patches)
-- `dri-devel@lists.freedesktop.org`
-- `linux-clk@vger.kernel.org`
-- `linux-i2c@vger.kernel.org`
-- `linux-phy@lists.infradead.org`
-- `linux-pwm@vger.kernel.org`
-- `iommu@lists.linux.dev`
-- `linux-mediatek@lists.infradead.org`
-- `linux-arm-kernel@lists.infradead.org`
-- `linux-kernel@vger.kernel.org`
+- Jessica Zhang <jesszhan0024@gmail.com>
+- Robin Murphy <robin.murphy@arm.com>
+- Manivannan Sadhasivam <mani@kernel.org>
+- devicetree@vger.kernel.org
+- dri-devel@lists.freedesktop.org
+- linux-mediatek@lists.infradead.org
+- linux-stm32@st-md-mailman.stormreply.com
+- linux-arm-kernel@lists.infradead.org
+- linux-i2c@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- iommu@lists.linux.dev
+- linux-phy@lists.infradead.org
+- linux-pwm@vger.kernel.org
+- linux-clk@vger.kernel.org
+
+
+### spi
+
+To:
+- Mark Brown <broonie@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- linux-spi@vger.kernel.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### touch
+
+To:
+- Dmitry Torokhov <dmitry.torokhov@gmail.com>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+
+Cc:
+- linux-input@vger.kernel.org
+- devicetree@vger.kernel.org
+
+
+### scp
+
+To:
+- Bjorn Andersson <andersson@kernel.org>
+- Mathieu Poirier <mathieu.poirier@linaro.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- linux-remoteproc@vger.kernel.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### sensorhub
+
+To:
+- Jonathan Cameron <jic23@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- David Lechner <dlechner@baylibre.com>
+- "Nuno Sá" <nuno.sa@analog.com>
+- Andy Shevchenko <andy@kernel.org>
+- linux-iio@vger.kernel.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### adc
+
+To:
+- Jonathan Cameron <jic23@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- David Lechner <dlechner@baylibre.com>
+- "Nuno Sá" <nuno.sa@analog.com>
+- Andy Shevchenko <andy@kernel.org>
+- linux-iio@vger.kernel.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### input
+
+To:
+- Mattijs Korpershoek <mkorpershoek@kernel.org>
+- Dmitry Torokhov <dmitry.torokhov@gmail.com>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- linux-input@vger.kernel.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### nvmem
+
+To:
+- Sen Chu <sen.chu@mediatek.com>
+- Sean Wang <sean.wang@mediatek.com>
+- Macpaul Lin <macpaul.lin@mediatek.com>
+- Lee Jones <lee@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+- Srinivas Kandagatla <srini@kernel.org>
+
+Cc:
+- linux-pm@vger.kernel.org
+- mfd@lists.linux.dev
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### soc
+
+To:
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### thermal
+
+To:
+- "Rafael J. Wysocki" <rafael@kernel.org>
+- Daniel Lezcano <daniel.lezcano@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- Zhang Rui <rui.zhang@intel.com>
+- Lukasz Luba <lukasz.luba@arm.com>
+- linux-pm@vger.kernel.org
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
+
+
+### leds
+
+To:
+- Lee Jones <lee@kernel.org>
+- Pavel Machek <pavel@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+
+Cc:
+- Griffin Kroah-Hartman <griffin@kroah.com>
+- linux-leds@vger.kernel.org
+- devicetree@vger.kernel.org
+
+
+### lvts
+
+To:
+- "Rafael J. Wysocki" <rafael@kernel.org>
+- Daniel Lezcano <daniel.lezcano@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+
+Cc:
+- Zhang Rui <rui.zhang@intel.com>
+- Lukasz Luba <lukasz.luba@arm.com>
+- linux-pm@vger.kernel.org
+- devicetree@vger.kernel.org
+
 
 ### power
 
 To:
-- Sebastian Reichel `<sre@kernel.org>`
+- Sebastian Reichel <sre@kernel.org>
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
 
 Cc:
-- Rob Herring `<robh@kernel.org>`
-- Krzysztof Kozlowski `<krzk+dt@kernel.org>`
-- Conor Dooley `<conor+dt@kernel.org>`
-- `devicetree@vger.kernel.org` (binding patches)
-- `linux-pm@vger.kernel.org`
-- `linux-i2c@vger.kernel.org`
-- `linux-usb@vger.kernel.org` (RT1711H / Type-C connector DT)
-- `linux-mediatek@lists.infradead.org`
-- `linux-arm-kernel@lists.infradead.org`
-- `linux-kernel@vger.kernel.org`
+- linux-pm@vger.kernel.org
+- devicetree@vger.kernel.org
+
+
+### maintainers
+
+To:
+- (mailing list only)
+
+Cc:
+- linux-kernel@vger.kernel.org
+
+
+### arm64-dts
+
+To:
+- Rob Herring <robh@kernel.org>
+- Krzysztof Kozlowski <krzk+dt@kernel.org>
+- Conor Dooley <conor+dt@kernel.org>
+- Matthias Brugger <matthias.bgg@gmail.com>
+- AngeloGioacchino Del Regno <angelogioacchino.delregno@collabora.com>
+
+Cc:
+- devicetree@vger.kernel.org
+- linux-kernel@vger.kernel.org
+- linux-arm-kernel@lists.infradead.org
+- linux-mediatek@lists.infradead.org
 
 ## git send-email setup
 
@@ -313,12 +606,12 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Verification on the current base
 
-- `scripts/series-lint` passes (22 series, 124 patches).
-- Kernel and DTB CI build passed after the rebase.
-- `checkpatch --strict` (with the CI ignores), `dt_binding_check` and
-  `dtbs_check` pass on this base; `mt6789-advan-x1.dtb` is clean.
-- Per-patch build (`bisect-build`, defaulting to `BASE`) passes for all 124
-  patches.
+- `scripts/series-lint` passes (23 series, 129 patches).
+- `checkpatch --strict` (with the CI ignores) passes on all 129 patches;
+  remaining strict CHECKs are the known pinctrl and clk items.
+- `dt_binding_check`, `dtbs_check` and the per-patch `bisect-build` have not
+  been rerun on the current 23-series/129-patch head; earlier results were
+  for the 22-series/124-patch snapshot.
 
 Authoring: `From:` and `Signed-off-by:` are
 `Diky Vinus <dikyvinus@gmail.com>`; existing files keep their copyrights.

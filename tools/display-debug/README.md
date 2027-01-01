@@ -96,6 +96,7 @@ the same pipeline when it looked correct.
 
 The final display rainbow-colour issue was a gamma LUT size bug, not a
 plane-format mismatch: advertising 512 gamma entries left the upper two
-12-bit banks unprogrammed. `display/0025` now selects the full 1024-entry LUT.
+12-bit banks unprogrammed. The MT6789 gamma node uses the
+`mediatek,mt8195-disp-gamma` fallback, which selects the full 1024-entry LUT.
 The sampler and early-boot hooks remain useful for checking plane formats
 and catching future colour regressions.

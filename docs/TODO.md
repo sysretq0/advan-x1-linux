@@ -1,7 +1,7 @@
 # Open work
 
-Snapshot: 2026-12-26, `rework/phase3-quirks`, base `a79543c10b20`.
-`series-lint` passes: 22 series, 124 patches, 33 of them display.
+Snapshot: 2027-01-01, `rework/foundation`, base `a79543c10b20`.
+`series-lint` passes: 23 series, 129 patches, 33 of them display.
 
 Tags: **[tree]** checked in the patches; **[docs]** carried over from older
 docs, not rechecked; **[report]** board result reported, not rerun here.

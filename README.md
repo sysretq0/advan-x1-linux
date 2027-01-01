@@ -11,7 +11,7 @@ This branch is based on mainline commit
 
 This repository is the distro-facing layer:
 
-- `patches/` - 22 self-contained MT6789 series, applied in the order listed
+- `patches/` - 23 self-contained MT6789 series, applied in the order listed
   in `patches/series`. Wave-1 series carry DT bindings and driver changes;
   all device-tree changes are in `arm64-dts`, which is applied last (wave 2).
   Multi-patch series have a cover letter and numbered patches; single-patch

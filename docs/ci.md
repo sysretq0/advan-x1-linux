@@ -1,11 +1,12 @@
 # CI
 
-Two GitHub Actions workflows:
+Three GitHub Actions workflows:
 
 | Workflow | Purpose |
 | :--- | :--- |
-| `kernel.yml` | build `Image` + board DTB + initramfs + FIT bundle, upload the boot artifact |
+| `bisect-build.yml` | apply the series one patch at a time and compile each step |
 | `checks.yml` | `scripts/series-lint`, apply the series, run `checkpatch --strict`, then `dtbs_check` every MediaTek board and `dt_binding_check` the bindings the series touches |
+| `kernel.yml` | build `Image` + board DTB + initramfs + FIT bundle, upload the boot artifact |
 
 ## Optimizations carried over from the older X1 CI
 
