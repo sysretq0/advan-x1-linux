@@ -25,6 +25,18 @@
 		reg = <0 0x40000000 2 0>;
 	};
 
+	panel_vdd18: regulator-1v8 {
+		compatible = "regulator-fixed";
+		regulator-name = "panel-vdd18";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		gpio = <&pio 150 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <5000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&panel_vdd18_pins>;
+	};
+
 	chosen {
 		stdout-path = "serial0";
 	};
@@ -1273,7 +1285,7 @@
 		pinctrl-names = "default";
 		pinctrl-0 = <&panel_pins>;
 		reset-gpios = <&pio 85 GPIO_ACTIVE_LOW>;
-		ldo18-gpios = <&pio 150 GPIO_ACTIVE_HIGH>;
+		vdd18-supply = <&panel_vdd18>;
 		vsp-supply = <&outp>;
 		vsn-supply = <&outn>;
 		backlight = <&backlight_lcd>;

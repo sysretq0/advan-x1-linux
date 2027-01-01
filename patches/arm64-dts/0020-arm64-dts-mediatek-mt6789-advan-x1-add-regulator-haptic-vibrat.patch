@@ -13,10 +13,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 14 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 63e186742..3e78964f7 100644
+index e3ed86b96..cd701d61e 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -106,6 +106,13 @@ backlight_lcd: backlight-lcd {
+@@ -43,6 +43,13 @@
  		num-interpolated-steps = <254>;
  		default-brightness-level = <200>;
  	};
@@ -30,7 +30,7 @@ index 63e186742..3e78964f7 100644
  };
  
  &pwrap {
-@@ -221,6 +228,13 @@ vusb {
+@@ -158,6 +165,13 @@
  				regulator-always-on;
  			};
  
@@ -47,4 +47,3 @@ index 63e186742..3e78964f7 100644
 
 -- 
 2.47.3
-

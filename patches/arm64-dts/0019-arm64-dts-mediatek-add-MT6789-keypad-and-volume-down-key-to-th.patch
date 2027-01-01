@@ -15,10 +15,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 17 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 25ab6d1ab..63e186742 100644
+index 531486d5b..e3ed86b96 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -456,6 +456,14 @@ &auxadc {
+@@ -393,6 +393,14 @@
  	status = "okay";
  };
  
@@ -34,10 +34,10 @@ index 25ab6d1ab..63e186742 100644
  	status = "okay";
  	clock-frequency = <400000>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index c72f86e3d..6902841be 100644
+index 8c762c70c..eab11fcd0 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -265,6 +265,15 @@ watchdog: watchdog@10007000 {
+@@ -281,6 +281,15 @@
  			#reset-cells = <1>;
  		};
  
@@ -56,4 +56,3 @@ index c72f86e3d..6902841be 100644
 
 -- 
 2.47.3
-

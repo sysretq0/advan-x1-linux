@@ -2,7 +2,6 @@ From 7cf56271558aeb0bf809379cf137b9ae83f50c71 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:41:05 +0000
 Subject: [PATCH 32/33] regulator: tps65132: sync enable GPIO state and poll
- for I2C wakeup
 
 The TI TPS65132 (and pin-compatible LCD bias regulators) powers down
 its I2C interface whenever both ENP and ENN enable GPIOs are low.  If
@@ -11,9 +10,6 @@ immediately before probe, devm_regulator_register() reads the voltage
 register before the I2C slave is awake and fails permanently with
 -ENXIO.
 
-- Wait 10-12 ms at probe entry so enable GPIOs asserted by pinctrl have
-  time to wake the TPS65132 I2C interface before regulator registration
-  reads TPS65132_REG_VPOS/VNEG.
 - Sync rpdata->ena_gpio_state from the actual hardware GPIO level in
   tps65132_of_parse_cb() instead of always assuming 0.
 - If a rail is still low and marked regulator-boot-on or
@@ -26,11 +22,11 @@ register before the I2C slave is awake and fails permanently with
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/regulator/tps65132-regulator.c | 40 ++++++++++++++++++++++++++
- 1 file changed, 40 insertions(+)
+ drivers/regulator/tps65132-regulator.c | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
 
 diff --git a/drivers/regulator/tps65132-regulator.c b/drivers/regulator/tps65132-regulator.c
-index 42388a170..a0403cae5 100644
+index 42388a170..6a50e9a49 100644
 --- a/drivers/regulator/tps65132-regulator.c
 +++ b/drivers/regulator/tps65132-regulator.c
 @@ -22,6 +22,7 @@
@@ -80,20 +76,6 @@ index 42388a170..a0403cae5 100644
  	rpdata->act_dis_gpiod = devm_fwnode_gpiod_get(tps->dev,
  						      of_fwnode_handle(np),
  						      "active-discharge",
-@@ -244,6 +277,13 @@ static int tps65132_probe(struct i2c_client *client)
- 	i2c_set_clientdata(client, tps);
- 	tps->dev = dev;
- 
-+	/*
-+	 * The TPS65132 I2C interface is disabled while both ENP and ENN are
-+	 * low. Give the internal bias and I2C interface time to settle in case
-+	 * pinctrl just asserted the enable GPIOs prior to probe.
-+	 */
-+	usleep_range(10000, 12000);
-+
- 	for (id = 0; id < TPS65132_MAX_REGULATORS; ++id) {
- 		config.regmap = rmap;
- 		config.dev = dev;
+
 -- 
 2.47.3
-

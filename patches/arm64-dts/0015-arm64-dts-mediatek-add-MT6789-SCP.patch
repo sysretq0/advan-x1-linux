@@ -10,19 +10,18 @@ regions in an override of that node, and enable the SCP on the Advan X1.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 130 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------------------------------------------------
- arch/arm64/boot/dts/mediatek/mt6789.dtsi | 33 +++++++++++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 130 +++++++++++------------
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         |  33 ++++++
  2 files changed, 98 insertions(+), 65 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index f9bf7cf1f..e5609c814 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -21,71 +21,6 @@
- 
- 	chosen {
+@@ -35,71 +35,6 @@
  		stdout-path = "serial0";
--	};
--
+ 	};
+ 
 -	reserved-memory {
 -		#address-cells = <2>;
 -		#size-cells = <2>;
@@ -86,10 +85,12 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
 -			reg = <0 0xe3200000 0 0xe00000>;
 -			no-map;
 -		};
- 	};
- 
+-	};
+-
  	backlight_lcd: backlight-lcd {
-@@ -366,6 +301,7 @@
+ 		compatible = "pwm-backlight";
+ 		pwms = <&disp_pwm0 0 39385>;
+@@ -378,6 +313,7 @@
  			output-high;
  		};
  	};
@@ -97,7 +98,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  };
  
  &uart0 {
-@@ -520,3 +456,67 @@
+@@ -532,3 +468,67 @@
  	};
  };
  
@@ -166,14 +167,13 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
 +	};
 +};
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index b08b33b6d..4b76e2a74 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -201,6 +201,22 @@
- 			     <GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH 0>,
- 			     <GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH 0>;
+@@ -203,6 +203,22 @@
  		clock-frequency = <13000000>;
-+	};
-+
+ 	};
+ 
 +	reserved_memory: reserved-memory {
 +		#address-cells = <2>;
 +		#size-cells = <2>;
@@ -188,10 +188,12 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
 +			reg = <0 0xbf800000 0 0x600000>;
 +			no-map;
 +		};
- 	};
- 
++	};
++
  	soc {
-@@ -874,5 +890,22 @@
+ 		compatible = "simple-bus";
+ 		#address-cells = <2>;
+@@ -879,5 +895,22 @@
  			clock-names = "apb", "smi", "gals0", "gals1";
  			power-domains = <&spm MT6789_POWER_DOMAIN_DISP>;
  		};
@@ -216,4 +218,4 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
  };
 
 -- 
-2.43.0
+2.47.3

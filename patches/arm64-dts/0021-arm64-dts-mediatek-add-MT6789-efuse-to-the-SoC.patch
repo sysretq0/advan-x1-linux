@@ -14,10 +14,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  1 file changed, 7 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 6902841be..52585ba78 100644
+index eab11fcd0..52b59d85c 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -445,6 +445,13 @@ auxadc: adc@11001000 {
+@@ -466,6 +466,13 @@
  			status = "disabled";
  		};
  
@@ -34,4 +34,3 @@ index 6902841be..52585ba78 100644
 
 -- 
 2.47.3
-

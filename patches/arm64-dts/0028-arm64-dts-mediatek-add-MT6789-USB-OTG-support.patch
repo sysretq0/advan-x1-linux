@@ -25,14 +25,15 @@ in usb/0001.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 15 +++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 33 +++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 15 +++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 33 ++++++++++++++++++++++++
  2 files changed, 48 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index e78c1a718..57a9258ae 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -1036,6 +1036,21 @@
+@@ -1064,6 +1064,21 @@
  	status = "okay";
  };
  
@@ -55,6 +56,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  	status = "okay";
  };
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index c56daa2e2..32d58dfc6 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -9,6 +9,7 @@
@@ -65,7 +67,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
  #include <dt-bindings/power/mediatek,mt6789-power.h>
  #include <dt-bindings/reset/mt6789-resets.h>
  
-@@ -623,6 +624,20 @@
+@@ -628,6 +629,20 @@
  			status = "disabled";
  		};
  
@@ -86,7 +88,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
  		imp_iic_wrap_w: clock-controller@11e02000 {
  			compatible = "mediatek,mt6789-imp_iic_wrap_w";
  			reg = <0 0x11e02000 0 0x1000>;
-@@ -641,6 +656,24 @@
+@@ -646,6 +661,24 @@
  			#clock-cells = <1>;
  		};
  
@@ -111,5 +113,6 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
  		mipi_tx0: dsi-phy@11f60000 {
  			compatible = "mediatek,mt6789-mipi-tx";
  			reg = <0 0x11f60000 0 0x1000>;
+
 -- 
 2.47.3

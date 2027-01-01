@@ -79,18 +79,18 @@ Diky Vinus (33):
   regulator: tps65132: sync enable GPIO state and poll for I2C wakeup
   mailbox: mediatek: add MT6789 GCE platform data
 
- .../bindings/arm/mediatek/mediatek,mmsys.yaml      |   1 +
+  .../bindings/arm/mediatek/mediatek,mmsys.yaml      |   1 +
  .../bindings/display/mediatek/mediatek,aal.yaml    |   1 +
  .../bindings/display/mediatek/mediatek,ccorr.yaml  |   1 +
  .../bindings/display/mediatek/mediatek,color.yaml  |   1 +
  .../bindings/display/mediatek/mediatek,dither.yaml |   1 +
- .../bindings/display/mediatek/mediatek,dsc.yaml    |   1 +
+ .../bindings/display/mediatek/mediatek,dsc.yaml    |   4 +-
  .../bindings/display/mediatek/mediatek,dsi.yaml    |   1 +
  .../bindings/display/mediatek/mediatek,gamma.yaml  |   1 +
  .../bindings/display/mediatek/mediatek,ovl.yaml    |   1 +
  .../display/mediatek/mediatek,postmask.yaml        |   4 +
  .../bindings/display/mediatek/mediatek,rdma.yaml   |   1 +
- .../bindings/display/panel/chipone,icnl9922c.yaml  |  76 +++
+ .../bindings/display/panel/chipone,icnl9922c.yaml  |  75 +++
  .../devicetree/bindings/i2c/i2c-mt65xx.yaml        |   1 +
  .../devicetree/bindings/iommu/mediatek,iommu.yaml  |   1 +
  .../bindings/mailbox/mediatek,gce-mailbox.yaml     |   1 +
@@ -99,20 +99,20 @@ Diky Vinus (33):
  .../devicetree/bindings/phy/mediatek,dsi-phy.yaml  |   1 +
  .../devicetree/bindings/pwm/mediatek,pwm-disp.yaml |   1 +
  .../bindings/soc/mediatek/mediatek,mutex.yaml      |   1 +
- drivers/clk/mediatek/Kconfig                       |  41 ++
- drivers/clk/mediatek/Makefile                      |   6 +
- drivers/clk/mediatek/clk-mt6789-mm.c               |  89 ++++
+ drivers/clk/mediatek/Kconfig                       |  10 +
+ drivers/clk/mediatek/Makefile                      |   1 +
+ drivers/clk/mediatek/clk-mt6789-mm.c               |  91 ++++
  drivers/gpu/drm/mediatek/Kconfig                   |   1 +
  drivers/gpu/drm/mediatek/mtk_crtc.c                |  25 +-
  drivers/gpu/drm/mediatek/mtk_ddp_comp.c            | 195 ++++++-
  drivers/gpu/drm/mediatek/mtk_ddp_comp.h            |  19 +
  drivers/gpu/drm/mediatek/mtk_disp_drv.h            |   1 +
  drivers/gpu/drm/mediatek/mtk_disp_rdma.c           |   8 +
- drivers/gpu/drm/mediatek/mtk_drm_drv.c             |  47 +-
- drivers/gpu/drm/mediatek/mtk_dsi.c                 | 223 ++++++--
+ drivers/gpu/drm/mediatek/mtk_drm_drv.c             |  41 +-
+ drivers/gpu/drm/mediatek/mtk_dsi.c                 | 224 ++++++--
  drivers/gpu/drm/panel/Kconfig                      |  12 +
  drivers/gpu/drm/panel/Makefile                     |   1 +
- drivers/gpu/drm/panel/panel-chipone-icnl9922c.c    | 584 +++++++++++++++++++++
+ drivers/gpu/drm/panel/panel-chipone-icnl9922c.c    | 590 +++++++++++++++++++++
  drivers/i2c/busses/i2c-mt65xx.c                    |  16 +-
  drivers/iommu/mtk_iommu.c                          |  43 +-
  drivers/mailbox/mtk-cmdq-mailbox.c                 |   8 +
@@ -121,13 +121,13 @@ Diky Vinus (33):
  drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c     | 189 +++++++
  drivers/phy/mediatek/phy-mtk-mipi-dsi.c            |   1 +
  drivers/phy/mediatek/phy-mtk-mipi-dsi.h            |   1 +
- drivers/regulator/tps65132-regulator.c             |  45 ++
- drivers/soc/mediatek/mt6789-mmsys.h                | 180 +++++++
+ drivers/regulator/tps65132-regulator.c             |  33 ++
+ drivers/soc/mediatek/mt6789-mmsys.h                | 141 +++++
  drivers/soc/mediatek/mtk-mmsys.c                   |  10 +
- drivers/soc/mediatek/mtk-mutex.c                   |  72 +++
+ drivers/soc/mediatek/mtk-mutex.c                   |  74 +++
  include/dt-bindings/gce/mt6789-gce.h               | 121 +++++
  include/dt-bindings/memory/mt6789-larb-port.h      |  34 ++
- 48 files changed, 2142 insertions(+), 91 deletions(-)
+ 48 files changed, 2060 insertions(+), 93 deletions(-)
 
 -- 
 2.43.0

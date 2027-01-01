@@ -10,15 +10,15 @@ reset line, the 1.8 V LDO enable, both bias rails and the backlight.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/display/panel/chipone,icnl9922c.yaml  | 76 ++++++++++++++++++++++
- 1 file changed, 76 insertions(+)
+ .../bindings/display/panel/chipone,icnl9922c.yaml  | 75 ++++++++++++++++++++++
+ 1 file changed, 75 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml b/Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
 new file mode 100644
-index 000000000..0ce61dbcb
+index 000000000..e359f7b80
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,75 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -51,9 +51,8 @@ index 000000000..0ce61dbcb
 +  vsn-supply:
 +    description: Negative bias supply (VNEG) of the panel
 +
-+  ldo18-gpios:
-+    maxItems: 1
-+    description: GPIO controlling the 1.8V LDO of the panel
++  vdd18-supply:
++    description: 1.8 V logic supply of the panel
 +
 +  reset-gpios:
 +    maxItems: 1
@@ -83,7 +82,7 @@ index 000000000..0ce61dbcb
 +            reg = <0>;
 +            vsp-supply = <&vpos>;
 +            vsn-supply = <&vneg>;
-+            ldo18-gpios = <&pio 150 GPIO_ACTIVE_HIGH>;
++            vdd18-supply = <&panel_vdd18>;
 +            reset-gpios = <&pio 85 GPIO_ACTIVE_LOW>;
 +            backlight = <&backlight_lcd>;
 +            port {
@@ -98,4 +97,3 @@ index 000000000..0ce61dbcb
 
 -- 
 2.47.3
-

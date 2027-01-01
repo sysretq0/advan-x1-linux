@@ -18,10 +18,10 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  2 files changed, 15 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 4c061d59d..e46c5da22 100644
+index 06bead6b7..f486be9ed 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -330,6 +330,10 @@ vaud28 {
+@@ -267,6 +267,10 @@
  		rtc {
  			compatible = "mediatek,mt6366-rtc", "mediatek,mt6358-rtc";
  		};
@@ -32,7 +32,7 @@ index 4c061d59d..e46c5da22 100644
  	};
  };
  
-@@ -431,6 +435,9 @@ &disp_pwm0 {
+@@ -368,6 +372,9 @@
  	status = "okay";
  };
  
@@ -43,10 +43,10 @@ index 4c061d59d..e46c5da22 100644
  	status = "okay";
  	clock-frequency = <400000>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 98359fbc6..40c687961 100644
+index a0d22d4f5..ac441b42a 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -427,6 +427,14 @@ mfgcfg: clock-controller@13fbf000 {
+@@ -448,6 +448,14 @@
  			#clock-cells = <1>;
  		};
  
@@ -64,4 +64,3 @@ index 98359fbc6..40c687961 100644
 
 -- 
 2.47.3
-

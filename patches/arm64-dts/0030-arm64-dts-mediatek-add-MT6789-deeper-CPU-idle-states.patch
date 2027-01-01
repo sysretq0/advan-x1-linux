@@ -17,10 +17,11 @@ previous patch.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789.dtsi | 69 ++++++++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi | 77 ++++++++++++++++++++++++++++----
  1 file changed, 69 insertions(+), 8 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index ea0340b46..c8009a7c2 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 @@ -32,7 +32,9 @@
@@ -163,5 +164,6 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
  		};
  
  	};
+
 -- 
 2.47.3

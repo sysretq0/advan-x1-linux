@@ -17,11 +17,10 @@ stays uninitialized.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/gpu/drm/panel/Kconfig                 |  12 +
- drivers/gpu/drm/panel/Makefile                |   1 +
- .../gpu/drm/panel/panel-chipone-icnl9922c.c   | 584 ++++++++++++++++++
- 3 files changed, 597 insertions(+)
- create mode 100644 drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
+ drivers/gpu/drm/panel/Kconfig                   |  12 +
+ drivers/gpu/drm/panel/Makefile                  |   1 +
+ drivers/gpu/drm/panel/panel-chipone-icnl9922c.c | 590 ++++++++++++++++++++++++
+ 3 files changed, 603 insertions(+)
 
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
 index 40d186d41..6792e5088 100644
@@ -60,10 +59,10 @@ index 964d7c889..fdc302684 100644
  obj-$(CONFIG_DRM_PANEL_LVDS) += panel-lvds.o
 diff --git a/drivers/gpu/drm/panel/panel-chipone-icnl9922c.c b/drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
 new file mode 100644
-index 000000000..e01afbf80
+index 000000000..07acd717f
 --- /dev/null
 +++ b/drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
-@@ -0,0 +1,584 @@
+@@ -0,0 +1,590 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Chipone ICNL9922C MIPI-DSI panel driver
@@ -92,9 +91,9 @@ index 000000000..e01afbf80
 +struct icnl9922c_panel {
 +	struct drm_panel panel;
 +	struct mipi_dsi_device *dsi;
++	struct regulator *vdd18;
 +	struct regulator *vsp;
 +	struct regulator *vsn;
-+	struct gpio_desc *ldo18_gpio;
 +	struct gpio_desc *reset_gpio;
 +};
 +
@@ -441,9 +440,12 @@ index 000000000..e01afbf80
 +	struct device *dev = &ctx->dsi->dev;
 +	int ret;
 +
-+	if (ctx->ldo18_gpio) {
-+		gpiod_set_value_cansleep(ctx->ldo18_gpio, 1);
-+		usleep_range(5000, 10000);
++	if (ctx->vdd18) {
++		ret = regulator_enable(ctx->vdd18);
++		if (ret) {
++			dev_err(dev, "Failed to enable vdd18 regulator: %d\n", ret);
++			return ret;
++		}
 +	}
 +
 +	if (ctx->vsp) {
@@ -491,8 +493,8 @@ index 000000000..e01afbf80
 +	if (ctx->vsp)
 +		regulator_disable(ctx->vsp);
 +err_vsp:
-+	if (ctx->ldo18_gpio)
-+		gpiod_set_value_cansleep(ctx->ldo18_gpio, 0);
++	if (ctx->vdd18)
++		regulator_disable(ctx->vdd18);
 +	return ret;
 +}
 +
@@ -521,8 +523,8 @@ index 000000000..e01afbf80
 +		usleep_range(5000, 10000);
 +	}
 +
-+	if (ctx->ldo18_gpio)
-+		gpiod_set_value_cansleep(ctx->ldo18_gpio, 0);
++	if (ctx->vdd18)
++		regulator_disable(ctx->vdd18);
 +
 +	return dsi_ctx.accum_err;
 +}
@@ -569,6 +571,14 @@ index 000000000..e01afbf80
 +	ctx->dsi = dsi;
 +	mipi_dsi_set_drvdata(dsi, ctx);
 +
++	ctx->vdd18 = devm_regulator_get_optional(dev, "vdd18");
++	if (IS_ERR(ctx->vdd18)) {
++		if (PTR_ERR(ctx->vdd18) != -ENODEV)
++			return dev_err_probe(dev, PTR_ERR(ctx->vdd18),
++					     "Failed to get vdd18 regulator\n");
++		ctx->vdd18 = NULL;
++	}
++
 +	ctx->vsp = devm_regulator_get_optional(dev, "vsp");
 +	if (IS_ERR(ctx->vsp)) {
 +		if (PTR_ERR(ctx->vsp) != -ENODEV)
@@ -584,11 +594,6 @@ index 000000000..e01afbf80
 +					     "Failed to get vsn regulator\n");
 +		ctx->vsn = NULL;
 +	}
-+
-+	ctx->ldo18_gpio = devm_gpiod_get_optional(dev, "ldo18", GPIOD_OUT_LOW);
-+	if (IS_ERR(ctx->ldo18_gpio))
-+		return dev_err_probe(dev, PTR_ERR(ctx->ldo18_gpio),
-+				     "Failed to get ldo18-gpios\n");
 +
 +	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
 +	if (IS_ERR(ctx->reset_gpio))
@@ -648,6 +653,6 @@ index 000000000..e01afbf80
 +MODULE_AUTHOR("Diky Vinus <dikyvinus@gmail.com>");
 +MODULE_DESCRIPTION("Chipone ICNL9922C MIPI-DSI panel driver");
 +MODULE_LICENSE("GPL");
+
 -- 
 2.47.3
-

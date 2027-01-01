@@ -2,7 +2,6 @@ From aabda3cd4d81058923458a7cf117fe7dfcc54c06 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
 Subject: [PATCH 14/30] arm64: dts: mediatek: advan-x1: add ICNL9922C
- touchscreen
 
 Enable the Chipone ICNL9922C touchscreen on SPI0 of the Advan X1
 board, including its SPI and touch pinctrl states, reset/interrupt
@@ -11,15 +10,15 @@ wiring, panel link and firmware name.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 36 +++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi      |  1 +
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 36 ++++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         |  1 +
  2 files changed, 37 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index a5be8b79e..0083fbe7a 100644
+index 84ee1cb47..f9bf7cf1f 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -344,6 +344,7 @@ pins {
+@@ -356,6 +356,7 @@
  			bias-pull-up;
  		};
  	};
@@ -27,7 +26,7 @@ index a5be8b79e..0083fbe7a 100644
  	spi0_pins: spi0-pins {
  		pins-bus {
  			pinmux = <PINMUX_GPIO30__FUNC_SPI0_CLK>,
-@@ -353,6 +354,18 @@ pins-bus {
+@@ -365,6 +366,18 @@
  			bias-disable;
  		};
  	};
@@ -46,7 +45,7 @@ index a5be8b79e..0083fbe7a 100644
  };
  
  &uart0 {
-@@ -360,6 +373,29 @@ &uart0 {
+@@ -372,6 +385,29 @@
  	pinctrl-0 = <&uart0_pins>;
  };
  
@@ -77,10 +76,10 @@ index a5be8b79e..0083fbe7a 100644
  	vcc-supply = <&mt6366_vemc_reg>;
  	status = "okay";
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-index 3925b9406..53e7ace5b 100644
+index aec4b0602..b08b33b6d 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -440,6 +440,7 @@ spi0: spi@1100a000 {
+@@ -445,6 +445,7 @@
  			mediatek,pad-select = <0>;
  			status = "disabled";
  		};
@@ -88,6 +87,6 @@ index 3925b9406..53e7ace5b 100644
  		uart0: serial@11002000 {
  			compatible = "mediatek,mt6577-uart";
  			reg = <0 0x11002000 0 0x1000>;
+
 -- 
 2.47.3
-

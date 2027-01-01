@@ -10,13 +10,14 @@ AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
  arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 24 ++++++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi | 15 +++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 15 +++++++++++++++
  2 files changed, 39 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index e5609c814..06bead6b7 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-@@ -302,6 +302,21 @@
+@@ -314,6 +314,21 @@
  		};
  	};
  
@@ -38,7 +39,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  };
  
  &uart0 {
-@@ -460,6 +475,15 @@
+@@ -472,6 +487,15 @@
  	status = "okay";
  };
  
@@ -55,9 +56,10 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  	/*
  	 * Bootloader ramoops window. The layout below (0xe0000 at
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 4b76e2a74..a0d22d4f5 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -907,5 +907,20 @@
+@@ -912,5 +912,20 @@
  			status = "disabled";
  		};
  
@@ -81,4 +83,3 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
 
 -- 
 2.47.3
-

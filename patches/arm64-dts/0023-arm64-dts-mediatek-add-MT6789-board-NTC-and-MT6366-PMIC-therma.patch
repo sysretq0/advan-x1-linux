@@ -2,7 +2,6 @@ From 1abc0b55562d53d695407366f06e75fcb9fc854b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
 Subject: [PATCH 23/30] arm64: dts: mediatek: add MT6789 board NTC and MT6366
- PMIC thermal sensors
 
 Wire board NTC channels 0 and 1 to generic-adc-thermal sensors and
 thermal zones, describe the MT6366 PMIC thermal sensor, and connect the
@@ -12,11 +11,11 @@ zones.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../boot/dts/mediatek/mt6789-advan-x1.dts     | 182 ++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 182 +++++++++++++++++++++++
  1 file changed, 182 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
-index 786f5ea67..ca36bf5ab 100644
+index 82bcf7958..07fb287e5 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -5,6 +5,7 @@
@@ -27,7 +26,7 @@ index 786f5ea67..ca36bf5ab 100644
  #include <dt-bindings/input/input.h>
  #include <dt-bindings/interrupt-controller/irq.h>
  #include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
-@@ -106,6 +107,7 @@ backlight_lcd: backlight-lcd {
+@@ -43,6 +44,7 @@
  		num-interpolated-steps = <254>;
  		default-brightness-level = <200>;
  	};
@@ -35,7 +34,7 @@ index 786f5ea67..ca36bf5ab 100644
  	vibrator {
  		compatible = "regulator-haptic";
  		haptic-supply = <&mt6366_vibr_reg>;
-@@ -113,6 +115,185 @@ vibrator {
+@@ -50,6 +52,185 @@
  		max-microvolt = <3300000>;
  	};
  
@@ -221,7 +220,7 @@ index 786f5ea67..ca36bf5ab 100644
  };
  
  &pwrap {
-@@ -364,6 +545,7 @@ mt6366_thermal_efuse: thermal-cali@40 {
+@@ -301,6 +482,7 @@
  				};
  			};
  		};
@@ -229,6 +228,6 @@ index 786f5ea67..ca36bf5ab 100644
  		keys {
  			compatible = "mediatek,mt6366-keys", "mediatek,mt6358-keys";
  			mediatek,long-press-mode = <1>;
+
 -- 
 2.47.3
-

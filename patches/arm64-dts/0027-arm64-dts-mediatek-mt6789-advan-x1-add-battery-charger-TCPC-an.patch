@@ -13,11 +13,12 @@ role-switch graph.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 128 ++++++++++++++++++++
- arch/arm64/boot/dts/mediatek/mt6789.dtsi         | 28 ++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts | 128 +++++++++++++++++++++++
+ arch/arm64/boot/dts/mediatek/mt6789.dtsi         |  28 +++++
  2 files changed, 156 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
+index c44cb9206..e78c1a718 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts
 @@ -13,6 +13,7 @@
@@ -28,7 +29,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  #include "mt6789.dtsi"
  
  / {
-@@ -28,6 +29,15 @@
+@@ -40,6 +41,15 @@
  		stdout-path = "serial0";
  	};
  
@@ -44,7 +45,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  	backlight_lcd: backlight-lcd {
  		compatible = "pwm-backlight";
  		pwms = <&disp_pwm0 0 39385>;
-@@ -904,6 +914,40 @@
+@@ -932,6 +942,40 @@
  };
  
  &pio {
@@ -85,7 +86,7 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  	uart0_pins: uart0-pins {
  		pins {
  			pinmux = <PINMUX_GPIO28__FUNC_URXD0>,
-@@ -1012,6 +1056,90 @@
+@@ -1040,6 +1084,90 @@
  	status = "okay";
  };
  
@@ -177,9 +178,10 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts b/arch/arm64/boot/
  	status = "okay";
  	clock-frequency = <400000>;
 diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index 3e18fade5..c56daa2e2 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
-@@ -550,6 +550,34 @@
+@@ -555,6 +555,34 @@
  			status = "disabled";
  		};
  
@@ -214,5 +216,6 @@ diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/medi
  		i2c6: i2c@1101a000 {
  			compatible = "mediatek,mt6789-i2c", "mediatek,mt8188-i2c";
  			reg = <0 0x1101a000 0 0x1000>,
+
 -- 
 2.47.3

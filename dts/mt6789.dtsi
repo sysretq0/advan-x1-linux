@@ -462,8 +462,13 @@
 				pins-panel {
 					pinmux = <PINMUX_GPIO85__FUNC_GPIO85>,
 						 <PINMUX_GPIO108__FUNC_GPIO108>,
-						 <PINMUX_GPIO109__FUNC_GPIO109>,
-						 <PINMUX_GPIO150__FUNC_GPIO150>;
+						 <PINMUX_GPIO109__FUNC_GPIO109>;
+				};
+			};
+
+			panel_vdd18_pins: panel-vdd18-pins {
+				pins-vdd18 {
+					pinmux = <PINMUX_GPIO150__FUNC_GPIO150>;
 				};
 			};
 		};
