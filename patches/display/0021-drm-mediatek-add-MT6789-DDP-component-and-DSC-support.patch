@@ -1,7 +1,7 @@
 From 64897a8c76744c2ead8c99aa7a7df28fc34a19ef Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:34:37 +0000
-Subject: [PATCH 23/33] drm/mediatek: add MT6789 DDP component and DSC support
+Subject: [PATCH 21/30] drm/mediatek: add MT6789 DDP component and DSC support
 
 Add MT6789 DDP component support and program the MT6789 hardware
 DSC encoder (picture/slice geometry, chunk and buffer sizes, mode,
@@ -22,7 +22,7 @@ Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
  3 files changed, 219 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
-index 04d13bbab..ecdb2d1f7 100644
+index ed0e2c2f8..ca9b2877a 100644
 --- a/drivers/gpu/drm/mediatek/mtk_crtc.c
 +++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
 @@ -348,6 +348,7 @@ static int mtk_crtc_ddp_hw_init(struct mtk_crtc *mtk_crtc)
@@ -346,5 +346,6 @@ index 3f3d43f43..fd51bae1e 100644
  				   struct drm_crtc_state *state)
  {
 
+
 -- 
-2.43.0
+2.47.3

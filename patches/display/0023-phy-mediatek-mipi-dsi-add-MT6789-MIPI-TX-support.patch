@@ -1,7 +1,7 @@
 From 1ea188387e2db578213e26731c566fb6494d9f8d Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Fri, 25 Dec 2026 21:35:46 +0000
-Subject: [PATCH 25/33] phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
+Subject: [PATCH 23/30] phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
 
 Add the MT6789 MIPI-TX DSI PHY driver data and clock tree with its PLL
 programming.  Use clk prepare/unprepare callbacks so the programming
@@ -17,12 +17,11 @@ enable spinlock and reports "scheduling while atomic".
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/phy/mediatek/Makefile                 |   1 +
- .../phy/mediatek/phy-mtk-mipi-dsi-mt6789.c    | 189 ++++++++++++++++++
- drivers/phy/mediatek/phy-mtk-mipi-dsi.c       |   1 +
- drivers/phy/mediatek/phy-mtk-mipi-dsi.h       |   1 +
+ drivers/phy/mediatek/Makefile                  |   1 +
+ drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c | 189 +++++++++++++++++++++++++
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.c        |   1 +
+ drivers/phy/mediatek/phy-mtk-mipi-dsi.h        |   1 +
  4 files changed, 192 insertions(+)
- create mode 100644 drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 
 diff --git a/drivers/phy/mediatek/Makefile b/drivers/phy/mediatek/Makefile
 index 7e984c7cf..6f4c23ff9 100644
@@ -253,6 +252,7 @@ index e6f967078..e03a08515 100644
  extern const struct mtk_mipitx_data mt8173_mipitx_data;
  extern const struct mtk_mipitx_data mt8183_mipitx_data;
  extern const struct mtk_mipitx_data mt8196_mipitx_data;
+
+
 -- 
 2.47.3
-

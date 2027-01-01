@@ -1,7 +1,7 @@
 From 265d217148a3d960596fc884deb2f6c5614c25e3 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 08/33] soc: mediatek: mmsys: add MT6789 support
+Subject: [PATCH 08/30] soc: mediatek: mmsys: add MT6789 support
 
 Add the MT6789 routing table and driver data. The table describes
 the main display path OVL0 -> RDMA0 -> COLOR0 -> CCORR -> AAL0 ->
@@ -14,20 +14,30 @@ the DSC output, and DISP_OVL_CON has the blend bit set. Expose the
 MMSYS software reset bank at 0x160 so display consumers can reset
 their blocks through the mmsys reset controller.
 
+On MediaTek MT6789, cold power-on of MT6789_POWER_DOMAIN_DISP after
+s2idle system suspend resets MMSYS registers to 0x0, wiping
+bootloader-initialized state that stayed intact across runtime DPMS
+cycles.
+
+Restore MMSYS_MISC (0x0f0 OVL0/OVL0_2L RDMA ultra select),
+MMSYS_SODI_REQ_MASK (0x0f4 RDMA0 PD mode) and MMSYS_EMI_REQ_CTL
+(0x0f8 RDMA0 DVFS halt mask and WDMA0 urgent ctl) matching the
+downstream mt6789_mtk_sodi_config() whenever OVL0 -> RDMA0 is
+connected.
+
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- drivers/soc/mediatek/mt6789-mmsys.h | 119 ++++++++++++++++++++++++++++
+ drivers/soc/mediatek/mt6789-mmsys.h | 141 ++++++++++++++++++++++++++++++++++++
  drivers/soc/mediatek/mtk-mmsys.c    |  10 +++
- 2 files changed, 129 insertions(+)
- create mode 100644 drivers/soc/mediatek/mt6789-mmsys.h
+ 2 files changed, 151 insertions(+)
 
 diff --git a/drivers/soc/mediatek/mt6789-mmsys.h b/drivers/soc/mediatek/mt6789-mmsys.h
 new file mode 100644
-index 000000000..0a16b2407
+index 000000000..ff5d98d28
 --- /dev/null
 +++ b/drivers/soc/mediatek/mt6789-mmsys.h
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,141 @@
 +/* SPDX-License-Identifier: GPL-2.0-only */
 +
 +#ifndef __SOC_MEDIATEK_MT6789_MMSYS_H
@@ -37,6 +47,19 @@ index 000000000..0a16b2407
 +
 +/* MMSYS reset and routing registers */
 +#define MT6789_MMSYS_SW0_RST_B			0x160
++
++#define MT6789_MMSYS_MISC				0x0F0
++#define MT6789_OVL_RDMA_ULTRA_SEL_MASK			(GENMASK(7, 6) | GENMASK(3, 2))
++
++#define MT6789_MMSYS_SODI_REQ_MASK			0x0F4
++#define MT6789_SODI_REQ_RDMA0_MASK			(GENMASK(13, 12) | GENMASK(9, 8))
++#define MT6789_SODI_REQ_RDMA0_PD_EN			(BIT(12) | BIT(8))
++
++#define MT6789_MMSYS_EMI_REQ_CTL			0x0F8
++#define MT6789_EMI_REQ_CTL_MASK				(BIT(22) | BIT(18) | \
++							 BIT(10) | BIT(9) | \
++							 BIT(1) | BIT(0))
++#define MT6789_EMI_REQ_CTL_RDMA0_EN			(BIT(18) | BIT(1))
 +#define MT6789_DISP_OVL_CON			0xf04
 +#define MT6789_DISP_OVL0_MOUT_EN		0xf18
 +#define MT6789_DISP_OVL0_2L_MOUT_EN		0xf14
@@ -116,6 +139,15 @@ index 000000000..0a16b2407
 +	MMSYS_ROUTE(OVL, 0, RDMA, 0,
 +		    MT6789_DISP_OVL_CON, MT6789_OVL0_CON_MASK,
 +		    MT6789_OVL0_GO_BLEND),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_MMSYS_MISC, MT6789_OVL_RDMA_ULTRA_SEL_MASK,
++		    0),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_MMSYS_SODI_REQ_MASK, MT6789_SODI_REQ_RDMA0_MASK,
++		    MT6789_SODI_REQ_RDMA0_PD_EN),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0,
++		    MT6789_MMSYS_EMI_REQ_CTL, MT6789_EMI_REQ_CTL_MASK,
++		    MT6789_EMI_REQ_CTL_RDMA0_EN),
 +	/* main path: RDMA0 -> COLOR0 or DSI0 */
 +	MMSYS_ROUTE(RDMA, 0, COLOR, 0,
 +		    MT6789_DISP_RDMA0_RSZ0_SOUT_SEL,
@@ -182,6 +214,7 @@ index bfcd93830..0c53d4a84 100644
  	{ .compatible = "mediatek,mt8186-mmsys", .data = &mt8186_mmsys_driver_data },
  	{ .compatible = "mediatek,mt8188-vdosys0", .data = &mt8188_vdosys0_driver_data },
  	{ .compatible = "mediatek,mt8188-vdosys1", .data = &mt8188_vdosys1_driver_data },
+
+
 -- 
 2.47.3
-

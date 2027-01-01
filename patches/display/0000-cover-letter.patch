@@ -1,7 +1,7 @@
 From 4318d4e8b00ca6a747162674a9c74ec50912b9ef Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/33] drm/mediatek: add MT6789 display support
+Subject: [PATCH 00/30] drm/mediatek: add MT6789 display support
 
 Add display support for the MediaTek MT6789 SoC used on the Advan X1.
 
@@ -44,7 +44,7 @@ tool.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 
-Diky Vinus (33):
+Diky Vinus (30):
   soc: mediatek: mutex: defer when mutex device is not probed yet
   drm/mediatek: defer probe until disp-mutex device is bound
   i2c: mt65xx: avoid looking up child vbus-supply as bus regulator
@@ -53,10 +53,8 @@ Diky Vinus (33):
   dt-bindings: soc: mediatek: mmsys: add MT6789 compatible
   clk: mediatek: add MT6789 mmsys clock driver
   soc: mediatek: mmsys: add MT6789 support
-  soc: mediatek: mmsys: restore MT6789 SODI and EMI configuration
   dt-bindings: soc: mediatek: mutex: add MT6789 compatible
   soc: mediatek: mutex: add MT6789 display mutex support
-  soc: mediatek: mutex: restore MT6789 DSI0 mutex module bit
   dt-bindings: display: mediatek: add MT6789 DDP compatibles
   dt-bindings: display: mediatek: dsi: add MT6789 compatible
   dt-bindings: display: panel: add Chipone ICNL9922C
@@ -72,14 +70,13 @@ Diky Vinus (33):
   phy: mediatek: mipi-dsi: add MT6789 MIPI-TX support
   drm/panel: add Chipone ICNL9922C panel driver
   drm/mediatek: dsi: add MT6789 DSI and DSC support
-  drm/mediatek: dsi: fix MT6789 runtime PM and suspend/resume sequence
   memory: mtk-smi: add MT6789 SMI support
   memory: mtk-smi: support MT6789 2x1 SMI sub-commons
   iommu: mediatek: add MT6789 display IOMMU support
-  regulator: tps65132: sync enable GPIO state and poll for I2C wakeup
+  regulator: tps65132: sync enable GPIO state and poll
   mailbox: mediatek: add MT6789 GCE platform data
 
-  .../bindings/arm/mediatek/mediatek,mmsys.yaml      |   1 +
+ .../bindings/arm/mediatek/mediatek,mmsys.yaml      |   1 +
  .../bindings/display/mediatek/mediatek,aal.yaml    |   1 +
  .../bindings/display/mediatek/mediatek,ccorr.yaml  |   1 +
  .../bindings/display/mediatek/mediatek,color.yaml  |   1 +

@@ -1,7 +1,7 @@
 From ba87c9c884577bb66840fd1cdccb7c5cd1a01d4c Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:24 +0700
-Subject: [PATCH 22/33] drm/mediatek: add MT6789 mmsys and DDP main path
+Subject: [PATCH 20/30] drm/mediatek: add MT6789 mmsys and DDP main path
 
 Add the MT6789 mmsys driver data and OF match, and the MT6789 DDP
 component compatible matches (AAL, CCORR, COLOR, GAMMA, MUTEX, OVL,
@@ -117,6 +117,7 @@ index 8ad97d18e..b5762f674 100644
  	{ .compatible = "mediatek,mt8167-dsi",
  	  .data = (void *)MTK_DSI },
  	{ .compatible = "mediatek,mt8167-dpi",
+
+
 -- 
 2.47.3
-
