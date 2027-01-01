@@ -15,11 +15,11 @@ existing SoCs keep the sys/tmr validation.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- .../bindings/soc/mediatek/mediatek,pwrap.yaml      | 39 +++++++++++++++++++---
- 1 file changed, 35 insertions(+), 4 deletions(-)
+ .../bindings/soc/mediatek/mediatek,pwrap.yaml      | 40 +++++++++++++++++++---
+ 1 file changed, 36 insertions(+), 4 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
-index 6546eed21..74047b5ad 100644
+index 6546eed21..f3730d690 100644
 --- a/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
 +++ b/Documentation/devicetree/bindings/soc/mediatek/mediatek,pwrap.yaml
 @@ -34,6 +34,7 @@ properties:
@@ -51,7 +51,7 @@ index 6546eed21..74047b5ad 100644
  
    resets:
      minItems: 1
-@@ -121,6 +122,36 @@ dependentRequired:
+@@ -121,6 +122,37 @@ dependentRequired:
    resets: [reset-names]
  
  allOf:
@@ -79,6 +79,7 @@ index 6546eed21..74047b5ad 100644
 +        clocks:
 +          maxItems: 4
 +        clock-names:
++          minItems: 2
 +          items:
 +            - const: spi
 +            - const: wrap
