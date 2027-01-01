@@ -17,6 +17,7 @@ no-op on components without bgclr support, so this is deterministic
 regardless of reset state and does not change pipelines where the
 head select bit already resets to internal.
 
+Fixes: 412b1e463ec3 ("drm/mediatek: add ovl0/ovl_2l0 usecase")
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---

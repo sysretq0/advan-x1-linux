@@ -14,6 +14,7 @@ Track whether a valid domain state has been saved during
 mtk_iommu_runtime_suspend() via an explicit reg->saved flag instead of
 testing reg->wr_len_ctrl.
 
+Fixes: d7127de15eba ("iommu/mediatek: Backup/restore regsiters for multi banks")
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---

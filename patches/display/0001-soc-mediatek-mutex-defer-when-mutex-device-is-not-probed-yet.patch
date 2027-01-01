@@ -12,6 +12,7 @@ NULL pointer dereference.
 
 Return ERR_PTR(-EPROBE_DEFER) if dev_get_drvdata(dev) is NULL.
 
+Fixes: 119f5173628a ("drm/mediatek: Add DRM Driver for Mediatek SoC MT8173.")
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---

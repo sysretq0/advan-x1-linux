@@ -14,6 +14,7 @@ so the component master only binds once disp-mutex is ready, and guard
 mtk_drm_bind() the same way without dropping private->mutex_node on
 -EPROBE_DEFER.
 
+Fixes: 1ef7ed48356c ("drm/mediatek: Modify mediatek-drm for mt8195 multi mmsys support")
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---

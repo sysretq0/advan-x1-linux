@@ -15,6 +15,7 @@ This makes the sparse MT6789 register map safe: it has no
 PWRAP_WDT_SRC_EN entry, so the previous unconditional write landed at
 offset 0, overlapping PWRAP_INIT_DONE2.
 
+Fixes: 1f022d84bd19 ("soc: mediatek: Add PMIC wrapper for MT8135 and MT8173 SoCs")
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---

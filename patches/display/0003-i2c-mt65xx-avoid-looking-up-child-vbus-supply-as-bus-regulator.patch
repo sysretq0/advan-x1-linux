@@ -18,6 +18,7 @@ Check of_property_present(pdev->dev.of_node, "vbus-supply") before
 requesting the optional bus regulator, and report deferred/error
 reasons via dev_err_probe().
 
+Fixes: 9029b9b2ae13 ("i2c: mediatek: mt65xx: add optional vbus-supply")
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
