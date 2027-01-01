@@ -3,13 +3,12 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 10 Dec 2026 04:29:24 +0700
 Subject: [PATCH 22/33] drm/mediatek: add MT6789 mmsys and DDP main path
 
-Add MT6789 mmsys and DDP main-path support: the MMSYS configuration,
-the MT6789 display mutex client bits, the GCE-backed command path and
-the MT6789 display client register windows.  The display pipeline is
-described by OF graph ports as on MT8188/MT8195, so
-mtk_drm_of_ddp_path_build() fills in the path at probe time and the
-hardcoded MT6789 DDP array is dropped; mtk_mmsys_driver_data for MT6789
-only carries mmsys_dev_num.
+Add the MT6789 mmsys driver data and OF match, and the MT6789 DDP
+component compatible matches (AAL, CCORR, COLOR, GAMMA, MUTEX, OVL,
+PWM, RDMA and DSI).  The display pipeline is described by OF graph
+ports as on MT8188/MT8195, so mtk_drm_of_ddp_path_build() fills in the
+path at probe time; mtk_mmsys_driver_data for MT6789 only carries
+mmsys_dev_num.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>

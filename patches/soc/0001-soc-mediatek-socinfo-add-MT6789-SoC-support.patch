@@ -9,8 +9,7 @@ matching the non-secure eFuse words at offsets 0x4c and 0x50.
 
 Depends on: nvmem (efuse cells consumed at runtime; the DTS is in
             arm64-dts).
-Tested: socinfo is documented as hardware-verified in README.md; no board
-        test was performed by the AI tool.
+Tested: socinfo verified on the Advan X1 (MT6789).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

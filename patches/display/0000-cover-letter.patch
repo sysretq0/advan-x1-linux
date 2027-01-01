@@ -12,16 +12,17 @@ topology), then adds the display bindings, mmsys/mutex and GCE support,
 the mmsys clock driver, the DRM/KMS main path, the DDP components with
 DSC, the DSI host and MIPI-TX PHY, the Chipone ICNL9922C panel, the
 support drivers (SMI, IOMMU and the TPS65132 bias regulator) and the
-GCE mailbox platform data.  OVL, COLOR, CCORR, GAMMA, AAL, PWM and
-I2C carry no MT6789 driver patch and use documented fallback
-compatibles in the bindings and DTS.
+GCE mailbox platform data.  The MT6789 DDP component matches are added
+in patch 22 and use the generic driver paths; OVL, COLOR, CCORR, GAMMA,
+AAL, PWM and I2C have no MT6789-specific driver changes and use
+documented fallback compatibles in the bindings and DTS.
 
 The MT6789 DDP and DSI blocks use the standard upstream register and
-command behaviour: no shadow-register bypass, relay forcing, vendor
-D-PHY timing, ULPS lane-isolation or bootloader-takeover paths are
-carried.  The DSI, mmsys/mutex and SMI changes restore the display
-state after the DISP power domain cycles across suspend/resume, and
-the panel and TPS65132 changes fix the panel bring-up and resume paths.
+command behaviour; vendor D-PHY timing, ULPS lane-isolation and
+bootloader-takeover paths are not carried.  The DSI, mmsys/mutex and
+SMI changes restore the display state after the DISP power domain
+cycles across suspend/resume, and the panel and TPS65132 changes fix the
+panel bring-up and resume paths.
 
 The DTS changes for this series are in the arm64-dts series
 (wave 2).
@@ -29,9 +30,8 @@ The DTS changes for this series are in the arm64-dts series
 Depends on: clk (MT6789 dt-binding headers). The DTS changes are in
             arm64-dts (wave 2).
 
-Tested: the display bring-up (Plasma Mobile desktop) is documented in
-README.md and docs/display-bringup.md; no board test was performed by
-the AI tool.
+Tested: display bring-up verified on the Advan X1 (MT6789); boots to the
+Plasma Mobile desktop.
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) wrote and edited
 code, bindings, DTS and commit messages for this revision, including

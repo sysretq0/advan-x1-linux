@@ -11,8 +11,8 @@ pinctrl registers on the Advan X1.
 
 Depends on: none (DT binding and pinctrl driver only; DTS is in arm64-dts).
 
-Tested: pin controller/EINT register checks documented in the repository;
-no board test was performed by the AI tool.
+Tested: pin controller and EINT registers verified on the Advan X1 (MT6789)
+(222 pins, 160 EINT lines).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

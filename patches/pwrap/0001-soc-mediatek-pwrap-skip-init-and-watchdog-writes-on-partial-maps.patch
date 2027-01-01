@@ -5,10 +5,11 @@ Subject: [PATCH 01/04] soc: mediatek: pwrap: skip init and watchdog writes on pa
 
 The sparse MT6789 wrapper has no legacy PWRAP_WRAP_EN/INIT_DONE2
 initialization path or watchdog source registers in its register map.
-Skip pwrap_init() and the watchdog-source writes for such wrappers
-instead of relying on the bootloader and writing through zero register
-offsets. Arbiter SoCs with a full register map keep their existing
-initialization and watchdog paths.
+The bootloader initializes the wrapper before Linux starts; skip
+pwrap_init() and the watchdog-source writes for sparse wrappers
+instead of writing through zero register offsets.  Arbiter SoCs with a
+full register map keep their existing initialization and watchdog
+paths.
 
 This makes the sparse MT6789 register map safe: it has no
 PWRAP_WDT_SRC_EN entry, so the previous unconditional write landed at

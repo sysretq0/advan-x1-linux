@@ -3,9 +3,10 @@ From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 19:41:12 +0700
 Subject: [PATCH 04/04] soc: mediatek: pwrap: add MT6366 PMIC support
 
-The MT6366 is the PMIC of the MT6789 platform. It belongs to the
-MT6358-compatible family, but its device wrapper register map differs:
-the wrapper registers start at 0x040c instead of the MT6358 layout.
+The MT6366 is the PMIC of the MT6789 platform.  It belongs to the
+MT6358-compatible family and uses the same base register window,
+starting at 0x040c, with additional CRC value and RDATA delay registers
+and shifted cipher/test offsets.
 
 The Dew offsets were read back on a live device: the read test register
 at 0x040e returns 0x5aa5 and the write test register at 0x0410 returns

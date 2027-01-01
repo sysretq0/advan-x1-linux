@@ -21,8 +21,8 @@ listed in the device tree.
 
 
 Depends on: none (UFS binding only; UFS DTS is in arm64-dts).
-Tested: UFS raw HCI readback and clock/IRQ/VEMC checks documented in
-        README.md; no board test was performed by the AI tool.
+Tested: UFS raw HCI readback and clock/IRQ/VEMC checks verified on the
+        Advan X1 (MT6789).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

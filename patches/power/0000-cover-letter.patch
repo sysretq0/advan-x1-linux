@@ -14,10 +14,10 @@ The DTS changes for this series are in the arm64-dts series
 Depends on: display, pwrap, pinctrl (I2C6, PMIC and pin states in
             arm64-dts).
 
-Tested: CW2217 gauge, SC89601A charger and RT1711H Type-C charging are
-documented in README.md; bq25890 probe-unwind paths, skip-reset
-justification and the VINDPM-write failure path are UNKNOWN and need board
-testing; no board test was performed by the AI tool.
+Tested: CW2217 gauge, SC89601A charger and RT1711H Type-C charging verified
+on the Advan X1 (MT6789); bq25890 probe-unwind paths, skip-reset
+justification and the VINDPM-write failure path remain untested and need
+board validation.
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

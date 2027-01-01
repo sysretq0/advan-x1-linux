@@ -8,8 +8,7 @@ mt6589-wdt fallback used by the mtk_wdt driver.
 
 
 Depends on: none (watchdog binding only; watchdog DTS is in arm64-dts).
-Tested: UNKNOWN - no dedicated watchdog hardware test is documented in the
-        repository; no board test was performed by the AI tool.
+Tested: not hardware-tested.
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

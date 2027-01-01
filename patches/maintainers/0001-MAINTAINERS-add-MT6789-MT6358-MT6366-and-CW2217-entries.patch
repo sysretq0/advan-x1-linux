@@ -10,8 +10,7 @@ CellWise CW2217 fuel gauge driver.
 
 
 Depends on: all series above (MAINTAINERS entries for their new files).
-Tested: not applicable (MAINTAINERS only); no board test was performed by
-        the AI tool.
+Tested: not applicable (MAINTAINERS only).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

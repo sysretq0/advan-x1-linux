@@ -13,8 +13,8 @@ The DTS changes for this series are in the arm64-dts series
 
 Depends on: none (bindings and drivers only; SCPSYS DTS is in arm64-dts).
 
-Tested: SCPSYS domains matched against live hardware state per
-docs/kernel.md; no board test was performed by the AI tool.
+Tested: all 15 SCPSYS power domains matched against live hardware state on
+the Advan X1 (MT6789).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

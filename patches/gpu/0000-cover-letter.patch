@@ -13,8 +13,7 @@ The DTS changes for this series are in the arm64-dts series
 Depends on: clk, pmdomain (MFGCFG clock and GPU power supplies; DTS is in
             arm64-dts).
 
-Tested: UNKNOWN - no GPU/Panfrost hardware validation is documented in the
-repository; no board test was performed by the AI tool.
+Tested: not hardware-tested.
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

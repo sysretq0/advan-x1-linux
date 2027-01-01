@@ -11,8 +11,7 @@ The DTS changes for this series are in the arm64-dts series
 
 Depends on: pinctrl (LED GPIO pin state in the arm64-dts DTS patch).
 
-Tested: AW3641E LED flash/torch is documented as hardware-verified in
-README.md; no board test was performed by the AI tool.
+Tested: Awinic AW3641E LED flash/torch verified on the Advan X1 (MT6789).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

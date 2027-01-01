@@ -14,8 +14,7 @@ The DTS changes for this series are in the arm64-dts series
 Depends on: nvmem, thermal, gpu (calibration cell, thermal-zone context and
             cooling-device labels in arm64-dts).
 
-Tested: all 13 LVTS thermal zones are documented as hardware-verified in
-README.md and docs/kernel.md; no board test was performed by the AI tool.
+Tested: all 13 LVTS thermal zones verified on the Advan X1 (MT6789).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

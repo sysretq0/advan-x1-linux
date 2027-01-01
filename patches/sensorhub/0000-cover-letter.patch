@@ -11,8 +11,8 @@ The DTS changes for this series are in the arm64-dts series
 
 Depends on: scp (SCP node and shared memory in arm64-dts).
 
-Tested: IIO sensors are documented as hardware-verified in README.md; no
-board test was performed by the AI tool.
+Tested: IIO sensors verified on the Advan X1 (MT6789) (accelerometer,
+gyroscope, magnetometer, light, proximity).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

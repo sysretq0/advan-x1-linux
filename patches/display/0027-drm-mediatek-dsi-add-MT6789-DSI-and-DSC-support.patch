@@ -12,8 +12,6 @@ compressed-stream handling and the MT6789 host configuration.
 - Derive the DSI link pixel clock from the DSC compression ratio,
   cap the DSI data rate at the panel hs_rate maximum and compute the
   DSC blanking word counts from the uncompressed pixel counts.
-- Program command mode after engine reset, since the reset does not
-  clear DSI_MODE_CTRL.
 - Keep the DSI IRQ data atomic across the threaded IRQ handler and
   wait_event_timeout().
 

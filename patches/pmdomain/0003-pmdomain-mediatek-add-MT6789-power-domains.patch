@@ -17,9 +17,9 @@ register reads 0x0000000d when its domain is on and 0x00001112 when off
 matches the vendor subdomain table.
 
 The GPU, camera, video and image domains are marked as default-off;
-display, audio, modem and connectivity keep their power-on state. Bus
-protection and power sequencing data are left out until a consumer for
-those domains is added.
+display, audio, modem and connectivity keep their power-on state.  The
+modem domain carries the modem power-sequencing caps; MFG supplies and
+display bus protection are added by the following patches.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>

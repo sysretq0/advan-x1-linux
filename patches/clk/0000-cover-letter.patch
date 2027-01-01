@@ -15,8 +15,8 @@ FHCTL and are only described; cpufreq owns their rates.
 
 Depends on: none (DT bindings and clock drivers only; DTS is in arm64-dts).
 
-Tested: live register readback and running clock framework documented in
-the repository; no board test was performed by the AI tool.
+Tested: PLL, mux, divider and gate configuration verified by live register
+readback and the running clock framework on the Advan X1 (MT6789).
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

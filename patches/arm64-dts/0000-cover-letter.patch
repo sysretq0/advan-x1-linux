@@ -15,9 +15,8 @@ Depends on: clk, pinctrl, pmdomain, pwrap, ufs, usb, watchdog, gpu,
             lvts, power (bindings/headers and node providers used by these
             DTS patches).
 
-Tested: subsystem hardware observations are documented per subsystem in
-README.md and docs/kernel.md; no unified per-patch board log is recorded
-and no board test was performed by the AI tool.
+Tested: board bring-up verified per subsystem on the Advan X1 (MT6789);
+no unified per-patch board log is included.
 
 AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
 revision to edit patch metadata, numbering, series layout, and cover

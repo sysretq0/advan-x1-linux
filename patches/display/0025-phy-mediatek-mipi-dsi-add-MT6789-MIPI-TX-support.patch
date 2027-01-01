@@ -12,8 +12,7 @@ with bl2_ext display init both on and off showed the same display
 behaviour without a bootloader PLL handover path.
 
 Without the prepare/unprepare split, clk enable sleeps under the CCF
-enable spinlock and reports "scheduling while atomic" (see
-docs/display-bringup.md).
+enable spinlock and reports "scheduling while atomic".
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
