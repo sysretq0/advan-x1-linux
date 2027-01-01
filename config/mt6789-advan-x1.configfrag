@@ -114,12 +114,10 @@ CONFIG_BACKLIGHT_PWM=y
 CONFIG_COMMON_CLK_MT6789_MFGCFG=y
 CONFIG_DRM_PANFROST=y
 
-# --- firmware handling: SPI/touch, SCP sensorhub -------------------------
+# --- firmware handling: SPI/touch ----------------------------------------
 CONFIG_SPI_MT65XX=y
 CONFIG_TOUCHSCREEN_CHIPONE_ICNL9922C=y
-CONFIG_MTK_SCP_RV55=y
 CONFIG_IIO=y
-CONFIG_IIO_MTK_SCP_SENSORHUB=y
 
 # --- PMIC keys, aux ADCs, efuse and thermal sensors ----------------------
 CONFIG_KEYBOARD_MTK_PMIC=y
