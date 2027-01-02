@@ -2,6 +2,8 @@
 
 Snapshot: 2027-01-01, `main`, base `a79543c10b20`. `series-lint` passes: 21 series, 117 patches, 30 of them
 display. Hardware status: tested on the Advan X1; system mostly stable, GPU working.
+Foundation subsystems still needing bring-up/validation: USB data/OTG, watchdog,
+CPU idle/suspend, pstore/ramoops (display resume is described below).
 Boot succeeds consistently when `bl2_ext` does not initialise the display or
 after a full cold display init; boot intermittently fails to initialise the
 display when booted after `bl2_ext` display init. After suspend the display
@@ -80,7 +82,13 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 ## Rest of the tree
 
 - [x] GPU (Panfrost/MFG) is hardware-verified and working. [report]
+- [ ] USB data/OTG: validate MUSB/T-PHY role switching and host/peripheral
+      data; only binding + DTS plumbing are present (`usb/0002` was removed). [docs]
+- [ ] Watchdog: validate timeout/reset on hardware. [docs]
 - [ ] Optional: watchdog `reboot-mode` support. [docs]
+- [ ] CPU idle/suspend: validate deeper shared idle states and run
+      `pm_test=devices` with peripherals (display resume currently fails). [docs]
+- [ ] pstore/ramoops: confirm console-ramoops persistence across reset. [docs]
 - [x] bq25890: drop the skip-reset quirk and keep VINDPM write failures
       non-fatal (`power/0004`/`0008`). [tree]
 - [x] Drop inert per-SoC `LVTS_CALSCALE` setup; MT6789 uses the default. [tree]

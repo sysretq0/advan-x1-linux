@@ -577,9 +577,11 @@ store. Use `--smtp-server` to test against a local MTA instead.
   build pass on the current head; the per-patch `bisect-build` workflow has
   not been rerun yet.
 - Hardware testing on the Advan X1 reports the system mostly stable.
-  Intermittent display-init failures occur at boot when `bl2_ext` initialises
-  the display; a full cold display init always succeeds, and after suspend the
-  display can fail to re-init and leave a gray blank screen.
+  Boot succeeds consistently without `bl2_ext` display init or after a full
+  cold display init, but intermittently fails when booted after `bl2_ext`
+  initialises the display; after suspend the display consistently fails to
+  re-init and leaves a gray blank screen. USB data/OTG, watchdog, CPU
+  idle/suspend and pstore/ramoops still need hardware validation.
 
 Authoring: `From:` and `Signed-off-by:` are
 `Diky Vinus <dikyvinus@gmail.com>`; existing files keep their copyrights.

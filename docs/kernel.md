@@ -92,10 +92,11 @@ complete their consumers in the DT:
   728554e in `arm64-dts/0028` as shared CPU idle states; 728554e listed
   them without any extra in-kernel coordinator.
 - MT6366 vibrator via `regulator-haptic` (DTS in `arm64-dts/0018`).
-- MT6789 USB2 OTG role switching through the mainline MUSB glue, generic
-  T-PHY v2 and the RT1711H TCPC/TCPM; VBUS is supplied by the charger's
-  `usb-otg-vbus` regulator and only enabled by the TCPC when sourcing
-  (DTS in `arm64-dts/0025-0026`).
+- MT6789 USB2 OTG plumbing through the mainline MUSB glue, generic T-PHY v2
+  and the RT1711H TCPC/TCPM; VBUS is supplied by the charger's `usb-otg-vbus`
+  regulator and only enabled by the TCPC when sourcing (DTS in
+  `arm64-dts/0025-0026`).  USB data/OTG role switching is not yet
+  hardware-validated or stable; the VBUS/session workaround was removed.
 - Charging, USB-C PD and battery gauging through the mainline `bq25890`
   driver (SC89601A compatible), `rt1711h`/TCPM and the CW2217 fuel gauge
   (DTS in `arm64-dts/0025`).

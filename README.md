@@ -55,7 +55,7 @@ Boot-critical support in this series is silicon-verified:
 | GPU (Panfrost / Mali-G57 MC2) | works | hardware-verified on the Advan X1 with the MT6789 MFGCFG gate clock |
 | Display (DRM/DSI/DSC panel) | intermittent | hardware-tested: boot succeeds consistently when `bl2_ext` does not initialise the display or after a full cold display init; boot intermittently fails to initialise the display when booted after `bl2_ext` display init (see `docs/display-bringup.md`); after suspend the display consistently fails to re-init and ends up with a gray blank screen; `patches/display/` is a 30-patch series with its DT wiring in `patches/arm64-dts/`; open issues in `docs/TODO.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
-| Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); driver series deferred from this tree pending upstream cleanup |
+| Sensors (MT6789 SCP RV55 sensorhub) | deferred | hardware-verified on the removed series (accelerometer, gyroscope, magnetometer, light, proximity); code is not in this tree pending upstream cleanup |
 
 The series passes `series-lint`, `checkpatch --strict`, `dt_binding_check`,
 `dtbs_check` and the CI kernel build on the current base. Hardware testing on
@@ -94,17 +94,25 @@ haptic and power supplies after boot; `tools/bringup-check/haptic-test.py`
 plays the haptic test effect.
 
 For a stable foundation, the remaining bring-up gaps are:
-- Display suspend/resume: consistently fails to re-init (gray screen); the
-  intermittent boot failure only occurs when booted after `bl2_ext` display
-  init, while non-`bl2_ext` and full cold-init boots always succeed.
-- Deferred/not in this tree: SCP/sensorhub (hardware-verified, series
-  deferred), modem (parked), camera, MMC (no SD card owned), audio (not
-  included in this tree).
-- Verification/cleanup still open: per-patch `bisect-build` rerun,
-  `pm_test=devices` with display active, missing bus protection
-  (`ext_buck_iso`) on some power domains, bq25890 fault injection, pwrap
-  bootloader/WACS2 init path, optional watchdog `reboot-mode`, and
-display/thermal/soc node cleanup items in [`docs/TODO.md`](docs/TODO.md).
+- **Display suspend/resume**: consistently fails to re-init (gray screen);
+  the intermittent boot failure only occurs when booted after `bl2_ext`
+  display init, while non-`bl2_ext` and full cold-init boots always succeed.
+- **USB data/OTG**: binding and DTS plumbing are present, but MUSB/T-PHY
+  role switching and peripheral/host data are not hardware-validated/stable;
+  the VBUS/session workaround was removed.
+- **Watchdog**: compatible and DT node are present; timeout/reset and the
+  optional `reboot-mode` support are not hardware-validated.
+- **CPU idle / suspend**: deeper shared idle states are present; `pm_test=devices`
+  and suspend/resume with peripherals need validation, with display resume
+  currently failing.
+- **pstore/ramoops**: DT window is present; persistent console-ramoops across
+  reset needs hardware confirmation.
+- **Deferred/not in this tree**: SCP/sensorhub (previously hardware-verified,
+  series deferred), modem (parked), camera, MMC (no SD card owned), audio.
+- **Verification/cleanup still open**: per-patch `bisect-build` rerun, missing
+  bus protection (`ext_buck_iso`) on some power domains, bq25890 fault
+  injection, pwrap bootloader/WACS2 init path, and display/thermal/soc node
+  cleanup in [`docs/TODO.md`](docs/TODO.md).
 
 ## Quick start
 
