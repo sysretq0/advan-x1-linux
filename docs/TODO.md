@@ -10,6 +10,9 @@ display when booted after `bl2_ext` display init. After suspend the display
 consistently fails to re-init and ends up with a gray blank screen (owner
 report).
 
+Runtime foundation debt and per-item approaches are tracked in
+[`foundation-debt.md`](foundation-debt.md).
+
 Tags: **[tree]** checked in the patches; **[docs]** carried over from older
 docs, not rechecked; **[report]** board result reported, not rerun here.
 

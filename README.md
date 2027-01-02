@@ -26,7 +26,7 @@ This repository is the distro-facing layer:
   pre-switch and emergency stages; artifacts in `/run/boot-debug/` survive
   `switch_root`).
 - `.github/workflows/` - cached CI (kernel build + patch checks).
-- `docs/` - open work (`TODO.md`), display status (`display-bringup.md`),
+- `docs/` - open work (`TODO.md`), foundation debt (`foundation-debt.md`), display status (`display-bringup.md`),
   display tests (`testing.md`), kernel/series notes (`kernel.md`) and upstream
   submission notes (`submission.md`).
 - `tools/display-debug/` - rootfs-side debug tooling: the DRM commit
