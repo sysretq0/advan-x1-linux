@@ -1,6 +1,6 @@
 # Upstream submission
 
-The MT6789 work is split into 21 self-contained series under `patches/`.
+The MT6789 work is split into 22 self-contained series under `patches/`.
 Multi-patch series carry a cover letter (`0000-cover-letter.patch`) and
 `[PATCH N/M]` numbering; single-patch series have no cover letter and use
 `[PATCH]`.  Cover letters are documentation only and are not listed in
@@ -18,25 +18,26 @@ the code.  Audio is not part of this tree.
 | :--- | :--- | :--- | :--- |
 | 1 | `clk/` | 8 | clock providers (incl. MFGCFG) and reset IDs |
 | 2 | `pinctrl/` | 2 | pin controller |
-| 3 | `pmdomain/` | 6 | SCPSYS power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
+| 3 | `pmdomain/` | 7 | SCPSYS power-domain bindings/drivers, MFG supplies, DISP bus protection, CONN sequencing and regulator coupler |
 | 4 | `pwrap/` | 4 | PMIC wrapper arbiter fix, MT6789 pwrap and MT6366 PMIC |
 | 5 | `ufs/` | 1 | UFS host binding (DTS is in `arm64-dts`) |
 | 6 | `usb/` | 1 | USB MUSB/T-PHY binding and MT6789 role-switch port (DTS is in `arm64-dts`) |
-| 7 | `watchdog/` | 1 | MTK watchdog binding (DTS is in `arm64-dts`) |
-| 8 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match (DTS is in `arm64-dts`) |
-| 9 | `display/` | 30 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
-| 10 | `spi/` | 2 | MT6789 SPI binding and controller data |
-| 11 | `touch/` | 2 | Chipone ICNL9922C SPI TDDI binding and driver |
-| 12 | `adc/` | 3 | MT6366 PMIC AUXADC, MT6789 AP AUXADC and MT6358 VCDT fix |
-| 13 | `input/` | 3 | MT6366 PMIC keys, MT6789 keypad and MT6358 long-press fix |
-| 14 | `nvmem/` | 3 | MT6789 efuse and MT6358/MT6366 PMIC eFuse binding/driver |
-| 15 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
-| 16 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
-| 17 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
-| 18 | `lvts/` | 6 | MT6789 LVTS binding, V5/STAGE3/zero-MSR/settle support and controller data |
-| 19 | `power/` | 9 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
-| 20 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
-| 21 | `arm64-dts/` | 28 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
+| 7 | `watchdog/` | 2 | MTK watchdog binding and MT6789 TOPRGU reset data (DTS is in `arm64-dts`) |
+| 8 | `consys/` | 7 | MT6789 CONNSYS core, ROM patch loading, BTIF transport, STP/WMT and HCI-over-STP Bluetooth transport |
+| 9 | `gpu/` | 2 | Mali Bifrost / Panfrost binding and match (DTS is in `arm64-dts`) |
+| 10 | `display/` | 30 | display pipeline: 5 prep fixes, bindings, mmsys/mutex, mmsys clk, DRM/KMS DDP/DSC, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
+| 11 | `spi/` | 2 | MT6789 SPI binding and controller data |
+| 12 | `touch/` | 2 | Chipone ICNL9922C SPI TDDI binding and driver |
+| 13 | `adc/` | 3 | MT6366 PMIC AUXADC, MT6789 AP AUXADC and MT6358 VCDT fix |
+| 14 | `input/` | 3 | MT6366 PMIC keys, MT6789 keypad and MT6358 long-press fix |
+| 15 | `nvmem/` | 3 | MT6789 efuse and MT6358/MT6366 PMIC eFuse binding/driver |
+| 16 | `soc/` | 1 | MT6789 SoC support in mtk-socinfo |
+| 17 | `thermal/` | 2 | MT6366 PMIC thermal binding and driver |
+| 18 | `leds/` | 2 | Awinic AW3641E compatible and leds-sgm3140 VIN supply |
+| 19 | `lvts/` | 6 | MT6789 LVTS binding, V5/STAGE3/zero-MSR/settle support and controller data |
+| 20 | `power/` | 9 | Southchip prefix and SC89601A binding/quirk/chip-data patches |
+| 21 | `maintainers/` | 1 | MAINTAINERS entries for the new files |
+| 22 | `arm64-dts/` | 29 | board binding, MT6789 SoC/board base and every MT6789 peripheral DTS patch (applied last) |
 
 Dependencies:
 
@@ -77,6 +78,7 @@ each cover letter repeats its `Depends on:` line):
 - `ufs`: Depends on: none.
 - `usb`: Depends on: none.
 - `watchdog`: Depends on: none.
+- `consys`: Depends on: clk, pinctrl, pmdomain, watchdog.
 - `gpu`: Depends on: clk, pmdomain.
 - `display`: Depends on: clk.
 - `spi`: Depends on: pinctrl (SPI0 DTS in wave 2).
@@ -94,7 +96,8 @@ each cover letter repeats its `Depends on:` line):
 Wave 2 - device trees after the wave-1 headers/compatibles land:
 
 - `arm64-dts`: Depends on: clk, pinctrl, pmdomain, pwrap, ufs, usb, watchdog,
-  gpu, display, spi, touch, adc, input, nvmem, thermal, leds, lvts, power.
+  consys, gpu, display, spi, touch, adc, input, nvmem, thermal, leds, lvts,
+  power.
 - The old `cpufreq` DTS patch is folded into `arm64-dts` (patch 0024) and is
   sent with that series, not as a separate wave-1 submission.
 
@@ -570,8 +573,8 @@ store. Use `--smtp-server` to test against a local MTA instead.
 
 ## Verification on the current base
 
-- `scripts/series-lint` passes (21 series, 117 patches).
-- `checkpatch --strict` (with the CI ignores) passes on all 117 patches;
+- `scripts/series-lint` passes (22 series, 127 patches).
+- `checkpatch --strict` (with the CI ignores) passes on all 127 patches;
   remaining strict CHECKs are the known pinctrl and clk items.
 - `dt-doc-validate`, `dt_binding_check`, `dtbs_check` and the full kernel
   build pass on the current head; the per-patch `bisect-build` workflow has
@@ -580,8 +583,8 @@ store. Use `--smtp-server` to test against a local MTA instead.
   Boot succeeds consistently without `bl2_ext` display init or after a full
   cold display init, but intermittently fails when booted after `bl2_ext`
   initialises the display; after suspend the display consistently fails to
-  re-init and leaves a gray blank screen. USB data/OTG, watchdog, CPU idle/suspend still need hardware validation; pstore/ramoops is confirmed
-working.
+  re-init and leaves a gray blank screen. USB data/OTG, watchdog,  CPU idle/suspend still need hardware validation; pstore/ramoops is confirmed
+  working. Bluetooth CONNSYS/STP hardware verification passed.
 
 Authoring: `From:` and `Signed-off-by:` are
 `Diky Vinus <dikyvinus@gmail.com>`; existing files keep their copyrights.

@@ -1,0 +1,55 @@
+From f02c3143c256d58b80bcad25c0ed0a2969f4eb0c Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH 00/07] soc: mediatek: add MT6789 CONNSYS and Bluetooth support
+
+Add the MT6789 CONNSYS core driver, BTIF transport, STP/WMT
+initialization and native HCI-over-STP Bluetooth transport. The series
+also adds the bindings and reset header used by the CONNSYS, BTIF and
+Wi-Fi nodes described in the arm64-dts series.
+
+The connectivity firmware images are loaded from
+mediatek/mt6789/soc2_2_ram_{mcu,bt,wifi}_1d_1_hdr.bin and WMT_SOC.cfg.
+
+Depends on: clk, pinctrl, pmdomain, watchdog (bindings/headers and reset
+            provider used by the DTS in arm64-dts).
+
+Tested: Bluetooth hci0 init, Set Powered and BR/EDR Inquiry verified on
+the Advan X1 (MT6789). Wi-Fi WFSYS bring-up is a follow-up series.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (7):
+  dt-bindings: soc: mediatek: add MT6789 CONNSYS, BTIF and Wi-Fi bindings
+  soc: mediatek: add MT6789 CONNSYS core driver
+  soc: mediatek: mtk-connsys: load MT6789 ROM patch images into EMI
+  soc: mediatek: add MT6789 BTIF serial transport driver
+  soc: mediatek: mtk-connsys: add STP and WMT Bluetooth transport
+  Bluetooth: hci_mtk_stp: add MT6789 CONNSYS STP HCI transport
+  soc: mediatek: mtk-connsys: expose the CONNSYS EMI window
+
+ .../bindings/net/wireless/mediatek,mt76.yaml       |    1 +
+ .../soc/mediatek/mediatek,mt6789-btif.yaml         |   87 ++
+ .../soc/mediatek/mediatek,mt6789-consys.yaml       |  168 +++
+ drivers/bluetooth/Kconfig                          |    9 +
+ drivers/bluetooth/Makefile                         |    1 +
+ drivers/bluetooth/hci_mtk_stp.c                    |  464 +++++++
+ drivers/soc/mediatek/Kconfig                       |   21 +
+ drivers/soc/mediatek/Makefile                      |    2 +
+ drivers/soc/mediatek/mtk-btif.c                    |  299 +++++
+ drivers/soc/mediatek/mtk-connsys.c                 | 1391 ++++++++++++++++++++
+ include/dt-bindings/reset/mediatek,mt6789-wdt.h    |    8 +
+ include/linux/soc/mediatek/mtk-btif.h              |   22 +
+ include/linux/soc/mediatek/mtk-connsys.h           |   28 +
+ 13 files changed, 2501 insertions(+)
+
+-- 
+2.47.3
+
+base-commit: a79543c10b2022bbe6bc557a4c2f945f3b959e9e

@@ -1,7 +1,7 @@
 From 728e023f0d8424ce6fd6f9c0e7ad923406cbbc0b Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Wed, 9 Dec 2026 15:12:16 +0700
-Subject: [PATCH 00/06] pmdomain: mediatek: add MT6789 power domains
+Subject: [PATCH 00/07] pmdomain: mediatek: add MT6789 power domains
 
 Add the MT6789 SCPSYS power-domain bindings and driver, the MFG domain
 supplies, the DISP bus protection configuration, and the MT6789 regulator
@@ -10,6 +10,9 @@ tree.
 
 The DTS changes for this series are in the arm64-dts series
 (wave 2).
+
+The series also adds the CONN power-domain sequencing policy needed by
+the CONNSYS core (bus protection, no attach power-on).
 
 Depends on: none (bindings and drivers only; SCPSYS DTS is in arm64-dts).
 
@@ -24,21 +27,25 @@ the tool.
 
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 
-Diky Vinus (6):
+Diky Vinus (7):
   dt-bindings: power: mediatek: add MT6789 power domain IDs
   dt-bindings: mfd: mediatek: add MT6789 SCPSYS compatible
   pmdomain: mediatek: add MT6789 power domains
   pmdomain: mediatek: add MT6789 MFG domain supplies and bus protection
   pmdomain: mediatek: add MT6789 DISP bus protection
   soc: mediatek: regulator-coupler: add MT6789 support
+  pmdomain: mediatek: add MT6789 CONN power-domain sequencing policy
 
  .../bindings/mfd/mediatek,mt8195-scpsys.yaml       |   1 +
  .../bindings/power/mediatek,power-controller.yaml  |   2 +
- drivers/pmdomain/mediatek/mt6789-pm-domains.h      | 212 +++++++++++++++++++++
- drivers/pmdomain/mediatek/mtk-pm-domains.c         |   5 +
+ drivers/pmdomain/core.c                            |   2 +-
+ drivers/pmdomain/mediatek/mt6789-pm-domains.h      | 256 +++++++++++++++++++++
+ drivers/pmdomain/mediatek/mtk-pm-domains.c         |   8 +
+ drivers/pmdomain/mediatek/mtk-pm-domains.h         |   1 +
  drivers/soc/mediatek/mtk-regulator-coupler.c       |   3 +-
- include/dt-bindings/power/mediatek,mt6789-power.h  |  23 +++
- 6 files changed, 245 insertions(+), 1 deletion(-)
+ include/dt-bindings/power/mediatek,mt6789-power.h  |  23 ++
+ include/linux/pm_domain.h                          |   8 +
+ 9 files changed, 302 insertions(+), 2 deletions(-)
 
 -- 
 2.47.3

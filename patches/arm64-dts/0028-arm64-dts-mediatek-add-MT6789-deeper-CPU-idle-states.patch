@@ -1,7 +1,7 @@
 From 9b2c3d4e5f60718293a4b5c6d7e8f90123456789 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 27 Dec 2026 00:00:00 +0000
-Subject: [PATCH 28/28] arm64: dts: mediatek: add deeper MT6789 CPU idle states
+Subject: [PATCH 28/29] arm64: dts: mediatek: add deeper MT6789 CPU idle states
 
 Restore the five deeper PSCI CPU idle states from 728554e: mcusysoff,
 system_mem, system_pll, system_bus and s2idle.  They are added to both

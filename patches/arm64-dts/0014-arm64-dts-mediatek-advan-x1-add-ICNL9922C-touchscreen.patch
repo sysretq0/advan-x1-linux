@@ -1,7 +1,7 @@
 From aabda3cd4d81058923458a7cf117fe7dfcc54c06 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 20 Dec 2026 08:00:00 +0000
-Subject: [PATCH 14/28] arm64: dts: mediatek: advan-x1: add ICNL9922C
+Subject: [PATCH 14/29] arm64: dts: mediatek: advan-x1: add ICNL9922C
 
 Enable the Chipone ICNL9922C touchscreen on SPI0 of the Advan X1
 board, including its SPI and touch pinctrl states, reset/interrupt

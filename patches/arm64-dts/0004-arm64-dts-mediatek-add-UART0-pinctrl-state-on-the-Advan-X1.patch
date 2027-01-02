@@ -1,7 +1,7 @@
 From 8d09b6fd642a6c5bc9e4199fe53f9687b11c8609 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Thu, 17 Dec 2026 14:10:12 +0000
-Subject: [PATCH 04/28] arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
+Subject: [PATCH 04/29] arm64: dts: mediatek: add UART0 pinctrl state on the Advan X1
 
 Describe the UART0 RX/TX pin mux and pull configuration so the console
 does not depend on the bootloader's pinmux state.

@@ -10,7 +10,7 @@ This tree is based on mainline commit
 
 This repository is the distro-facing layer:
 
-- `patches/` - 21 self-contained MT6789 series, applied in the order listed
+- `patches/` - 22 self-contained MT6789 series, applied in the order listed
   in `patches/series`. Wave-1 series carry DT bindings and driver changes;
   all device-tree changes are in `arm64-dts`, which is applied last (wave 2).
   Multi-patch series have a cover letter and numbered patches; single-patch
@@ -56,6 +56,7 @@ Boot-critical support in this series is silicon-verified:
 | GPU (Panfrost / Mali-G57 MC2) | works | hardware-verified on the Advan X1 with the MT6789 MFGCFG gate clock |
 | Display (DRM/DSI/DSC panel) | intermittent | hardware-tested: boot succeeds consistently when `bl2_ext` does not initialise the display or after a full cold display init; boot intermittently fails to initialise the display when booted after `bl2_ext` display init (see `docs/display-bringup.md`); after suspend the display consistently fails to re-init and ends up with a gray blank screen; `patches/display/` is a 30-patch series with its DT wiring in `patches/arm64-dts/`; open issues in `docs/TODO.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
+| Bluetooth (CONNSYS STP/WMT) | works | hardware-verified `hci0` init, `Set Powered` and BR/EDR `Inquiry` on the Advan X1; CONNSYS/BTIF/HCI drivers in `patches/consys/` |
 | Sensors (MT6789 SCP RV55 sensorhub) | deferred | hardware-verified on the removed series (accelerometer, gyroscope, magnetometer, light, proximity); code is not in this tree pending upstream cleanup |
 
 The series passes `series-lint`, `checkpatch --strict`, `dt_binding_check`,

@@ -4,9 +4,9 @@ Date: Sun, 20 Dec 2026 08:00:00 +0000
 Subject: [PATCH] MAINTAINERS: add MT6789, MT6358/MT6366 and CW2217 entries
 
 Add MAINTAINERS entries for the new MT6789 clock, pinctrl,
-pmdomain, display, touch, SCP/sensorhub, audio-excluded support files,
-the MT6358/MT6366 PMIC eFuse and thermal drivers and bindings, and the
-CellWise CW2217 fuel gauge driver.
+pmdomain, display, touch, CONNSYS/BTIF/Bluetooth, the MT6358/MT6366
+PMIC eFuse and thermal drivers and bindings, and the CellWise CW2217
+fuel gauge driver.
 
 
 Depends on: all series above (MAINTAINERS entries for their new files).
@@ -21,14 +21,14 @@ the tool.
 AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
 Signed-off-by: Diky Vinus <dikyvinus@gmail.com>
 ---
- MAINTAINERS | 43 +++++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 43 insertions(+)
+ MAINTAINERS | 47 +++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 47 insertions(+)
 
 diff --git a/MAINTAINERS b/MAINTAINERS
-index f5e41ccac..935c1f9cc 100644
+index f5e41ccac..453da4b84 100644
 --- a/MAINTAINERS
 +++ b/MAINTAINERS
-@@ -3291,6 +3291,26 @@ N:	mtk
+@@ -3291,6 +3291,30 @@ N:	mtk
  N:	mt[2678]
  K:	mediatek
  
@@ -39,23 +39,27 @@ index f5e41ccac..935c1f9cc 100644
 +L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
 +S:	Maintained
 +F:	Documentation/devicetree/bindings/display/panel/chipone,icnl9922c.yaml
-+F:	Documentation/devicetree/bindings/iio/mediatek,mt6789-scp-sensorhub.yaml
 +F:	Documentation/devicetree/bindings/input/touchscreen/chipone,icnl9922c-ts.yaml
-+F:	Documentation/devicetree/bindings/remoteproc/mediatek,mt6789-scp.yaml
++F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-btif.yaml
++F:	Documentation/devicetree/bindings/soc/mediatek/mediatek,mt6789-consys.yaml
++F:	drivers/bluetooth/hci_mtk_stp.c
 +F:	drivers/clk/mediatek/clk-mt6789-mm.c
 +F:	drivers/gpu/drm/panel/panel-chipone-icnl9922c.c
-+F:	drivers/iio/common/mtk_scp_sensorhub/
 +F:	drivers/input/touchscreen/chipone_icnl9922c.c
 +F:	drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6789.c
 +F:	drivers/pmdomain/mediatek/mt6789-pm-domains.h
-+F:	drivers/remoteproc/mtk_scp_rv55.c
 +F:	drivers/soc/mediatek/mt6789-mmsys.h
++F:	drivers/soc/mediatek/mtk-btif.c
++F:	drivers/soc/mediatek/mtk-connsys.c
 +F:	include/dt-bindings/memory/mt6789-larb-port.h
++F:	include/dt-bindings/reset/mediatek,mt6789-wdt.h
++F:	include/linux/soc/mediatek/mtk-btif.h
++F:	include/linux/soc/mediatek/mtk-connsys.h
 +
  ARM/Mediatek USB3 PHY DRIVER
  M:	Chunfeng Yun <chunfeng.yun@mediatek.com>
  L:	linux-arm-kernel@lists.infradead.org (moderated for non-subscribers)
-@@ -6235,6 +6255,12 @@ S:	Maintained
+@@ -6235,6 +6259,12 @@ S:	Maintained
  F:	Documentation/devicetree/bindings/power/supply/cw2015_battery.yaml
  F:	drivers/power/supply/cw2015_battery.c
  
@@ -68,7 +72,7 @@ index f5e41ccac..935c1f9cc 100644
  CEPH COMMON CODE (LIBCEPH)
  M:	Ilya Dryomov <idryomov@gmail.com>
  M:	Alex Markuze <amarkuze@redhat.com>
-@@ -17304,6 +17330,22 @@ M:	Roman Vivchar <rva333@protonmail.com>
+@@ -17304,6 +17334,22 @@ M:	Roman Vivchar <rva333@protonmail.com>
  S:	Maintained
  F:	drivers/nvmem/mt6323-efuse.c
  
@@ -91,7 +95,7 @@ index f5e41ccac..935c1f9cc 100644
  MEDIATEK MT6735 CLOCK & RESET DRIVERS
  M:	Yassine Oudjana <y.oudjana@protonmail.com>
  L:	linux-clk@vger.kernel.org
-@@ -22420,6 +22462,7 @@ L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
+@@ -22420,6 +22466,7 @@ L:	linux-mediatek@lists.infradead.org (moderated for non-subscribers)
  S:	Maintained
  F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt65xx-pinctrl.yaml
  F:	Documentation/devicetree/bindings/pinctrl/mediatek,mt6779-pinctrl.yaml

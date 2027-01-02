@@ -14,6 +14,7 @@ pmdomain/0003-pmdomain-mediatek-add-MT6789-power-domains.patch
 pmdomain/0004-pmdomain-mediatek-add-MT6789-MFG-domain-supplies-and-bus-prote.patch
 pmdomain/0005-pmdomain-mediatek-add-MT6789-DISP-bus-protection.patch
 pmdomain/0006-soc-mediatek-regulator-coupler-add-MT6789-support.patch
+pmdomain/0007-pmdomain-mediatek-add-MT6789-CONN-power-domain-sequencing.patch
 pwrap/0001-soc-mediatek-pwrap-skip-init-and-watchdog-writes-on-partial-maps.patch
 pwrap/0002-dt-bindings-soc-mediatek-pwrap-add-MT6789-compatible.patch
 pwrap/0003-soc-mediatek-pwrap-add-MT6789-support.patch
@@ -21,6 +22,14 @@ pwrap/0004-soc-mediatek-pwrap-add-MT6366-PMIC-support.patch
 ufs/0001-dt-bindings-ufs-mediatek-describe-the-MT6789-host.patch
 usb/0001-dt-bindings-usb-phy-mediatek-add-MT6789-USB-support.patch
 watchdog/0001-dt-bindings-watchdog-mediatek-add-MT6789-compatible.patch
+watchdog/0002-watchdog-mediatek-add-MT6789-TOPRGU-reset-data.patch
+consys/0001-dt-bindings-soc-mediatek-add-MT6789-CONNSYS-BTIF-and-Wi-Fi.patch
+consys/0002-soc-mediatek-add-MT6789-CONNSYS-core-driver.patch
+consys/0003-soc-mediatek-mtk-connsys-load-MT6789-ROM-patch-images.patch
+consys/0004-soc-mediatek-add-MT6789-BTIF-serial-transport-driver.patch
+consys/0005-soc-mediatek-mtk-connsys-add-STP-and-WMT-Bluetooth-transport.patch
+consys/0006-Bluetooth-hci_mtk_stp-add-MT6789-CONNSYS-STP-HCI-transport.patch
+consys/0007-soc-mediatek-mtk-connsys-expose-the-CONNSYS-EMI-window.patch
 gpu/0001-dt-bindings-gpu-arm-mali-bifrost-add-MT6789-compatible.patch
 gpu/0002-drm-panfrost-add-MT6789-Mali-G57-MC2-compatible.patch
 display/0001-soc-mediatek-mutex-defer-when-mutex-device-is-not-probed-yet.patch
@@ -115,3 +124,4 @@ arm64-dts/0025-arm64-dts-mediatek-mt6789-advan-x1-add-battery-charger-TCPC-an.pa
 arm64-dts/0026-arm64-dts-mediatek-add-MT6789-USB-OTG-support.patch
 arm64-dts/0027-arm64-dts-mediatek-add-MT6789-CPU-idle-states.patch
 arm64-dts/0028-arm64-dts-mediatek-add-MT6789-deeper-CPU-idle-states.patch
+arm64-dts/0029-arm64-dts-mediatek-add-MT6789-CONNSYS-reserved-memory-Wi-Fi-and-BTIF.patch

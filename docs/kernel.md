@@ -17,11 +17,12 @@ listed in [`TODO.md`](TODO.md).
 | :--- | :--- | :--- |
 | clk | 0001-0008 | MT6789 clock/reset IDs and controller bindings, apmixedsys, topckgen (incl. MFG mux park), infracfg_ao, imp_iic_wrap, MFGCFG |
 | pinctrl | 0001-0002 | MT6789 pinctrl binding and driver (222 pins, 160 EINT) |
-| pmdomain | 0001-0006 | MT6789 power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
+| pmdomain | 0001-0007 | MT6789 power-domain bindings/drivers, MFG supplies, DISP bus protection and regulator coupler |
 | pwrap | 0001-0004 | arbiter-SoC fix, MT6789 wrapper + MT6366 PMIC bindings/drivers |
 | ufs | 0001 | MT6789 UFS host binding (DTS is in arm64-dts) |
 | usb | 0001 | MT6789 MUSB/USB2 T-PHY bindings and role-switch port (DTS is in arm64-dts) |
-| watchdog | 0001 | MTK watchdog MT6789 compatible (DTS is in arm64-dts) |
+| watchdog | 0001-0002 | MTK watchdog binding and MT6789 TOPRGU reset data (DTS is in arm64-dts) |
+| consys | 0001-0007 | MT6789 CONNSYS core, ROM patch loading, BTIF transport, STP/WMT and native HCI-over-STP Bluetooth transport |
 | gpu | 0001-0002 | Mali Bifrost/MT6789 compatible and Panfrost match |
 | display | 0001-0030 | MT6789 display pipeline: prep fixes, bindings, mmsys/mutex, mmsys clk driver, DRM/KMS DDP/DSC components, DSI, panel, PHY, SMI/IOMMU/GCE, TPS65132 |
 | spi | 0001-0002 | MT6789 SPI binding and driver data |
@@ -35,7 +36,7 @@ listed in [`TODO.md`](TODO.md).
 | lvts | 0001-0006 | MT6789 LVTS binding, V5 RCK/STAGE3/zero-MSR/settle support and controller data/OF match |
 | power | 0001-0009 | Southchip prefix and SC89601A binding/quirk split/chip data |
 | maintainers | 0001 | MAINTAINERS entries for the files added by the series |
-| arm64-dts | 0001-0028 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
+| arm64-dts | 0001-0029 | Advan X1 board binding, MT6789 SoC/board base and all peripheral DTS patches (including the former cpufreq DTS and CPU idle states) |
 
 `dts/mt6789.dtsi` and `dts/mt6789-advan-x1.dts` mirror the final files from
 applying `patches/series` to the commit in `BASE`.  Display status is in
@@ -43,6 +44,8 @@ applying `patches/series` to the commit in `BASE`.  Display status is in
 [`TODO.md`](TODO.md).
 
 Touch (Chipone ICNL9922C SPI TDDI) is also hardware-verified and working.
+Bluetooth over CONNSYS STP/WMT is hardware-verified (`hci0` init, `Set
+Powered`, BR/EDR `Inquiry`); Wi-Fi remains a follow-up host-driver effort.
 Hardware testing reports the system mostly stable and the Mali-G57 MC2 GPU
 working. Boot succeeds consistently without `bl2_ext` display init or after a
 full cold display init, but intermittently fails when booted after `bl2_ext`

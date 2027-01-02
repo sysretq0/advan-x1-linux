@@ -1,7 +1,7 @@
 From 7a1b2c3d4e5f60718293a4b5c6d7e8f901234567 Mon Sep 17 00:00:00 2001
 From: Diky Vinus <dikyvinus@gmail.com>
 Date: Sun, 27 Dec 2026 00:00:00 +0000
-Subject: [PATCH 27/28] arm64: dts: mediatek: add MT6789 CPU idle states
+Subject: [PATCH 27/29] arm64: dts: mediatek: add MT6789 CPU idle states
 
 Add the four core and cluster PSCI CPU idle states described by the
 Advan X1 vendor_boot DTB and wire them into the CPU nodes with the

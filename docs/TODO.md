@@ -1,7 +1,8 @@
 # Open work
 
-Snapshot: 2027-01-01, `main`, base `a79543c10b20`. `series-lint` passes: 21 series, 117 patches, 30 of them
-display. Hardware status: tested on the Advan X1; system mostly stable, GPU working.
+Snapshot: 2027-01-01, `main`, base `a79543c10b20`. `series-lint` passes:
+22 series, 127 patches, 30 of them display. Hardware status: tested on the Advan X1; system mostly stable, GPU
+and Bluetooth working.
 Foundation subsystems still needing bring-up/validation: USB data/OTG, watchdog,
 CPU idle/suspend (display resume is described below).
 Boot succeeds consistently when `bl2_ext` does not initialise the display or

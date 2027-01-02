@@ -104,6 +104,17 @@
 			reg = <0 0xe3200000 0 0xe00000>;
 			no-map;
 		};
+
+		consys_emi_mem: memory@7f000000 {
+			reg = <0 0x7f000000 0 0x500000>;
+			no-map;
+		};
+
+		wifi_dma_mem: memory@bf000000 {
+			compatible = "shared-dma-pool";
+			reg = <0 0xbf000000 0 0x600000>;
+			no-map;
+		};
 	};
 
 	battery: battery {
@@ -829,12 +840,26 @@
 				regulator-always-on;
 			};
 
-			vcn28 {
+			mt6366_vcn18_reg: vcn18 {
+				regulator-name = "vcn18";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+				regulator-enable-ramp-delay = <270>;
+			};
+
+			mt6366_vcn28_reg: vcn28 {
 				regulator-name = "vcn28";
 				regulator-min-microvolt = <2800000>;
 				regulator-max-microvolt = <2800000>;
 				regulator-enable-ramp-delay = <270>;
 				regulator-always-on;
+			};
+
+			mt6366_vcn33_reg: vcn33 {
+				regulator-name = "vcn33";
+				regulator-min-microvolt = <3300000>;
+				regulator-max-microvolt = <3500000>;
+				regulator-enable-ramp-delay = <270>;
 			};
 
 			mt6366_vsram_gpu_reg: vsram-gpu {
@@ -1346,3 +1371,20 @@
 	};
 };
 
+&consys {
+	memory-region = <&consys_emi_mem>;
+	vcn18-supply = <&mt6366_vcn18_reg>;
+	vcn28-supply = <&mt6366_vcn28_reg>;
+	vcn33-bt-supply = <&mt6366_vcn33_reg>;
+	vcn33-wifi-supply = <&mt6366_vcn33_reg>;
+	status = "okay";
+};
+
+&wifi {
+	memory-region = <&wifi_dma_mem>;
+	status = "okay";
+};
+
+&btif {
+	status = "okay";
+};

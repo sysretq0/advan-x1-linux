@@ -1,0 +1,32 @@
+From 40340ff36d28e87056969e367a061930ce7da8da Mon Sep 17 00:00:00 2001
+From: Diky Vinus <dikyvinus@gmail.com>
+Date: Sat, 19 Dec 2026 05:39:27 +0000
+Subject: [PATCH 00/02] watchdog: mediatek: add MT6789 TOPRGU reset data
+
+Add the MT6789 watchdog binding and the TOPRGU reset data used by the
+CONNSYS software reset line. The DTS node is in the arm64-dts series.
+
+Depends on: none.
+
+Tested: not hardware-tested.
+
+AI assistance: Hermes Agent (deepseek-v4.1-flash-1214) was used for this
+revision to edit patch metadata, numbering, series layout, and cover
+letters. The tool did not add Signed-off-by tags; the human authors remain
+responsible for the code and the DCO. No hardware testing was performed by
+the tool.
+
+AI-assisted: Hermes Agent (deepseek-v4.1-flash-1214)
+
+Diky Vinus (2):
+  dt-bindings: watchdog: mediatek: add MT6789 compatible
+  watchdog: mediatek: add MT6789 TOPRGU reset data
+
+ Documentation/devicetree/bindings/watchdog/mediatek,mtk-wdt.yaml | 1 +
+ drivers/watchdog/mtk_wdt.c                                       | 6 ++++++
+ 2 files changed, 7 insertions(+)
+
+-- 
+2.47.3
+
+base-commit: a79543c10b2022bbe6bc557a4c2f945f3b959e9e
