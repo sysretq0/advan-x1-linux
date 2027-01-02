@@ -580,8 +580,8 @@ store. Use `--smtp-server` to test against a local MTA instead.
   Boot succeeds consistently without `bl2_ext` display init or after a full
   cold display init, but intermittently fails when booted after `bl2_ext`
   initialises the display; after suspend the display consistently fails to
-  re-init and leaves a gray blank screen. USB data/OTG, watchdog, CPU
-  idle/suspend and pstore/ramoops still need hardware validation.
+  re-init and leaves a gray blank screen. USB data/OTG, watchdog, CPU idle/suspend still need hardware validation; pstore/ramoops is confirmed
+working.
 
 Authoring: `From:` and `Signed-off-by:` are
 `Diky Vinus <dikyvinus@gmail.com>`; existing files keep their copyrights.

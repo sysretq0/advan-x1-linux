@@ -107,7 +107,8 @@ and battery/charger/Type-C supplies after boot.  A hardware run reports
 30 passed / 0 failed / 2 skipped (only the optional `evtest` tests skip; keys
 were confirmed manually).  Verified on hardware: PMIC eFuse calibration
 (`2b0164060000e0c41d061c06`), all 13 LVTS zones, CPU DVFS on policy0/policy6,
-CW2217 gauge, SC89601A charger and RT1711H Type-C charging, AW3641E LED
+CW2217 gauge, SC89601A charger and RT1711H Type-C charging, pstore
+console-ramoops persistence across reset, AW3641E LED
 flash/torch, and `regulator-haptic` vibration via an `FF_RUMBLE` effect on
 `/dev/input/event2` (`tools/bringup-check/haptic-test.py`).
 

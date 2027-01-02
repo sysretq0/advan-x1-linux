@@ -52,6 +52,7 @@ Boot-critical support in this series is silicon-verified:
 | pwrap + MT6366 PMIC | works | chip id 0x6610, 21 always-on regulators, RTC |
 | SCPSYS power domains | works | all 15 domains matched live |
 | UFS 2.x | works | raw HCI readback, clocks/IRQ/VEMC verified |
+| pstore/ramoops | works | console-ramoops survives reset on hardware |
 | GPU (Panfrost / Mali-G57 MC2) | works | hardware-verified on the Advan X1 with the MT6789 MFGCFG gate clock |
 | Display (DRM/DSI/DSC panel) | intermittent | hardware-tested: boot succeeds consistently when `bl2_ext` does not initialise the display or after a full cold display init; boot intermittently fails to initialise the display when booted after `bl2_ext` display init (see `docs/display-bringup.md`); after suspend the display consistently fails to re-init and ends up with a gray blank screen; `patches/display/` is a 30-patch series with its DT wiring in `patches/arm64-dts/`; open issues in `docs/TODO.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
@@ -105,8 +106,6 @@ For a stable foundation, the remaining bring-up gaps are:
 - **CPU idle / suspend**: deeper shared idle states are present; `pm_test=devices`
   and suspend/resume with peripherals need validation, with display resume
   currently failing.
-- **pstore/ramoops**: DT window is present; persistent console-ramoops across
-  reset needs hardware confirmation.
 - **Deferred/not in this tree**: SCP/sensorhub (previously hardware-verified,
   series deferred), modem (parked), camera, MMC (no SD card owned), audio.
 - **Verification/cleanup still open**: per-patch `bisect-build` rerun, missing
