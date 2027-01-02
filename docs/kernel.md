@@ -43,10 +43,11 @@ applying `patches/series` to the commit in `BASE`.  Display status is in
 [`TODO.md`](TODO.md).
 
 Touch (Chipone ICNL9922C SPI TDDI) is also hardware-verified and working.
-Hardware testing reports the system mostly stable. Intermittent display-init
-failures occur at boot when `bl2_ext` initialises the display; a full cold
-display init always succeeds, and after suspend the display can fail to
-re-init and leave a gray blank screen. The SCP RV55 sensorhub is hardware-verified (IIO accelerometer, gyroscope,
+Hardware testing reports the system mostly stable and the Mali-G57 MC2 GPU
+working. Boot succeeds consistently without `bl2_ext` display init or after a
+full cold display init, but intermittently fails when booted after `bl2_ext`
+initialises the display; after suspend the display consistently fails to
+re-init and leaves a gray blank screen. The SCP RV55 sensorhub is hardware-verified (IIO accelerometer, gyroscope,
 magnetometer, light and proximity sensors), but its series is deferred from
 this branch: bootloader SCP handover, SiP/IIO cleanup and reserved-memory
 audit are still pending.

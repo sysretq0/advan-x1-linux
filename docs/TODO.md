@@ -2,18 +2,20 @@
 
 Snapshot: 2027-01-01, `main` (rewritten from `rework/foundation`), base
 `a79543c10b20`. `series-lint` passes: 21 series, 117 patches, 30 of them
-display. Hardware status: tested on the Advan X1; system mostly stable.
-Intermittent display-init failures occur at boot when `bl2_ext` initialises
-the display; a full cold display init always succeeds; after suspend the
-display can fail to re-init and leave a gray blank screen (owner report).
+display. Hardware status: tested on the Advan X1; system mostly stable, GPU working.
+Boot succeeds consistently when `bl2_ext` does not initialise the display or
+after a full cold display init; boot intermittently fails to initialise the
+display when booted after `bl2_ext` display init. After suspend the display
+consistently fails to re-init and ends up with a gray blank screen (owner
+report).
 
 Tags: **[tree]** checked in the patches; **[docs]** carried over from older
 docs, not rechecked; **[report]** board result reported, not rerun here.
 
 ## Open display bugs
 
-- [ ] `s2idle` resume leaves the display failing to re-init with a gray blank
-      screen, both with and without `bl2_ext` display init: CRTC0 vblank
+- [ ] `s2idle` resume leaves the display consistently failing to re-init with
+      a gray blank screen, both with and without `bl2_ext` display init: CRTC0 vblank
       timeouts, then `mtk-smi-larb 14003000.smi:
       sleep ctrl is not ready(0x1).`, then `mediatek-disp-ovl 14005000.ovl:
       Failed to enable power domain: -22`. Parked; see
@@ -78,7 +80,7 @@ docs, not rechecked; **[report]** board result reported, not rerun here.
 
 ## Rest of the tree
 
-- [ ] GPU (Panfrost/MFG) has no documented hardware validation. [docs]
+- [x] GPU (Panfrost/MFG) is hardware-verified and working. [report]
 - [ ] Optional: watchdog `reboot-mode` support. [docs]
 - [x] bq25890: drop the skip-reset quirk and keep VINDPM write failures
       non-fatal (`power/0004`/`0008`). [tree]
