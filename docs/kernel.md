@@ -49,7 +49,7 @@ full cold display init, but intermittently fails when booted after `bl2_ext`
 initialises the display; after suspend the display consistently fails to
 re-init and leaves a gray blank screen. The SCP RV55 sensorhub is hardware-verified (IIO accelerometer, gyroscope,
 magnetometer, light and proximity sensors), but its series is deferred from
-this branch: bootloader SCP handover, SiP/IIO cleanup and reserved-memory
+this tree: bootloader SCP handover, SiP/IIO cleanup and reserved-memory
 audit are still pending.
 
 The input/ADC/nvmem/soc/thermal additions use existing mainline drivers and
@@ -111,8 +111,7 @@ flash/torch, and `regulator-haptic` vibration via an `FF_RUMBLE` effect on
 `/dev/input/event2` (`tools/bringup-check/haptic-test.py`).
 
 The audio bring-up (MT6789 AFE, MT6366 codec, FS1599 amplifier, ACCDET and
-UCM2 profile) is on the separate `bringup/audio` branch and is not part of
-`mainline-next`.
+UCM2 profile) is not included in this tree.
 
 Notes:
 

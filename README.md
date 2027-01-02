@@ -4,10 +4,9 @@ Mainline Linux bootstrap for the **Advan X1** (MediaTek **MT6789 / Helio G99**,
 8 GiB RAM, 1080x2460 VESA-DSC panel), built as a clean LKML-style patch series
 on upstream Linux, with a distro-neutral build/deploy layer.
 
-This branch is based on mainline commit
+This tree is based on mainline commit
 `a79543c10b2022bbe6bc557a4c2f945f3b959e9e`
-(recorded in `BASE`). The audio bring-up remains on the separate
-`bringup/audio` branch and is not part of this branch.
+(recorded in `BASE`). Audio bring-up is not included in this tree.
 
 This repository is the distro-facing layer:
 
@@ -56,7 +55,7 @@ Boot-critical support in this series is silicon-verified:
 | GPU (Panfrost / Mali-G57 MC2) | works | hardware-verified on the Advan X1 with the MT6789 MFGCFG gate clock |
 | Display (DRM/DSI/DSC panel) | intermittent | hardware-tested: boot succeeds consistently when `bl2_ext` does not initialise the display or after a full cold display init; boot intermittently fails to initialise the display when booted after `bl2_ext` display init (see `docs/display-bringup.md`); after suspend the display consistently fails to re-init and ends up with a gray blank screen; `patches/display/` is a 30-patch series with its DT wiring in `patches/arm64-dts/`; open issues in `docs/TODO.md` |
 | Touch (Chipone ICNL9922C SPI) | works | hardware-verified; SPI + touch series, firmware loaded from `chipone/icnl9922c.bin` |
-| Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); driver series deferred from this branch pending upstream cleanup |
+| Sensors (MT6789 SCP RV55 sensorhub) | works | hardware-verified IIO sensors (accelerometer, gyroscope, magnetometer, light, proximity); driver series deferred from this tree pending upstream cleanup |
 
 The series passes `series-lint`, `checkpatch --strict`, `dt_binding_check`,
 `dtbs_check` and the CI kernel build on the current base. Hardware testing on
@@ -66,7 +65,7 @@ initialises the display, while boot without `bl2_ext` display init or after a
 full cold display init always succeeds; after suspend the display
 consistently fails to re-init and leaves a gray blank screen (see
 `docs/display-bringup.md`). Touch is hardware-verified and working. The
-SCP/sensorhub series is deferred from this branch (bootloader SCP handover
+SCP/sensorhub series is deferred from this tree (bootloader SCP handover
 reconciliation, SiP/IIO cleanup and reserved-memory audit still pending). SCP, SPM, DPM and modem firmware is
 loaded by Loki-U-Boot before the kernel starts; the kernel's SCP driver is
 still being reconciled with that handoff, and the modem transport is parked
@@ -98,9 +97,9 @@ For a stable foundation, the remaining bring-up gaps are:
 - Display suspend/resume: consistently fails to re-init (gray screen); the
   intermittent boot failure only occurs when booted after `bl2_ext` display
   init, while non-`bl2_ext` and full cold-init boots always succeed.
-- Deferred/not in this branch: SCP/sensorhub (hardware-verified, series
-  deferred), modem (parked), camera, MMC (no SD card owned), audio (separate
-  `bringup/audio` branch).
+- Deferred/not in this tree: SCP/sensorhub (hardware-verified, series
+  deferred), modem (parked), camera, MMC (no SD card owned), audio (not
+  included in this tree).
 - Verification/cleanup still open: per-patch `bisect-build` rerun,
   `pm_test=devices` with display active, missing bus protection
   (`ext_buck_iso`) on some power domains, bq25890 fault injection, pwrap

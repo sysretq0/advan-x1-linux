@@ -2,7 +2,7 @@ name: kernel
 
 on:
   push:
-    branches: [main, mainline-next, 'rework/**']
+    branches: [main]
     paths:
       - 'patches/**'
       - 'config/**'

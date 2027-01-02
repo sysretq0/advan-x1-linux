@@ -1,7 +1,6 @@
 # Open work
 
-Snapshot: 2027-01-01, `main` (rewritten from `rework/foundation`), base
-`a79543c10b20`. `series-lint` passes: 21 series, 117 patches, 30 of them
+Snapshot: 2027-01-01, `main`, base `a79543c10b20`. `series-lint` passes: 21 series, 117 patches, 30 of them
 display. Hardware status: tested on the Advan X1; system mostly stable, GPU working.
 Boot succeeds consistently when `bl2_ext` does not initialise the display or
 after a full cold display init; boot intermittently fails to initialise the

@@ -12,10 +12,10 @@ test steps are in [`testing.md`](testing.md).
 > CRTC0, then `mtk-smi-larb 14003000.smi: sleep ctrl is not ready(0x1).`,
 > then `mediatek-disp-ovl 14005000.ovl: Failed to enable power domain: -22`.
 
-This is parked as a known issue.  The pre-refactor `advan-x1-mainline` tree
+This is parked as a known issue.  The superseded pre-refactor bring-up tree
 had MT6789 shadow-bypass and cold-start restore patches that are not in the
-current fallback-compatible display series; no fix is carried on
-`rework/foundation` for this issue yet.
+current fallback-compatible display series; no fix is carried on `main` for
+this issue yet.
 
 ## Known issue — bring-up only
 
@@ -26,11 +26,12 @@ current fallback-compatible display series; no fix is carried on
 > next boot.
 
 The production boot chain is not meant to initialise the display from
-`bl2_ext`.  Tried without success on `fix/merge-blockers`:
+`bl2_ext`.  Earlier experiments (retired branches, kept here as history;
+none are part of this tree) tried without success:
 
-- Q10 restore (`test/q10`).
-- Q10 restore with the DSI data rate forced back to 852 MHz (`test/handover-852`).
-- TPS65132 GPIO108/109 `output-high` pinctrl on top of that (`test/handover-852`).
+- Q10 restore.
+- Q10 restore with the DSI data rate forced back to 852 MHz.
+- TPS65132 GPIO108/109 `output-high` pinctrl on top of that.
 
 Restoring the DISP power-domain clocks is untested: adding the `mmsys`
 clocks creates a dependency loop because `mmsys` has

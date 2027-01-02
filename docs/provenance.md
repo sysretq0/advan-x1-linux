@@ -1,5 +1,10 @@
 # Provenance audit (Phase 2)
 
+> **Superseded historical audit.** This report was produced against an
+> earlier snapshot with a different base and includes files from the removed
+> `scp`/`sensorhub` and `usb/0002` work.  It is retained for provenance
+> history only and does not describe the current 21-series/117-patch tree.
+
 Base: pinned Linux v7.4-rc6 (`292ac9b693fa0ccb541abb54c60a8507507ce364`,
 `BASE`).  The series was applied in a disposable worktree; headers below are
 from the applied files.  This is an audit, not a legal decision.

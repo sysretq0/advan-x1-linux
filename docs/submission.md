@@ -10,7 +10,7 @@ Multi-patch series carry a cover letter (`0000-cover-letter.patch`) and
 Wave-1 series contain DT bindings and driver changes.  Every DTS patch lives
 in `arm64-dts/`, which is applied last (wave 2) after all headers and
 compatibles are available.  Fixups are folded into the patches that introduce
-the code.  Audio is not part of this branch; it remains on `bringup/audio`.
+the code.  Audio is not part of this tree.
 
 ## Order and dependencies
 
@@ -98,12 +98,12 @@ Wave 2 - device trees after the wave-1 headers/compatibles land:
 - The old `cpufreq` DTS patch is folded into `arm64-dts` (patch 0024) and is
   sent with that series, not as a separate wave-1 submission.
 
-## Removed from this branch
+## Removed from this tree
 
-- `scp/` and `sensorhub/`: removed from this branch because they are not
-  upstream-ready yet (bootloader SCP handover reconciliation, SiP/IIO cleanup
-  and reserved-memory audit pending), and the sensorhub Kconfig lacks the
-  `MTK_SCP_RV55` dependency.  Keep them on a follow-up branch/RFC; the
+- `scp/` and `sensorhub/`: removed because they are not upstream-ready yet
+  (bootloader SCP handover reconciliation, SiP/IIO cleanup and
+  reserved-memory audit pending), and the sensorhub Kconfig lacks the
+  `MTK_SCP_RV55` dependency.  Keep them for a follow-up RFC/series; the
   dependent `arm64-dts` SCP/sensorhub patches were removed too.
 - `usb/0002`: the MT6789 T-PHY force-VBUS/session workaround was removed; it
   is unproven and not hardware-tested and can be resent separately after
@@ -651,11 +651,10 @@ tables, sequences or device-tree values:
 - `arch/arm64/boot/dts/mediatek/mt6789.dtsi`
 - `arch/arm64/boot/dts/mediatek/mt6789-advan-x1.dts`
 
-Files implementing MediaTek firmware/register protocols without an explicit
-provenance statement in the patch message:
-
-- `drivers/remoteproc/mtk_scp_rv55.c`
-- `drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c`
+The deferred `scp`/`sensorhub` drivers
+(`drivers/remoteproc/mtk_scp_rv55.c` and
+`drivers/iio/common/mtk_scp_sensorhub/mtk_scp_sensorhub.c`) are not in this
+tree; their provenance notes are historical.
 
 ## Pre-send checklist
 
@@ -666,7 +665,8 @@ provenance statement in the patch message:
 - [x] `scripts/series-lint` passes.
 - [ ] bq25890 unwind paths are not runtime-tested: the probe-unwind and
       devres/notifier cleanup paths need the fault-injection run described in
-      the unmerged `origin/debug/bq25890-unwind` branch (`debug/bq25890/procedure.md`).
+      the historical fault-injection work in `debug/bq25890/procedure.md`
+      (the old experiment branch no longer exists).
 - [x] bq25890 skip-reset quirk dropped; VINDPM write failures no longer abort
       initialization or skip the IINLIM update and `power_supply_changed()`.
 - [ ] Provenance of the MediaTek-copyright files, the vendor-derived files

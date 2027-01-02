@@ -1,4 +1,11 @@
 # Provenance vendor map (Phase 3 Task 6)
+
+> **Superseded historical map.**  This map covers the earlier snapshot
+> described in `docs/provenance.md`, including rows for the removed
+> `scp`/`sensorhub` drivers and paths from removed series; it is kept for
+> provenance history and does not describe the current 21-series/117-patch
+> tree.
+
 Vendor source was cloned read-only outside the repository; no vendor file was copied into the repo, patches or docs. Paths below are vendor-relative only.
 ## Vendor releases
 - **`mp01-kernel`**: `minimalcompany/mp01-kernel`, commit `6ca3cc48caf56b694be376d23458cc53c2455100` (initial publish 2026-09-16); own version file `Makefile:1-5` gives **Linux 5.10.233** (`VERSION = 5`, `PATCHLEVEL = 10`, `SUBLEVEL = 233`, name `Dare mighty things`).
